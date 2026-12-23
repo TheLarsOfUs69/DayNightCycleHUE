@@ -8,37 +8,37 @@
     <value>Control lights</value>
   </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
-    <value>Hue Bridge &amp; lights</value>
+    <value>Hue Bridge &amp; Lights</value>
   </data>
   <data name="UI_Tab_Times" xml:space="preserve">
-    <value>Time of day &amp; behavior</value>
+    <value>Time Of Day &amp; Behavior</value>
   </data>
   <data name="UI_Section_Bridge" xml:space="preserve">
     <value>Hue Bridge</value>
   </data>
   <data name="UI_Section_Room" xml:space="preserve">
-    <value>Sim room</value>
+    <value>Sim Room</value>
   </data>
   <data name="UI_Section_Lights" xml:space="preserve">
-    <value>Lights to control</value>
+    <value>Lights To Control</value>
   </data>
   <data name="UI_Section_Plugs" xml:space="preserve">
-    <value>Smart plugs and devices without dimming</value>
+    <value>Smart Plugs And Devices Without Dimming</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
-    <value>Sunrise and sunset per simulation</value>
+    <value>Sunrise And Sunset Per Simulation</value>
   </data>
   <data name="UI_Section_Brightness" xml:space="preserve">
     <value>Brightness</value>
   </data>
   <data name="UI_Section_Behavior" xml:space="preserve">
-    <value>Timing and behavior</value>
+    <value>Timing And Behavior</value>
   </data>
   <data name="UI_Section_Test" xml:space="preserve">
-    <value>Day/night test</value>
+    <value>Day/Night Test</value>
   </data>
   <data name="UI_Section_Button" xml:space="preserve">
-    <value>Stream Deck and buttons</value>
+    <value>Stream Deck And Buttons</value>
   </data>
   <data name="UI_Bridge_Address" xml:space="preserve">
     <value>IP address</value>
@@ -140,7 +140,7 @@
     <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in 3 minutes, using the times of the active simulation. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
-    <value>Start day/night test</value>
+    <value>Start Test</value>
   </data>
   <data name="UI_Test_Cancel" xml:space="preserve">
     <value>Cancel</value>

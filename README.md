@@ -27,10 +27,10 @@ not provide it.
 ## Setup
 
 1. Install the plugin (see [Build](#build)) and enable **DayNightCycleHUE** in SimHub.
-2. Tab **Hue Bridge & lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
+2. Tab **Hue Bridge & Lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
    the bridge within 30 seconds.
 3. Select the room or zone with all lights of the sim room. Optionally control only some of its lights.
-4. Tab **Time of day & behavior**: adjust the times of your simulations.
+4. Tab **Time Of Day & Behavior**: adjust the times of your simulations.
 5. Switch on **Control lights**.
 
 | Setting | Default |

@@ -39,6 +39,12 @@ namespace LogicTest
             return Task.FromResult(Rooms.ToList());
         }
 
+        public Task<Dictionary<string, string>> GetDeviceNamesAsync(CancellationToken token)
+        {
+            ThrowIfFailing();
+            return Task.FromResult(new Dictionary<string, string>());
+        }
+
         public Task PutLightAsync(string id, JObject body, CancellationToken token)
         {
             ThrowIfFailing();

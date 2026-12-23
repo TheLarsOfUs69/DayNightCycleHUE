@@ -327,6 +327,7 @@ namespace User.DayNightCycleHuePlugin
             var bridge = RequireBridge();
             var rooms = await bridge.GetRoomsAsync(token);
             var lights = await bridge.GetLightsAsync(token);
+            HueClient.ApplyDeviceNames(lights, await bridge.GetDeviceNamesAsync(token));
             return Tuple.Create(rooms, lights);
         }
 

@@ -611,6 +611,7 @@ namespace LogicTest
                     return Tuple.Create(200, "{\"errors\":[],\"data\":[]}");
                 }
                 if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"signaling\":{\"signal_values\":[\"no_signal\",\"on_off\"]},\"color_temperature\":{\"mirek\":null},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
+                if (request.Contains("/resource/device")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"d1\",\"type\":\"device\",\"metadata\":{\"name\":\"Essen links\"}},{\"id\":\"d9\",\"type\":\"device\"}]}"); }
                 if (request.Contains("/resource/room")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"r1\",\"type\":\"room\",\"metadata\":{\"name\":\"Sim\"},\"children\":[{\"rid\":\"d1\",\"rtype\":\"device\"}],\"services\":[{\"rid\":\"g1\",\"rtype\":\"grouped_light\"}]}]}"); }
                 return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"z1\",\"type\":\"zone\",\"metadata\":{\"name\":\"Desk\"},\"children\":[{\"rid\":\"l1\",\"rtype\":\"light\"}],\"services\":[]}]}");
             };
@@ -633,6 +634,13 @@ namespace LogicTest
                     var lights = await client.GetLightsAsync(CancellationToken.None);
                     Check(lights.Count == 2 && lights[0].Name == "Büro" && lights[0].Brightness == 42.5 && !lights[0].Mirek.HasValue && lights[0].X == 0.5, "light");
                     Check(!lights[1].CanDim && lights[0].CanSignal && !lights[1].CanSignal, "plug cannot be dimmed; signaling");
+                    var names = await client.GetDeviceNamesAsync(CancellationToken.None);
+                    Check(names.Count == 1 && names["d1"] == "Essen links", "device names");
+                    HueClient.ApplyDeviceNames(lights, names);
+                    Check(lights[0].Name == "Essen links" && lights[1].Name == "", "name from the Hue app; unchanged without a device");
+                    var twins = new List<HueLight> { new HueLight { DeviceId = "d1", Name = "Top" }, new HueLight { DeviceId = "d1", Name = "Bottom" } };
+                    HueClient.ApplyDeviceNames(twins, names);
+                    Check(twins[0].Name == "Essen links – Top" && twins[1].Name == "Essen links – Bottom", "device with several lights");
                     var rooms = await client.GetRoomsAsync(CancellationToken.None);
                     Check(rooms.Count == 2 && rooms[0].GroupedLightId == "g1" && rooms[1].IsZone && rooms.All(x => x.Contains(lights[0])), "room and zone");
                     await client.PutGroupAsync("g1", new JObject { ["on"] = new JObject { ["on"] = true } }, CancellationToken.None);

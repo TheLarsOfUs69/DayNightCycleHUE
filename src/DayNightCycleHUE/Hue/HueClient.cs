@@ -71,6 +71,8 @@ namespace User.DayNightCycleHuePlugin.Hue
     {
         Task<List<HueLight>> GetLightsAsync(CancellationToken token);
         Task<List<HueRoom>> GetRoomsAsync(CancellationToken token);
+        /// <summary>Names from the Hue app by device ID.</summary>
+        Task<Dictionary<string, string>> GetDeviceNamesAsync(CancellationToken token);
         Task PutLightAsync(string id, JObject body, CancellationToken token);
         Task PutGroupAsync(string groupedLightId, JObject body, CancellationToken token);
     }
@@ -159,6 +161,36 @@ namespace User.DayNightCycleHuePlugin.Hue
             var rooms = await GetResourceAsync("room", token).ConfigureAwait(false);
             var zones = await GetResourceAsync("zone", token).ConfigureAwait(false);
             return rooms.Concat(zones).Select(ParseRoom).ToList();
+        }
+
+        public async Task<Dictionary<string, string>> GetDeviceNamesAsync(CancellationToken token)
+        {
+            var names = new Dictionary<string, string>();
+            foreach (var device in await GetResourceAsync("device", token).ConfigureAwait(false))
+            {
+                var id = (string)device["id"];
+                var name = (string)device.SelectToken("metadata.name");
+                if (!string.IsNullOrEmpty(id) && !string.IsNullOrWhiteSpace(name)) { names[id] = name; }
+            }
+            return names;
+        }
+
+        /// <summary>
+        /// Renaming in the Hue app changes the name of the device; the name of the light itself is outdated and may
+        /// still be the one from the factory. It is only added if a device has several lights.
+        /// </summary>
+        internal static void ApplyDeviceNames(List<HueLight> lights, Dictionary<string, string> deviceNames)
+        {
+            foreach (var device in lights.GroupBy(l => l.DeviceId))
+            {
+                string name;
+                if (!deviceNames.TryGetValue(device.Key, out name)) { continue; }
+                var several = device.Count() > 1;
+                foreach (var light in device)
+                {
+                    light.Name = several && light.Name.Length > 0 && light.Name != name ? name + " – " + light.Name : name;
+                }
+            }
         }
 
         public Task PutLightAsync(string id, JObject body, CancellationToken token)

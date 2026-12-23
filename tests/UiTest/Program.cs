@@ -109,7 +109,16 @@ namespace UiTest
             var slider = Find<Slider>(control).First();
             slider.Value = 80;
             Check(plugin.Settings.DayBrightness == 80, "slider");
+            var repeat = Find<ComboBox>(control).First(c => c.Name == "RepeatCombo");
+            Check(!repeat.IsEnabled && repeat.Items.Count == 10 && (int)repeat.SelectedItem == 2, "repetitions are off at first");
+            Find<CheckBox>(control).First(c => c.Name == "RepeatCheck").IsChecked = true;
+            Pump();
+            repeat.SelectedItem = 3;
+            Check(repeat.IsEnabled && plugin.Settings.RepeatSwitching && plugin.Settings.RepeatCount == 3, "repetitions selected");
             Save(control, folder, "2-de");
+            repeat.BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-repeat");
             Loc.Activate("en");
             Pump();
             Save(control, folder, "2-en");

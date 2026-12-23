@@ -14,6 +14,7 @@
 - Lights outside of the selected room must never be switched, nor devices without dimming (smart plugs) unless selected individually.
 - Only dimmable lights can follow the daylight.
 - Send "on" only to lights that are off: a Paulmann LED strip on the user's bridge pumped when every dimming step contained it (confirmed).
+  The only exception is the option "Repeat switching commands", which is off by default.
 - The user decided: all lights switch together, no color effect to hide the last step before switching off.
 
 ## Planned

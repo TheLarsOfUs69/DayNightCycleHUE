@@ -42,8 +42,15 @@ not provide it.
 | Interval of the commands | 5 s |
 | Fade when the state changes | 2 s |
 | Switch on lights that are off | on |
+| Repeat switching commands | off (2 additional commands, 1 to 10) |
 
 A simulation is added with the default times as soon as it is selected in SimHub for the first time.
+
+### Lights that miss a command
+
+If lights or plugs sometimes do not go on or off, **Repeat switching commands** sends every switching command again, about every
+2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
+closes, only a few seconds remain for them. Dimming commands are not repeated.
 
 ### Course of the day
 

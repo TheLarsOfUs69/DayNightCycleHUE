@@ -97,6 +97,7 @@ namespace User.DayNightCycleHuePlugin
         public ObservableCollection<RoomItem> Rooms { get; private set; }
         public ObservableCollection<LightItem> Lights { get; private set; }
         public ObservableCollection<LightItem> Plugs { get; private set; }
+        public IEnumerable<int> RepeatCounts { get { return Enumerable.Range(1, PluginSettings.MaxRepeatCount); } }
         public bool HasPlugs { get { return Plugs.Count > 0; } }
         public ObservableCollection<string> FoundBridges { get; private set; }
 

@@ -107,6 +107,8 @@ namespace User.DayNightCycleHuePlugin
     /// <summary>All settings of the plugin; stored as PluginsData\Common\DayNightCycleHUE.Settings.json.</summary>
     public sealed class PluginSettings : NotifyBase
     {
+        public const int MaxRepeatCount = 10;
+
         private bool _enabled;
         private string _bridgeIp = "";
         private string _roomId = "";
@@ -119,6 +121,8 @@ namespace User.DayNightCycleHuePlugin
         private int _fadeSeconds = 2;
         private bool _turnOnLights = true;
         private bool _switchOffOthers = true;
+        private bool _repeatSwitching;
+        private int _repeatCount = 2;
 
         /// <summary>Main switch.</summary>
         public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
@@ -150,6 +154,11 @@ namespace User.DayNightCycleHuePlugin
         public int IntervalSeconds { get { return _intervalSeconds; } set { Set(ref _intervalSeconds, Clamp(value, 1, 60)); } }
         public int FadeSeconds { get { return _fadeSeconds; } set { Set(ref _fadeSeconds, Clamp(value, 0, 10)); } }
         public bool TurnOnLights { get { return _turnOnLights; } set { Set(ref _turnOnLights, value); } }
+
+        /// <summary>Repeat commands that switch on or off, for lights that sometimes miss one.</summary>
+        public bool RepeatSwitching { get { return _repeatSwitching; } set { Set(ref _repeatSwitching, value); } }
+        /// <summary>Number of additional commands.</summary>
+        public int RepeatCount { get { return _repeatCount; } set { Set(ref _repeatCount, Clamp(value, 1, MaxRepeatCount)); } }
 
         public ObservableCollection<SimSchedule> Simulations { get; set; } = new ObservableCollection<SimSchedule>();
 

@@ -127,6 +127,15 @@
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>Eingeschaltet gehen auch Lichter, die während der Fahrt von Hand ausgeschaltet wurden, innerhalb einer Minute wieder an. Ausgeschaltet bleiben ausgeschaltete Lichter aus.</value>
   </data>
+  <data name="UI_Repeat" xml:space="preserve">
+    <value>Schaltbefehle wiederholen</value>
+  </data>
+  <data name="UI_Repeat_Count" xml:space="preserve">
+    <value>Zusätzliche Befehle</value>
+  </data>
+  <data name="UI_Repeat_Hint" xml:space="preserve">
+    <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
+  </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Simulation in 3 Minuten durch 24 Stunden. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während ein Spiel läuft, ist der Test nicht verfügbar.</value>
   </data>

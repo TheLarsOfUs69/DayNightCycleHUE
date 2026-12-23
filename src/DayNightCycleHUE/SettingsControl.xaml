@@ -278,6 +278,12 @@
                                 </Grid>
                                 <styles:SHToggleCheckbox Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                                 <TextBlock Text="{loc:Loc UI_TurnOn_Hint}" Style="{StaticResource HintText}" />
+                                <styles:SHToggleCheckbox x:Name="RepeatCheck" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                <WrapPanel Margin="0,4,0,4" IsEnabled="{Binding Settings.RepeatSwitching}">
+                                    <TextBlock Text="{loc:Loc UI_Repeat_Count}" Style="{StaticResource Label}" />
+                                    <ComboBox x:Name="RepeatCombo" ItemsSource="{Binding RepeatCounts}" SelectedItem="{Binding Settings.RepeatCount, Mode=TwoWay}" Width="80" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <TextBlock Text="{loc:Loc UI_Repeat_Hint}" Style="{StaticResource HintText}" />
                             </StackPanel>
                         </styles:SHSection>
 

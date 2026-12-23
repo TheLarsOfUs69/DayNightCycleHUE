@@ -40,6 +40,7 @@ namespace LogicTest
                 Run("Languages", () => TestLanguages(args[0]));
                 Run("Drive, pause, end", () => TestDrive().Wait());
                 Run("Selection and lights that are off", () => TestSelection().Wait());
+                Run("Repeated switching commands", () => TestRepeat().Wait());
                 Run("Restore", TestRestoreBodies);
                 Run("Errors and crash", () => TestErrors().Wait());
                 Run("Day/night test", () => TestCycle().Wait());
@@ -173,6 +174,11 @@ namespace LogicTest
             s.DayBrightness = 150;
             s.IntervalSeconds = 0;
             Check(s.DayBrightness == 100 && s.IntervalSeconds == 1, "limits");
+            Check(!s.RepeatSwitching && s.RepeatCount == 2, "no repetitions by default");
+            s.RepeatCount = 11;
+            Check(s.RepeatCount == 10, "at most 10 repetitions");
+            s.RepeatCount = 0;
+            Check(s.RepeatCount == 1, "at least 1 repetition");
             var sim = new SimSchedule { Simulation = "LMU", Name = "Le Mans Ultimate", Sunrise = "6:15", Sunset = "nonsense" };
             Check(sim.Sunrise == "06:15" && sim.Sunset == "20:00", "invalid time is ignored");
             s.Simulations.Add(sim);
@@ -463,6 +469,114 @@ namespace LogicTest
             Check(r.Bridge.Light("plug").On && r.Bridge.Commands.All(c => !c.StartsWith("group") && !c.Contains("plug")), "smart plug untouched");
         }
 
+        /// <summary>The desk lamp follows the daylight; ceiling and plug are off during the control.</summary>
+        private static Rig RepeatRig(bool repeat, int count)
+        {
+            var r = new Rig();
+            r.Bridge.Lights.Add(new HueLight { Id = "ceiling", DeviceId = "d5", Name = "Ceiling", On = true, Brightness = 30 });
+            r.Bridge.Lights.Add(new HueLight { Id = "plug", DeviceId = "d6", Name = "Plug", On = true });
+            r.Bridge.Rooms[0].Children.Add("d5");
+            r.Bridge.Rooms[0].Children.Add("d6");
+            r.Settings.WholeRoom = false;
+            r.Settings.LightIds = new List<string> { "desk", "wall" };
+            r.Settings.PlugIds = new List<string> { "plug" };
+            r.Settings.NightBrightness = 0;
+            r.Settings.RepeatSwitching = repeat;
+            r.Settings.RepeatCount = count;
+            return r;
+        }
+
+        private static async Task TestRepeat()
+        {
+            Func<Rig, string, bool, int> sent = (rig, id, on) => rig.Bridge.Commands.Count(c => c.StartsWith("light " + id + " ") && c.Contains("\"on\":" + (on ? "true" : "false")));
+
+            var r = RepeatRig(false, 5);
+            await r.Run(20, true, true, 750);
+            Check(sent(r, "wall", true) == 1 && sent(r, "ceiling", false) == 1 && sent(r, "plug", false) == 1, "option off: one command each");
+
+            foreach (var count in new[] { 1, 3, 10 })
+            {
+                r = RepeatRig(true, count);
+                var before = r.State();
+                await r.Run(40, true, true, 750);
+                Check(sent(r, "wall", true) == 1 + count && sent(r, "ceiling", false) == 1 + count && sent(r, "plug", false) == 1 + count, count + " additional commands");
+                Check(sent(r, "desk", true) == 0, "light that is already on gets no \"on\"");
+                await r.Run(40, false, false, null);
+                Check(sent(r, "ceiling", true) == 1 + count && sent(r, "plug", true) == 1 + count && sent(r, "wall", false) == 1 + count, count + " additional commands when restoring");
+                Check(sent(r, "desk", true) == 1, "light that was on all the time is restored once");
+                Check(r.State() == before, "restored with repetitions");
+            }
+
+            // Lights miss the first commands
+            r = RepeatRig(true, 2);
+            var state = r.State();
+            foreach (var id in new[] { "wall", "ceiling", "plug" }) { r.Bridge.Misses[id] = 2; }
+            await r.Run(9, true, true, 750);
+            Check(r.Bridge.Light("wall").On && r.Bridge.Light("wall").Brightness == 100 && !r.Bridge.Light("ceiling").On && !r.Bridge.Light("plug").On, "missed commands are made up for");
+            foreach (var id in new[] { "wall", "ceiling", "plug" }) { r.Bridge.Misses[id] = 2; }
+            await r.Run(15, false, false, null);
+            Check(r.State() == state, "missed commands are made up for when restoring");
+
+            // Off at night and on again; the night starts while "on" is still being repeated
+            r = RepeatRig(true, 10);
+            await r.Run(4, true, true, 750);
+            await r.Run(6, true, true, 0);
+            Check(!r.Bridge.Light("wall").On && !r.Bridge.Light("desk").On, "off at night");
+            var ons = sent(r, "wall", true);
+            await r.Run(40, true, true, 0);
+            Check(sent(r, "wall", true) == ons && !r.Bridge.Light("wall").On, "\"off\" replaces the outstanding \"on\"");
+            await r.Run(6, true, true, 750);
+            var offs = sent(r, "wall", false);
+            await r.Run(40, true, true, 750);
+            Check(sent(r, "wall", false) == offs && r.Bridge.Light("wall").On, "\"on\" replaces the outstanding \"off\"");
+
+            // A repeated "on" uses the current brightness
+            r = RepeatRig(true, 10);
+            await r.Run(3, true, true, 750);
+            await r.Run(6, true, true, 1080);
+            var dimmed = r.Bridge.Light("wall").Brightness;
+            await r.Run(4, true, true, 1080);
+            Check(dimmed < 80 && r.Bridge.Light("wall").Brightness == dimmed, "repetition does not jump back");
+
+            // Switching by hand works after the repetitions
+            r = RepeatRig(true, 1);
+            await r.Run(10, true, true, 750);
+            r.Bridge.Light("ceiling").On = true;
+            await r.Run(70, true, true, 750);
+            Check(r.Bridge.Light("ceiling").On, "switched on by hand after the repetitions");
+
+            // The next game starts while the lights are still being restored
+            r = RepeatRig(true, 10);
+            state = r.State();
+            await r.Run(30, true, true, 750);
+            r.Bridge.Misses["ceiling"] = 3;
+            await r.Run(6, false, false, null);
+            Check(!r.Controller.IsControlling && !r.Bridge.Light("ceiling").On, "restore command missed");
+            await r.Run(30, true, true, 750);
+            Check(!r.Bridge.Light("ceiling").On && !r.Bridge.Light("plug").On, "off again in the next game");
+            r.Bridge.Misses.Clear();
+            await r.Run(40, false, false, null);
+            Check(r.State() == state, "original state after two games");
+
+            // Switched off during the repetitions; bridge fails during the repetitions
+            r = RepeatRig(true, 10);
+            await r.Run(4, true, true, 750);
+            r.Settings.RepeatSwitching = false;
+            var total = r.Bridge.Commands.Count;
+            await r.Run(20, true, true, 750);
+            Check(r.Bridge.Commands.Count == total, "option switched off: repetitions end");
+            r = RepeatRig(true, 3);
+            state = r.State();
+            await r.Run(20, true, true, 750);
+            await r.Run(6, false, false, null);
+            r.Bridge.Fail = HueError.Unreachable;
+            await r.Run(200, false, false, null);
+            r.Bridge.Fail = null;
+            total = r.Bridge.Commands.Count;
+            await r.Run(60, false, false, null);
+            Check(r.Bridge.Commands.Count == total && r.State() == state && !r.Controller.LastError.HasValue, "no late switching after an outage");
+        }
+
         private static void TestRestoreBodies()
         {
             Func<HueLight, HueLight, string> bodies = (saved, now) => string.Join(" ", LightController.RestoreBodies(saved, now, 2000).Select(b => b.ToString(Formatting.None)));
@@ -586,6 +700,15 @@ namespace LogicTest
             Check(r.Bridge.Light("desk").Brightness == 100, "loop controls the lights");
             r.Controller.Stop(TimeSpan.FromSeconds(5));
             Check(r.State() == before, "restored when SimHub closes");
+
+            r = RepeatRig(true, 1);
+            before = r.State();
+            r.Controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750, Utc = DateTime.UtcNow };
+            r.Controller.Start();
+            for (var i = 0; i < 40 && r.Controller.TargetBrightness != 100; i++) { Thread.Sleep(100); }
+            r.Bridge.Misses["plug"] = 1;
+            r.Controller.Stop(TimeSpan.FromSeconds(8));
+            Check(r.State() == before, "missed command is made up for when SimHub closes");
         }
 
         // ---------- Client ----------

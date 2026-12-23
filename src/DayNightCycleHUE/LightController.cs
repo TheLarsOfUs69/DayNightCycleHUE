@@ -33,6 +33,8 @@ namespace User.DayNightCycleHuePlugin
         private static readonly TimeSpan MinCommandDistance = TimeSpan.FromSeconds(1);
         /// <summary>Unchanged values are repeated so that lights switched by hand follow again.</summary>
         private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(60);
+        /// <summary>Distance of the additional switching commands.</summary>
+        private static readonly TimeSpan SwitchRepeatDelay = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan RediscoverEvery = TimeSpan.FromMinutes(5);
         private static readonly int[] RetrySeconds = { 2, 5, 10, 30 };
 
@@ -43,6 +45,16 @@ namespace User.DayNightCycleHuePlugin
             public string GroupId = "";
         }
 
+        /// <summary>Outstanding additional switching commands of one light.</summary>
+        private sealed class SwitchRepeat
+        {
+            public bool On;
+            /// <summary>Null for a light that follows the daylight: the current brightness is used.</summary>
+            public JObject Body;
+            public int Left;
+            public DateTime NextUtc;
+        }
+
         private readonly PluginSettings _settings;
         private readonly Func<IHueBridge> _bridge;
         private readonly Func<CancellationToken, Task<bool>> _rediscover;
@@ -50,6 +62,7 @@ namespace User.DayNightCycleHuePlugin
         private readonly string _snapshotPath;
         private readonly ModeTracker _tracker = new ModeTracker();
         private readonly HashSet<string> _switchedOff = new HashSet<string>();
+        private readonly Dictionary<string, SwitchRepeat> _repeats = new Dictionary<string, SwitchRepeat>();
 
         private volatile GameSnapshot _game = GameSnapshot.None;
         private volatile SimSchedule _schedule;
@@ -65,6 +78,7 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _lastCheckUtc = DateTime.MinValue;
         private bool _lastFollowsDaylight;
         private DateTime _lastSentUtc = DateTime.MinValue;
+        private DateTime _fadeEndUtc = DateTime.MinValue;
         private DateTime _retryUtc = DateTime.MinValue;
         private DateTime _rediscoverUtc = DateTime.MinValue;
         private int _failures;
@@ -166,7 +180,8 @@ namespace User.DayNightCycleHuePlugin
                     Task.Run(async () =>
                     {
                         await _loop.ConfigureAwait(false);
-                        if (_snapshot != null) { await RestoreAsync(limit.Token).ConfigureAwait(false); }
+                        if (_snapshot != null) { await RestoreAsync(DateTime.UtcNow, limit.Token).ConfigureAwait(false); }
+                        await FinishRepeatsAsync(limit.Token).ConfigureAwait(false);
                     }).Wait(timeout + TimeSpan.FromSeconds(1));
                 }
                 catch (AggregateException ex)
@@ -229,17 +244,19 @@ namespace User.DayNightCycleHuePlugin
             {
                 if (_snapshot != null && (!control || _snapshot.Selection != Selection()))
                 {
-                    await RestoreAsync(token).ConfigureAwait(false);
+                    await RestoreAsync(utcNow, token).ConfigureAwait(false);
                     Succeeded();
                 }
                 if (!control)
                 {
                     _target = null;
                     _error = null;
+                    await RepeatAsync(utcNow, token).ConfigureAwait(false);
                     return;
                 }
-                if (_plan == null) { await TakeOverAsync(token).ConfigureAwait(false); }
+                if (_plan == null) { await TakeOverAsync(utcNow, token).ConfigureAwait(false); }
                 await ApplyAsync(mode, game.TimeOfDay, schedule, testing, utcNow, token).ConfigureAwait(false);
+                await RepeatAsync(utcNow, token).ConfigureAwait(false);
             }
             catch (HueException ex)
             {
@@ -264,7 +281,7 @@ namespace User.DayNightCycleHuePlugin
             return bridge;
         }
 
-        private async Task TakeOverAsync(CancellationToken token)
+        private async Task TakeOverAsync(DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
             var selection = Selection();
@@ -272,6 +289,12 @@ namespace User.DayNightCycleHuePlugin
             if (room == null) { throw new HueException(HueError.NotFound, "The selected room no longer exists"); }
 
             var inRoom = (await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(room.Contains).ToList();
+            // If the lights are still being restored, the state they are supposed to get counts.
+            foreach (var light in inRoom)
+            {
+                SwitchRepeat repeat;
+                if (_repeats.TryGetValue(light.Id, out repeat)) { light.On = repeat.On; }
+            }
             var dimmable = inRoom.Where(l => l.CanDim).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var ids = _settings.LightIds;
             var lights = _settings.WholeRoom ? dimmable : dimmable.Where(l => ids.Contains(l.Id)).ToList();
@@ -297,6 +320,7 @@ namespace User.DayNightCycleHuePlugin
                 var body = other.CanDim ? Fade(_settings.FadeSeconds * 1000) : new JObject();
                 body["on"] = OnState(false);
                 await PutLightAsync(bridge, other.Id, body, token).ConfigureAwait(false);
+                QueueRepeat(other.Id, false, SwitchOffBody(), other.CanDim ? _settings.FadeSeconds * 1000 : 0, utcNow);
             }
 
             _switchedOff.Clear();
@@ -337,6 +361,7 @@ namespace User.DayNightCycleHuePlugin
             await SendAsync(target, fadeMs, utcNow, token).ConfigureAwait(false);
             _lastSent = target;
             _lastSentUtc = utcNow;
+            _fadeEndUtc = utcNow.AddMilliseconds(fadeMs);
             _lastFollowsDaylight = followsDaylight;
             _target = target.IsOff ? 0 : target.Brightness;
             Succeeded();
@@ -385,6 +410,17 @@ namespace User.DayNightCycleHuePlugin
                 }
             }
 
+            foreach (var id in ids)
+            {
+                SwitchRepeat repeat;
+                if (target.IsOff)
+                {
+                    if (!_switchedOff.Contains(id)) { QueueRepeat(id, false, SwitchOffBody(), fadeMs, utcNow); }
+                }
+                else if (off.Contains(id)) { QueueRepeat(id, true, null, 0, utcNow); }
+                else if (_repeats.TryGetValue(id, out repeat) && !repeat.On) { _repeats.Remove(id); }
+            }
+
             if (target.IsOff) { _switchedOff.UnionWith(ids); }
             else { _switchedOff.Clear(); }
         }
@@ -427,9 +463,67 @@ namespace User.DayNightCycleHuePlugin
             await _delay(LightDelay, token).ConfigureAwait(false);
         }
 
+        // ---------- Additional switching commands ----------
+
+        /// <summary>A new command replaces the outstanding repetitions of the same light.</summary>
+        private void QueueRepeat(string id, bool on, JObject body, int fadeMs, DateTime utcNow)
+        {
+            _repeats.Remove(id);
+            if (!_settings.RepeatSwitching) { return; }
+            // Repeating "off" earlier would cut the fade short.
+            var delay = TimeSpan.FromMilliseconds(Math.Max(SwitchRepeatDelay.TotalMilliseconds, fadeMs));
+            _repeats[id] = new SwitchRepeat { On = on, Body = body, Left = _settings.RepeatCount, NextUtc = utcNow + delay };
+        }
+
+        /// <summary>
+        /// Repeats switching commands without asking the bridge first: it may already report the
+        /// new state although the light has missed the command.
+        /// </summary>
+        private async Task RepeatAsync(DateTime utcNow, CancellationToken token)
+        {
+            if (!_settings.RepeatSwitching || !_settings.IsPaired) { _repeats.Clear(); }
+            foreach (var id in _repeats.Where(r => r.Value.NextUtc <= utcNow).Select(r => r.Key).ToList())
+            {
+                var repeat = _repeats[id];
+                var body = repeat.Body;
+                if (body == null)
+                {
+                    // After an error, the current value has to be sent first.
+                    if (!_lastSent.HasValue || _lastSent.Value.IsOff) { continue; }
+                    // Continue a running fade instead of jumping to its end.
+                    body = TargetBody(_lastSent.Value, true, (int)Math.Max(400, (_fadeEndUtc - utcNow).TotalMilliseconds));
+                }
+                // Count before sending, so that nothing is switched much later if the bridge is not reachable.
+                repeat.Left--;
+                repeat.NextUtc = utcNow + SwitchRepeatDelay;
+                if (repeat.Left <= 0) { _repeats.Remove(id); }
+                await PutLightAsync(Bridge(), id, body, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>SimHub closes: as many repetitions as possible within the time limit.</summary>
+        private async Task FinishRepeatsAsync(CancellationToken token)
+        {
+            try
+            {
+                while (_repeats.Count > 0)
+                {
+                    await RepeatAsync(DateTime.UtcNow, token).ConfigureAwait(false);
+                    if (_repeats.Count > 0) { await Task.Delay(LoopDelay, token).ConfigureAwait(false); }
+                }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException || ex is HueException) { }
+            _repeats.Clear();
+        }
+
+        private static JObject SwitchOffBody()
+        {
+            return new JObject { ["on"] = OnState(false) };
+        }
+
         // ---------- Restore ----------
 
-        private async Task RestoreAsync(CancellationToken token)
+        private async Task RestoreAsync(DateTime utcNow, CancellationToken token)
         {
             var snapshot = _snapshot;
             if (snapshot == null) { return; }
@@ -446,10 +540,14 @@ namespace User.DayNightCycleHuePlugin
             {
                 HueLight now;
                 if (!current.TryGetValue(saved.Id, out now)) { continue; }
+                var switched = saved.On != now.On || _repeats.ContainsKey(saved.Id);
+                JObject last = null;
                 foreach (var body in RestoreBodies(saved, now, _settings.FadeSeconds * 1000))
                 {
                     await PutLightAsync(bridge, saved.Id, body, token).ConfigureAwait(false);
+                    last = body;
                 }
+                if (switched) { QueueRepeat(saved.Id, saved.On, last, saved.On && saved.CanDim ? _settings.FadeSeconds * 1000 : 0, utcNow); }
             }
             ClearSnapshot();
             Log.Info("Control ended, state of " + snapshot.Lights.Count + " devices restored");

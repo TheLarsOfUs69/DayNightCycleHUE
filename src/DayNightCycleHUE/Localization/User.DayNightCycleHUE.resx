@@ -127,6 +127,15 @@
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>If switched on, lights switched off by hand while driving are also switched on again within a minute. If switched off, lights that are off stay off.</value>
   </data>
+  <data name="UI_Repeat" xml:space="preserve">
+    <value>Repeat switching commands</value>
+  </data>
+  <data name="UI_Repeat_Count" xml:space="preserve">
+    <value>Additional commands</value>
+  </data>
+  <data name="UI_Repeat_Hint" xml:space="preserve">
+    <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
+  </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in 3 minutes, using the times of the active simulation. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
   </data>

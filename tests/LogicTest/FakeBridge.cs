@@ -23,6 +23,8 @@ namespace LogicTest
         public readonly List<HueRoom> Rooms = new List<HueRoom>();
         public readonly List<string> Commands = new List<string>();
         public HueError? Fail;
+        /// <summary>Number of switching commands each light misses.</summary>
+        public readonly Dictionary<string, int> Misses = new Dictionary<string, int>();
 
         public HueLight Light(string id) { return Lights.Single(l => l.Id == id); }
 
@@ -67,8 +69,15 @@ namespace LogicTest
             if (Fail.HasValue) { throw new HueException(Fail.Value, "simulated"); }
         }
 
-        private static void Apply(HueLight light, JObject body)
+        private void Apply(HueLight light, JObject body)
         {
+            int misses;
+            var on = (bool?)body.SelectToken("on.on");
+            if (on.HasValue && on != light.On && Misses.TryGetValue(light.Id, out misses) && misses > 0)
+            {
+                Misses[light.Id] = misses - 1;
+                return;
+            }
             light.On = (bool?)body.SelectToken("on.on") ?? light.On;
             if (light.CanDim) { light.Brightness = (double?)body.SelectToken("dimming.brightness") ?? light.Brightness; }
             light.Mirek = (int?)body.SelectToken("color_temperature.mirek") ?? light.Mirek;

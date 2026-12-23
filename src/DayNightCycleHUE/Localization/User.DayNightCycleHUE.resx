@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="UI_Enabled" xml:space="preserve">
+    <value>Control lights</value>
+  </data>
+  <data name="UI_Tab_Bridge" xml:space="preserve">
+    <value>Hue Bridge &amp; lights</value>
+  </data>
+  <data name="UI_Tab_Times" xml:space="preserve">
+    <value>Time of day &amp; behavior</value>
+  </data>
+  <data name="UI_Section_Bridge" xml:space="preserve">
+    <value>Hue Bridge</value>
+  </data>
+  <data name="UI_Section_Room" xml:space="preserve">
+    <value>Sim room</value>
+  </data>
+  <data name="UI_Section_Lights" xml:space="preserve">
+    <value>Lights to control</value>
+  </data>
+  <data name="UI_Section_Simulations" xml:space="preserve">
+    <value>Sunrise and sunset per simulation</value>
+  </data>
+  <data name="UI_Section_Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="UI_Section_Behavior" xml:space="preserve">
+    <value>Timing and behavior</value>
+  </data>
+  <data name="UI_Section_Button" xml:space="preserve">
+    <value>Stream Deck and buttons</value>
+  </data>
+  <data name="UI_Bridge_Address" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="UI_Bridge_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="UI_Bridge_Pair" xml:space="preserve">
+    <value>Pair</value>
+  </data>
+  <data name="UI_Bridge_Forget" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="UI_Bridge_Found" xml:space="preserve">
+    <value>Bridges found</value>
+  </data>
+  <data name="UI_Bridge_Hint" xml:space="preserve">
+    <value>The search looks in the local network first. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked.</value>
+  </data>
+  <data name="UI_Room_Hint" xml:space="preserve">
+    <value>Select the room or zone that contains all lights of your sim room. The state of exactly these lights is saved when a game starts and restored afterwards. All other lights are never touched.</value>
+  </data>
+  <data name="UI_Room_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="UI_Lights_WholeRoom" xml:space="preserve">
+    <value>Control all lights of the room</value>
+  </data>
+  <data name="UI_Lights_Test" xml:space="preserve">
+    <value>Flash lights</value>
+  </data>
+  <data name="UI_Lights_Hint" xml:space="preserve">
+    <value>Devices that cannot be dimmed, such as smart plugs, are never switched.</value>
+  </data>
+  <data name="UI_Column_Simulation" xml:space="preserve">
+    <value>Simulation</value>
+  </data>
+  <data name="UI_Column_Sunrise" xml:space="preserve">
+    <value>Sunrise</value>
+  </data>
+  <data name="UI_Column_Sunset" xml:space="preserve">
+    <value>Sunset</value>
+  </data>
+  <data name="UI_Column_Transition" xml:space="preserve">
+    <value>Transition (min)</value>
+  </data>
+  <data name="UI_Transition_Tooltip" xml:space="preserve">
+    <value>Duration of dawn and dusk in minutes of the simulation. The middle is exactly at sunrise and sunset.</value>
+  </data>
+  <data name="UI_Simulation_Reset" xml:space="preserve">
+    <value>Reset to default values</value>
+  </data>
+  <data name="UI_Simulation_Remove" xml:space="preserve">
+    <value>Remove entry</value>
+  </data>
+  <data name="UI_Simulations_Hint" xml:space="preserve">
+    <value>A new simulation is added automatically as soon as it is selected in SimHub. The highlighted entry is active.</value>
+  </data>
+  <data name="UI_Brightness_Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="UI_Brightness_Night" xml:space="preserve">
+    <value>Night</value>
+  </data>
+  <data name="UI_Brightness_Idle" xml:space="preserve">
+    <value>Menu, pause and replay</value>
+  </data>
+  <data name="UI_Interval" xml:space="preserve">
+    <value>Interval of the commands</value>
+  </data>
+  <data name="UI_Fade" xml:space="preserve">
+    <value>Fade when the state changes</value>
+  </data>
+  <data name="UI_TurnOn" xml:space="preserve">
+    <value>Switch on lights that are off</value>
+  </data>
+  <data name="UI_TurnOn_Hint" xml:space="preserve">
+    <value>If switched on, lights switched off by hand while driving are also switched on again within a minute. If switched off, lights that are off stay off.</value>
+  </data>
+  <data name="UI_Button_Toggle" xml:space="preserve">
+    <value>Switch light control on/off</value>
+  </data>
+  <data name="UI_Button_Hint" xml:space="preserve">
+    <value>The actions DayNightCycleHUE.Toggle, .Enable and .Disable are also available in SimHub under "Controls and events". The property DayNightCycleHUE.Enabled contains the current state, e.g. for the display on a Stream Deck.</value>
+  </data>
+  <data name="Bridge_NotPaired" xml:space="preserve">
+    <value>No bridge paired. Search for the bridge or enter its IP address, then click Pair.</value>
+  </data>
+  <data name="Bridge_Paired" xml:space="preserve">
+    <value>Paired with {name} ({ip})</value>
+  </data>
+  <data name="Bridge_Searching" xml:space="preserve">
+    <value>Searching …</value>
+  </data>
+  <data name="Bridge_NoneFound" xml:space="preserve">
+    <value>No bridge found. Enter the IP address by hand; it is shown in the Hue app.</value>
+  </data>
+  <data name="Bridge_FoundHint" xml:space="preserve">
+    <value>Bridge found. Click Pair to connect.</value>
+  </data>
+  <data name="Bridge_PressButton" xml:space="preserve">
+    <value>Press the round button on the bridge now (30 seconds) …</value>
+  </data>
+  <data name="Bridge_Forgotten" xml:space="preserve">
+    <value>Bridge removed.</value>
+  </data>
+  <data name="Room_Room" xml:space="preserve">
+    <value>{name} (room)</value>
+  </data>
+  <data name="Room_Zone" xml:space="preserve">
+    <value>{name} (zone)</value>
+  </data>
+  <data name="Light_NotDimmable" xml:space="preserve">
+    <value>{name} (cannot be dimmed, not controlled)</value>
+  </data>
+  <data name="Status_NeedBridge" xml:space="preserve">
+    <value>Not set up yet: pair the Hue Bridge.</value>
+  </data>
+  <data name="Status_NeedRoom" xml:space="preserve">
+    <value>Not set up yet: select the sim room.</value>
+  </data>
+  <data name="Status_NeedLights" xml:space="preserve">
+    <value>Not set up yet: select at least one light.</value>
+  </data>
+  <data name="Status_Off" xml:space="preserve">
+    <value>Switched off. The lights are not controlled.</value>
+  </data>
+  <data name="Status_Restoring" xml:space="preserve">
+    <value>Restoring the previous state of the lights …</value>
+  </data>
+  <data name="Status_NoGame" xml:space="preserve">
+    <value>Ready. The control starts with the game.</value>
+  </data>
+  <data name="Status_Driving" xml:space="preserve">
+    <value>On track: the lights follow the daylight ({percent} %).</value>
+  </data>
+  <data name="Status_Idle" xml:space="preserve">
+    <value>Menu, pause or replay: idle brightness ({percent} %).</value>
+  </data>
+  <data name="Status_NoTime" xml:space="preserve">
+    <value>This simulation does not provide a time of day: idle brightness ({percent} %).</value>
+  </data>
+  <data name="Live_NoSimulation" xml:space="preserve">
+    <value>No simulation selected in SimHub.</value>
+  </data>
+  <data name="Live_NoTime" xml:space="preserve">
+    <value>{name}: no time of day available at the moment.</value>
+  </data>
+  <data name="Live_Time" xml:space="preserve">
+    <value>{name}: {time}, brightness for this time: {percent} %</value>
+  </data>
+  <data name="Error_Unreachable" xml:space="preserve">
+    <value>The bridge cannot be reached. Trying again automatically.</value>
+  </data>
+  <data name="Error_Unauthorized" xml:space="preserve">
+    <value>The bridge denies access. Please pair it again.</value>
+  </data>
+  <data name="Error_CertificateChanged" xml:space="preserve">
+    <value>The certificate of the bridge has changed. If you have replaced or reset the bridge, pair it again.</value>
+  </data>
+  <data name="Error_LinkButtonNotPressed" xml:space="preserve">
+    <value>The button on the bridge was not pressed in time. Please try again.</value>
+  </data>
+  <data name="Error_Busy" xml:space="preserve">
+    <value>The bridge is busy. Trying again automatically.</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>The selected room or its lights were not found on the bridge. Please check the selection.</value>
+  </data>
+  <data name="Error_Rejected" xml:space="preserve">
+    <value>The bridge has rejected a command. Details are in the SimHub log.</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>Unexpected error. Details are in the SimHub log.</value>
+  </data>
+</root>

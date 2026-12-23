@@ -1,0 +1,3 @@
+# Text files use Windows line endings in the working folder
+* text=auto eol=crlf
+*.png binary

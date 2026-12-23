@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using User.DayNightCycleHuePlugin;
+using User.DayNightCycleHuePlugin.Hue;
+
+namespace UiTest
+{
+    /// <summary>Opens the settings page with sample data, operates it and saves screenshots in both languages.</summary>
+    internal static class Program
+    {
+        private static readonly List<string> BindingErrors = new List<string>();
+        private static int _failures;
+
+        private sealed class Listener : TraceListener
+        {
+            public override void Write(string message) { }
+            public override void WriteLine(string message) { BindingErrors.Add(message); }
+        }
+
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            var folder = args[0];
+            Directory.CreateDirectory(folder);
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Listeners.Add(new Listener());
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
+
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            AddBrushes(app.Resources);
+            Loc.Initialize(Path.Combine(folder, "Languages"));
+            Loc.Activate("de-DE");
+
+            var plugin = new DayNightCycleHUE();
+            plugin.ActivateSimulation("AssettoCorsaRally");
+            plugin.ActivateSimulation("LMU");
+            plugin.ActivateSimulation("AssettoCorsaEVO");
+
+            var dark = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E));
+            var control = new SettingsControl(plugin) { Background = dark, Foreground = Brushes.White };
+            var window = new Window { Content = control, Width = 1000, Height = 1000, Background = dark, Foreground = Brushes.White, Left = 20, Top = 20 };
+            window.Show();
+            Pump();
+            // The SimHub style has a white page without the SimHub theme.
+            foreach (var border in Find<Border>(control).Where(b => b.ActualWidth > 600 && b.Background is SolidColorBrush && ((SolidColorBrush)b.Background).Color == Colors.White)) { border.Background = dark; }
+
+            Check(!control.CanSwitch, "cannot be switched on before the setup");
+            Save(control, folder, "1-new");
+
+            plugin.Settings.BridgeIp = "192.168.1.20";
+            plugin.Settings.BridgeName = "Hue Bridge";
+            plugin.Settings.ProtectedKey = "x";
+            control.ShowRooms(
+                new List<HueRoom>
+                {
+                    new HueRoom { Id = "z1", Name = "Rig", IsZone = true, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "r1", Name = "Sim-Zimmer", Children = new HashSet<string> { "d1", "d2", "d3" } }
+                },
+                new List<HueLight>
+                {
+                    new HueLight { Id = "l1", DeviceId = "d1", Name = "Schreibtisch", Brightness = 50 },
+                    new HueLight { Id = "l2", DeviceId = "d2", Name = "Decke", Brightness = 50 },
+                    new HueLight { Id = "l3", DeviceId = "d3", Name = "Steckdose" },
+                    new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
+                });
+            var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
+            combo.SelectedIndex = 0;
+            Pump();
+            Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 3, "room selected, only its lights are listed");
+            Check(control.CanSwitch, "can be switched on");
+            control.WholeRoom = false;
+            Check(string.Join(",", plugin.Settings.LightIds.OrderBy(x => x)) == "l1,l2", "starts with all dimmable lights");
+            Pump();
+            Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l2").IsChecked = false;
+            Pump();
+            Check(string.Join(",", plugin.Settings.LightIds) == "l1", "light deselected");
+            Find<CheckBox>(control).First(c => c.Name == "EnabledCheck").IsChecked = true;
+            Pump();
+            Check(plugin.Settings.Enabled, "main switch");
+            Save(control, folder, "1-paired");
+
+            var tabs = Find<TabControl>(control).First();
+            tabs.SelectedIndex = 1;
+            Pump();
+            var active = plugin.ActiveSimulation;
+            var box = Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active));
+            box.Text = "6:30";
+            box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
+            Check(active.Sunrise == "06:30" && box.Text == "06:30", "sunrise changed: " + box.Text);
+            box.Text = "99";
+            box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
+            Pump();
+            Check(active.Sunrise == "06:30" && box.Text == "06:30", "invalid time is reset: " + box.Text);
+            var slider = Find<Slider>(control).First();
+            slider.Value = 80;
+            Check(plugin.Settings.DayBrightness == 80, "slider");
+            Save(control, folder, "2-de");
+            Loc.Activate("en");
+            Pump();
+            Save(control, folder, "2-en");
+            tabs.SelectedIndex = 0;
+            Pump();
+            Save(control, folder, "1-en");
+            window.Close();
+
+            foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
+            Console.WriteLine(_failures + " failures");
+            return _failures == 0 ? 0 : 1;
+        }
+
+        private static void Check(bool condition, string message)
+        {
+            if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
+        }
+
+        private static void Pump()
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(250) };
+            timer.Tick += delegate { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
+        private static void Save(FrameworkElement control, string folder, string name)
+        {
+            control.UpdateLayout();
+            var bitmap = new RenderTargetBitmap((int)control.ActualWidth, (int)control.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(control);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var file = File.Create(Path.Combine(folder, name + ".png"))) { encoder.Save(file); }
+        }
+
+        private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is T) { yield return (T)child; }
+                foreach (var nested in Find<T>(child)) { yield return nested; }
+            }
+        }
+
+        /// <summary>Approximation of the dark SimHub theme.</summary>
+        private static void AddBrushes(ResourceDictionary r)
+        {
+            Action<string, byte, byte, byte> add = (key, red, green, blue) => r[key] = new SolidColorBrush(Color.FromRgb(red, green, blue));
+            r["WhiteBrush"] = Brushes.White;
+            r["BlackBrush"] = Brushes.Black;
+            foreach (var key in new[] { "AccentColorBrush", "AccentColorBrush2", "AccentColorBrush3", "AccentColorBrush4", "AccentBaseColorBrush" }) { add(key, 0xE8, 0x8A, 0x1A); }
+            foreach (var key in new[] { "GrayBrush5", "GrayBrush7", "GrayBrush8", "GrayBrush10" }) { add(key, 0x88, 0x88, 0x88); }
+            add("IconBrush", 0xDD, 0xDD, 0xDD);
+            add("SeparatorBrush", 0x3C, 0x3C, 0x3C);
+            add("ControlBackgroundBrush", 0x28, 0x28, 0x28);
+            add("ControlBorderBrush", 0x44, 0x44, 0x44);
+            add("TextBoxBorderBrush", 0x55, 0x55, 0x55);
+            add("ButtonMouseOverBorderBrush", 0x66, 0x66, 0x66);
+            add("TitleBarBackgroundBrush", 0x20, 0x20, 0x20);
+            add("ControlsDisabledBrush", 0x55, 0x55, 0x55);
+        }
+    }
+}

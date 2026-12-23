@@ -1,0 +1,104 @@
+# DayNightCycleHUE – SimHub Plugin
+
+SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness of Philips Hue lights to the time of day in the
+running simulation.
+
+## Behavior
+
+| Situation | Lights |
+| --- | --- |
+| Game starts | the state of all lights in the sim room is saved, then the control begins |
+| On track | follow the daylight: night, dawn, day, dusk |
+| Menu, pause, replay | adjustable idle brightness |
+| Simulation provides no time of day | idle brightness |
+| Game ends, plugin switched off, SimHub closed | saved state is restored |
+
+- If SimHub crashes or the bridge is not reachable, the lights are restored as soon as possible, at the latest at the next
+  start of SimHub.
+- Only lights in the selected room or zone are touched. Devices that cannot be dimmed (e.g. smart plugs) are never switched.
+- Running dynamic scenes may not continue exactly as before.
+
+The time comes from SimHub's `GameData.TimeOfDay`. SimHub provides it for Assetto Corsa EVO, Assetto Corsa Rally,
+Assetto Corsa Competizione, Le Mans Ultimate, iRacing, F1 22–26, Gran Turismo 7 and others. The original Assetto Corsa does
+not provide it.
+
+## Setup
+
+1. Install the plugin (see [Build](#build)) and enable **DayNightCycleHUE** in SimHub.
+2. Tab **Hue Bridge & lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
+   the bridge within 30 seconds.
+3. Select the room or zone with all lights of the sim room. Optionally control only some of its lights.
+4. Tab **Time of day & behavior**: adjust the times of your simulations.
+5. Switch on **Control lights**.
+
+| Setting | Default |
+| --- | --- |
+| Sunrise / sunset (per simulation) | 05:00 / 20:00 |
+| Transition (per simulation, in minutes of the simulation) | 60 |
+| Brightness day / night / idle | 100 % / 10 % / 60 % |
+| Interval of the commands | 5 s |
+| Fade when the state changes | 2 s |
+| Switch on lights that are off | on |
+
+A simulation is added with the default times as soon as it is selected in SimHub for the first time. A brightness of 0 %
+switches the lights off.
+
+## Stream Deck and buttons
+
+Assign a button to `DayNightCycleHUE.Toggle` on the second tab or in SimHub under **Controls and events**.
+
+| Action | Effect |
+| --- | --- |
+| `DayNightCycleHUE.Toggle` | switches the control on or off |
+| `DayNightCycleHUE.Enable`, `DayNightCycleHUE.Disable` | switches it on, switches it off |
+
+| Property (`DayNightCycleHUE.*`) | Meaning |
+| --- | --- |
+| `Enabled` | main switch, e.g. for the state of a Stream Deck button |
+| `Controlling` | the lights are currently controlled |
+| `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
+| `BridgeOk` | paired and without an error |
+| `TargetBrightness` | brightness last sent in % |
+| `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
+
+## Data and security
+
+Files in `SimHub\PluginsData\Common\`:
+
+| File | Content |
+| --- | --- |
+| `DayNightCycleHUE.Settings.json` | settings |
+| `DayNightCycleHUE.LightState.json` | saved state of the lights, only exists during the control |
+
+- The access key of the bridge is encrypted for the Windows user and never logged.
+- The certificate of the bridge is remembered when pairing and checked on every connection.
+- All commands stay in the local network. Only the search asks `discovery.meethue.com` if no bridge is found locally.
+
+## Languages
+
+The plugin follows the language of SimHub. The language files are in `SimHub\Languages\`:
+`User.DayNightCycleHUE.resx` (English) and `User.DayNightCycleHUE.de-DE.resx` (German). Further languages can be added as
+`User.DayNightCycleHUE.<culture code>.resx`; texts that are missing or empty there appear in English.
+
+Existing files are not overwritten by the plugin. `tools\install.ps1 -UpdateLanguages` replaces them.
+
+## Build
+
+Requirements: .NET SDK and an installed SimHub.
+
+| Script | Purpose |
+| --- | --- |
+| `tools\build.ps1` | builds the plugin |
+| `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed |
+| `tools\install.ps1` | installs the built plugin and restarts SimHub (only if no sim is running) |
+
+Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
+
+| Source file | Purpose |
+| --- | --- |
+| `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
+| `Daylight.cs` | daylight curve and detection of the situation |
+| `LightController.cs` | saves, controls and restores the lights |
+| `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2, search for the bridge |
+| `SettingsControl.xaml(.cs)` | settings page |
+| `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

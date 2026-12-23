@@ -1,0 +1,479 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using User.DayNightCycleHuePlugin.Hue;
+
+namespace User.DayNightCycleHuePlugin
+{
+    /// <summary>State of the lights in the room before the plugin took over.</summary>
+    public sealed class LightSnapshot
+    {
+        public string BridgeId { get; set; } = "";
+        /// <summary>Bridge, room and selection the snapshot belongs to.</summary>
+        public string Selection { get; set; } = "";
+        public List<HueLight> Lights { get; set; } = new List<HueLight>();
+    }
+
+    /// <summary>
+    /// Controls the lights in the background: saves their state when a game starts, follows the daylight
+    /// and restores the saved state when the game ends or the plugin is switched off.
+    /// All commands for the control run one after the other in a single loop.
+    /// </summary>
+    public sealed class LightController
+    {
+        private static readonly TimeSpan LoopDelay = TimeSpan.FromMilliseconds(250);
+        /// <summary>The bridge accepts about 10 light commands per second ...</summary>
+        private static readonly TimeSpan LightDelay = TimeSpan.FromMilliseconds(110);
+        /// <summary>... and one group command per second.</summary>
+        private static readonly TimeSpan MinCommandDistance = TimeSpan.FromSeconds(1);
+        /// <summary>Unchanged values are repeated so that lights switched by hand follow again.</summary>
+        private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan RediscoverEvery = TimeSpan.FromMinutes(5);
+        private static readonly int[] RetrySeconds = { 2, 5, 10, 30 };
+
+        private sealed class Plan
+        {
+            public List<HueLight> Lights;
+            /// <summary>Set if one command for the whole room is sufficient.</summary>
+            public string GroupId = "";
+        }
+
+        private readonly PluginSettings _settings;
+        private readonly Func<IHueBridge> _bridge;
+        private readonly Func<CancellationToken, Task<bool>> _rediscover;
+        private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+        private readonly string _snapshotPath;
+        private readonly ModeTracker _tracker = new ModeTracker();
+        private readonly HashSet<string> _switchedOff = new HashSet<string>();
+
+        private volatile GameSnapshot _game = GameSnapshot.None;
+        private volatile SimSchedule _schedule;
+        private volatile LightSnapshot _snapshot;
+        private volatile bool _wake;
+        private volatile object _target;
+        private volatile object _error;
+
+        private Plan _plan;
+        private LightTarget? _lastSent;
+        private bool _lastFollowsDaylight;
+        private DateTime _lastSentUtc = DateTime.MinValue;
+        private DateTime _retryUtc = DateTime.MinValue;
+        private DateTime _rediscoverUtc = DateTime.MinValue;
+        private int _failures;
+
+        private CancellationTokenSource _cancel;
+        private Task _loop;
+
+        /// <param name="bridge">Returns the current connection, or null if no bridge is paired.</param>
+        /// <param name="rediscover">Searches the paired bridge under a new address; may be null.</param>
+        /// <param name="delay">Replaced in the tests.</param>
+        public LightController(PluginSettings settings, Func<IHueBridge> bridge, string snapshotPath,
+            Func<CancellationToken, Task<bool>> rediscover = null, Func<TimeSpan, CancellationToken, Task> delay = null)
+        {
+            _settings = settings;
+            _bridge = bridge;
+            _snapshotPath = snapshotPath;
+            _rediscover = rediscover;
+            _delay = delay ?? Task.Delay;
+            LoadSnapshot();
+        }
+
+        // ---------- State for UI and properties ----------
+
+        public GameSnapshot Game { get { return _game; } set { _game = value ?? GameSnapshot.None; } }
+
+        /// <summary>Times of the simulation selected in SimHub.</summary>
+        public SimSchedule Schedule { get { return _schedule; } set { _schedule = value; } }
+
+        public ControlMode Mode { get { return _tracker.Mode; } }
+
+        /// <summary>The plugin has taken over the lights and still has to restore them.</summary>
+        public bool IsControlling { get { return _snapshot != null; } }
+
+        /// <summary>Brightness last requested; null while the lights are not controlled.</summary>
+        public double? TargetBrightness { get { return (double?)_target; } }
+
+        /// <summary>Error of the last access to the bridge; null if it was successful.</summary>
+        public HueError? LastError { get { return (HueError?)_error; } }
+
+        /// <summary>Skips a waiting time after an error, e.g. after settings have changed.</summary>
+        public void Wake()
+        {
+            _wake = true;
+        }
+
+        // ---------- Lifecycle ----------
+
+        public void Start()
+        {
+            if (_loop != null) { return; }
+            _cancel = new CancellationTokenSource();
+            var token = _cancel.Token;
+            _loop = Task.Run(() => RunAsync(token));
+        }
+
+        /// <summary>
+        /// Ends the control and restores the lights. If this does not succeed in time,
+        /// it is made up for at the next start.
+        /// </summary>
+        public void Stop(TimeSpan timeout)
+        {
+            if (_loop == null) { return; }
+            _cancel.Cancel();
+            using (var limit = new CancellationTokenSource(timeout))
+            {
+                try
+                {
+                    Task.Run(async () =>
+                    {
+                        await _loop.ConfigureAwait(false);
+                        if (_snapshot != null) { await RestoreAsync(limit.Token).ConfigureAwait(false); }
+                    }).Wait(timeout + TimeSpan.FromSeconds(1));
+                }
+                catch (AggregateException ex)
+                {
+                    Log.Warn("Lights could not be restored, retrying at the next start: " + ex.GetBaseException().Message);
+                }
+            }
+            _loop = null;
+        }
+
+        private async Task RunAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    await StepAsync(DateTime.UtcNow, token).ConfigureAwait(false);
+                    await Task.Delay(LoopDelay, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    Log.Error("Light control: " + ex);
+                    try { await Task.Delay(5000, token).ConfigureAwait(false); } catch (OperationCanceledException) { }
+                }
+            }
+        }
+
+        /// <summary>One pass of the loop.</summary>
+        public async Task StepAsync(DateTime utcNow, CancellationToken token)
+        {
+            var mode = _tracker.Update(_game, utcNow);
+            if (_wake)
+            {
+                _wake = false;
+                _retryUtc = DateTime.MinValue;
+            }
+            if (utcNow < _retryUtc) { return; }
+
+            var control = _settings.Enabled && _settings.IsConfigured && mode != ControlMode.NoGame;
+            try
+            {
+                if (_snapshot != null && (!control || _snapshot.Selection != Selection()))
+                {
+                    await RestoreAsync(token).ConfigureAwait(false);
+                    Succeeded();
+                }
+                if (!control)
+                {
+                    _target = null;
+                    return;
+                }
+                if (_plan == null) { await TakeOverAsync(token).ConfigureAwait(false); }
+                await ApplyAsync(mode, utcNow, token).ConfigureAwait(false);
+            }
+            catch (HueException ex)
+            {
+                await FailedAsync(ex, utcNow, token).ConfigureAwait(false);
+            }
+        }
+
+        // ---------- Take over ----------
+
+        private string Selection()
+        {
+            var lights = _settings.WholeRoom ? "*" : string.Join(",", _settings.LightIds.OrderBy(x => x, StringComparer.Ordinal));
+            return _settings.BridgeId + "|" + _settings.RoomId + "|" + lights;
+        }
+
+        private IHueBridge Bridge()
+        {
+            var bridge = _bridge();
+            if (bridge == null) { throw new HueException(HueError.Unauthorized, "No bridge paired"); }
+            return bridge;
+        }
+
+        private async Task TakeOverAsync(CancellationToken token)
+        {
+            var bridge = Bridge();
+            var selection = Selection();
+            var room = (await bridge.GetRoomsAsync(token).ConfigureAwait(false)).FirstOrDefault(r => r.Id == _settings.RoomId);
+            if (room == null) { throw new HueException(HueError.NotFound, "The selected room no longer exists"); }
+
+            var inRoom = (await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(room.Contains).ToList();
+            // Smart plugs count as lights, too. They are never switched: the sim itself could be connected to one.
+            var dimmable = inRoom.Where(l => l.CanDim).ToList();
+            var ids = _settings.LightIds;
+            var lights = _settings.WholeRoom ? dimmable : dimmable.Where(l => ids.Contains(l.Id)).ToList();
+            if (lights.Count == 0) { throw new HueException(HueError.NotFound, "None of the selected lights can be controlled"); }
+
+            // After a crash, the snapshot from before the crash stays valid.
+            if (_snapshot == null)
+            {
+                var snapshot = new LightSnapshot { BridgeId = _settings.BridgeId, Selection = selection, Lights = dimmable };
+                SaveSnapshot(snapshot);
+                _snapshot = snapshot;
+                Log.Info("Control started: " + lights.Count + " lights, state of " + dimmable.Count + " lights saved");
+            }
+            _switchedOff.Clear();
+            _lastSent = null;
+            _plan = new Plan
+            {
+                Lights = lights,
+                GroupId = _settings.WholeRoom && dimmable.Count == inRoom.Count ? room.GroupedLightId : ""
+            };
+        }
+
+        // ---------- Follow the daylight ----------
+
+        private async Task ApplyAsync(ControlMode mode, DateTime utcNow, CancellationToken token)
+        {
+            var schedule = _schedule;
+            var time = _game.TimeOfDay;
+            // The mode is delayed a little; keep the last value while the time is missing for a moment.
+            if (mode == ControlMode.Driving && (!time.HasValue || schedule == null)) { return; }
+
+            var followsDaylight = mode == ControlMode.Driving;
+            var target = followsDaylight
+                ? DaylightCurve.Target(time.Value, schedule, _settings.NightBrightness, _settings.DayBrightness)
+                : new LightTarget { Brightness = _settings.IdleBrightness };
+
+            var elapsed = utcNow - _lastSentUtc;
+            var modeChanged = !_lastSent.HasValue || followsDaylight != _lastFollowsDaylight;
+            if (elapsed < MinCommandDistance) { return; }
+            if (!modeChanged && elapsed < RepeatAfter)
+            {
+                var changed = Math.Abs(target.Brightness - _lastSent.Value.Brightness) >= 0.5 || target.IsOff != _lastSent.Value.IsOff;
+                if (!changed || elapsed < TimeSpan.FromSeconds(_settings.IntervalSeconds)) { return; }
+            }
+
+            // While driving, the bridge fades until the next command, so that no steps are visible.
+            var fade = followsDaylight && !modeChanged ? _settings.IntervalSeconds : _settings.FadeSeconds;
+            await SendAsync(target, fade * 1000, token).ConfigureAwait(false);
+            _lastSent = target;
+            _lastSentUtc = utcNow;
+            _lastFollowsDaylight = followsDaylight;
+            _target = target.IsOff ? 0 : target.Brightness;
+            Succeeded();
+        }
+
+        private async Task SendAsync(LightTarget target, int fadeMs, CancellationToken token)
+        {
+            var bridge = Bridge();
+            var body = TargetBody(target, fadeMs);
+            if (_settings.TurnOnLights && _plan.GroupId.Length > 0)
+            {
+                try { await bridge.PutGroupAsync(_plan.GroupId, body, token).ConfigureAwait(false); }
+                catch (HueException ex) when (ex.Error == HueError.NotFound)
+                {
+                    _plan = null;
+                    throw;
+                }
+                RememberSwitchedOff(target, _plan.Lights.Select(l => l.Id));
+                return;
+            }
+
+            var ids = _plan.Lights.Select(l => l.Id).ToList();
+            if (!_settings.TurnOnLights)
+            {
+                // Lights that are off stay off, except those switched off by the plugin itself (0 %).
+                var on = new HashSet<string>((await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(l => l.On).Select(l => l.Id));
+                ids = ids.Where(id => on.Contains(id) || _switchedOff.Contains(id)).ToList();
+            }
+            foreach (var id in ids)
+            {
+                await PutLightAsync(bridge, id, body, token).ConfigureAwait(false);
+            }
+            RememberSwitchedOff(target, ids);
+        }
+
+        private void RememberSwitchedOff(LightTarget target, IEnumerable<string> ids)
+        {
+            if (target.IsOff) { _switchedOff.UnionWith(ids); }
+            else { _switchedOff.Clear(); }
+        }
+
+        private static JObject TargetBody(LightTarget target, int fadeMs)
+        {
+            var body = Fade(fadeMs);
+            body["on"] = OnState(!target.IsOff);
+            if (!target.IsOff) { body["dimming"] = Dimming(target.Brightness); }
+            return body;
+        }
+
+        private static JObject Fade(int fadeMs)
+        {
+            return new JObject { ["dynamics"] = new JObject { ["duration"] = fadeMs } };
+        }
+
+        private static JObject OnState(bool on)
+        {
+            return new JObject { ["on"] = on };
+        }
+
+        private static JObject Dimming(double brightness)
+        {
+            return new JObject { ["brightness"] = Math.Round(brightness, 2) };
+        }
+
+        /// <summary>Command for one light. A single light that is gone or rejects the command does not stop the others.</summary>
+        private async Task PutLightAsync(IHueBridge bridge, string id, JObject body, CancellationToken token)
+        {
+            try { await bridge.PutLightAsync(id, body, token).ConfigureAwait(false); }
+            catch (HueException ex) when (ex.Error == HueError.NotFound || ex.Error == HueError.Rejected)
+            {
+                Log.Warn("Light " + id + " skipped: " + ex.Message);
+            }
+            await _delay(LightDelay, token).ConfigureAwait(false);
+        }
+
+        // ---------- Restore ----------
+
+        private async Task RestoreAsync(CancellationToken token)
+        {
+            var snapshot = _snapshot;
+            if (snapshot == null) { return; }
+            if (!_settings.IsPaired || snapshot.BridgeId != _settings.BridgeId)
+            {
+                Log.Warn("Saved light state discarded: it belongs to a bridge that is no longer paired");
+                ClearSnapshot();
+                return;
+            }
+
+            var bridge = Bridge();
+            var current = (await bridge.GetLightsAsync(token).ConfigureAwait(false)).ToDictionary(l => l.Id);
+            foreach (var saved in snapshot.Lights)
+            {
+                HueLight now;
+                if (!current.TryGetValue(saved.Id, out now)) { continue; }
+                foreach (var body in RestoreBodies(saved, now, _settings.FadeSeconds * 1000))
+                {
+                    await PutLightAsync(bridge, saved.Id, body, token).ConfigureAwait(false);
+                }
+            }
+            ClearSnapshot();
+            Log.Info("Control ended, state of " + snapshot.Lights.Count + " lights restored");
+        }
+
+        /// <summary>
+        /// Commands that restore a light. On/off and brightness are always sent, as the bridge may still report
+        /// old values shortly after a command; the color only if it differs, so that effects are not interrupted.
+        /// </summary>
+        internal static IEnumerable<JObject> RestoreBodies(HueLight saved, HueLight now, int fadeMs)
+        {
+            if (!saved.On)
+            {
+                // Set the old brightness first so that it applies when the light is switched on the next time.
+                if (now.On && saved.Brightness.HasValue && saved.Brightness.Value > 0)
+                {
+                    var dim = Fade(0);
+                    dim["dimming"] = Dimming(saved.Brightness.Value);
+                    yield return dim;
+                }
+                yield return new JObject { ["on"] = OnState(false) };
+                yield break;
+            }
+
+            var body = Fade(fadeMs);
+            body["on"] = OnState(true);
+            if (saved.Brightness.HasValue) { body["dimming"] = Dimming(saved.Brightness.Value); }
+            if (!saved.HasGradient)
+            {
+                if (saved.Mirek.HasValue)
+                {
+                    if (now.Mirek != saved.Mirek) { body["color_temperature"] = new JObject { ["mirek"] = saved.Mirek.Value }; }
+                }
+                else if (saved.X.HasValue && saved.Y.HasValue
+                    && (now.Mirek.HasValue || Differs(now.X, saved.X.Value) || Differs(now.Y, saved.Y.Value)))
+                {
+                    body["color"] = new JObject { ["xy"] = new JObject { ["x"] = saved.X.Value, ["y"] = saved.Y.Value } };
+                }
+            }
+            yield return body;
+        }
+
+        private static bool Differs(double? a, double b)
+        {
+            return !a.HasValue || Math.Abs(a.Value - b) > 0.002;
+        }
+
+        private void ClearSnapshot()
+        {
+            _snapshot = null;
+            _plan = null;
+            _lastSent = null;
+            _target = null;
+            _switchedOff.Clear();
+            try { File.Delete(_snapshotPath); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Log.Warn("Saved light state could not be deleted: " + ex.Message); }
+        }
+
+        private void SaveSnapshot(LightSnapshot snapshot)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_snapshotPath));
+                File.WriteAllText(_snapshotPath, JsonConvert.SerializeObject(snapshot));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // The state is still in memory; only the recovery after a crash is missing.
+                Log.Warn("Light state could not be saved: " + ex.Message);
+            }
+        }
+
+        private void LoadSnapshot()
+        {
+            try
+            {
+                if (!File.Exists(_snapshotPath)) { return; }
+                var snapshot = JsonConvert.DeserializeObject<LightSnapshot>(File.ReadAllText(_snapshotPath));
+                if (snapshot != null && snapshot.Lights != null) { _snapshot = snapshot; }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                Log.Warn("Saved light state could not be read: " + ex.Message);
+            }
+        }
+
+        // ---------- Errors ----------
+
+        private void Succeeded()
+        {
+            if (_error != null) { Log.Info("Bridge available again"); }
+            _error = null;
+            _failures = 0;
+        }
+
+        private async Task FailedAsync(HueException ex, DateTime utcNow, CancellationToken token)
+        {
+            if (LastError != ex.Error) { Log.Warn("Bridge: " + ex.Message); }
+            _error = ex.Error;
+            // Send the current value as soon as the bridge is available again.
+            _lastSent = null;
+            _retryUtc = utcNow.AddSeconds(RetrySeconds[Math.Min(_failures, RetrySeconds.Length - 1)]);
+            _failures++;
+            if (ex.Error == HueError.Unreachable && _failures >= 3 && _rediscover != null && utcNow - _rediscoverUtc > RediscoverEvery)
+            {
+                _rediscoverUtc = utcNow;
+                if (await _rediscover(token).ConfigureAwait(false)) { _retryUtc = DateTime.MinValue; }
+            }
+        }
+    }
+}

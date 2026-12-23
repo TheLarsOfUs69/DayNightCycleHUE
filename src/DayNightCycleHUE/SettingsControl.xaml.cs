@@ -1,0 +1,460 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using SimHub.Plugins.UI;
+using User.DayNightCycleHuePlugin.Hue;
+
+namespace User.DayNightCycleHuePlugin
+{
+    public sealed class RoomItem
+    {
+        public HueRoom Room { get; set; }
+        public string Name { get; set; }
+    }
+
+    public sealed class LightItem : NotifyBase
+    {
+        private readonly Action _changed;
+        private bool _isSelected;
+        private bool _wholeRoom;
+
+        public LightItem(HueLight light, bool isSelected, bool wholeRoom, Action changed)
+        {
+            Light = light;
+            _isSelected = isSelected;
+            _wholeRoom = wholeRoom;
+            _changed = changed;
+        }
+
+        public HueLight Light { get; private set; }
+
+        public string Label { get { return Light.CanDim ? Light.Name : Loc.F("Light_NotDimmable", "name", Light.Name); } }
+
+        /// <summary>While the whole room is controlled, all lights are shown as selected.</summary>
+        public bool IsSelected
+        {
+            get { return Light.CanDim && (_wholeRoom || _isSelected); }
+            set { if (CanSelect && Set(ref _isSelected, value)) { _changed(); } }
+        }
+
+        public bool IsSelectedByUser { get { return _isSelected; } }
+
+        public bool CanSelect { get { return Light.CanDim && !_wholeRoom; } }
+
+        public void SetWholeRoom(bool wholeRoom)
+        {
+            _wholeRoom = wholeRoom;
+            Raise(nameof(IsSelected));
+            Raise(nameof(CanSelect));
+        }
+    }
+
+    /// <summary>
+    /// Settings page of the plugin. Tab 1: bridge, room and lights. Tab 2: times, brightness and timing.
+    /// Every change applies immediately and is saved automatically.
+    /// </summary>
+    public partial class SettingsControl : UserControl, INotifyPropertyChanged
+    {
+        private readonly DayNightCycleHUE _plugin;
+        private readonly DispatcherTimer _timer;
+        private readonly HashSet<SimSchedule> _hooked = new HashSet<SimSchedule>();
+
+        private string _address;
+        private string _statusText = "";
+        private string _errorText = "";
+        private string _liveText = "";
+        private bool _isBusy;
+        private bool _roomsLoaded;
+        private List<HueLight> _allLights = new List<HueLight>();
+        private RoomItem _selectedRoom;
+        private Func<string> _bridgeMessage = () => "";
+        private CancellationTokenSource _cancel = new CancellationTokenSource();
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public SettingsControl(DayNightCycleHUE plugin)
+        {
+            _plugin = plugin;
+            _address = Settings.BridgeIp;
+            Rooms = new ObservableCollection<RoomItem>();
+            Lights = new ObservableCollection<LightItem>();
+            FoundBridges = new ObservableCollection<string>();
+            InitializeComponent();
+            DataContext = this;
+
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+            _timer.Tick += delegate { Refresh(); };
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+            AddActionEditor();
+            Refresh();
+        }
+
+        // ---------- Properties for the bindings ----------
+
+        public PluginSettings Settings { get { return _plugin.Settings; } }
+        public ObservableCollection<RoomItem> Rooms { get; private set; }
+        public ObservableCollection<LightItem> Lights { get; private set; }
+        public ObservableCollection<string> FoundBridges { get; private set; }
+
+        public bool IsPluginEnabled
+        {
+            get { return Settings.Enabled; }
+            set { _plugin.SetEnabled(value); Refresh(); }
+        }
+
+        /// <summary>Switching off is always possible.</summary>
+        public bool CanSwitch { get { return Settings.Enabled || Settings.IsConfigured; } }
+
+        public string Address
+        {
+            get { return _address; }
+            set
+            {
+                if (value == null) { return; }
+                _address = value.Trim();
+                Raise();
+                Raise(nameof(CanPair));
+            }
+        }
+
+        public bool IsIdle { get { return !_isBusy; } }
+        public bool CanPair { get { return !_isBusy && _address.Length > 0; } }
+        public bool CanForget { get { return !_isBusy && Settings.IsPaired; } }
+        public bool HasSeveralBridges { get { return FoundBridges.Count > 1; } }
+        public bool HasRooms { get { return Settings.IsPaired && Rooms.Count > 0; } }
+        public bool HasRoom { get { return _selectedRoom != null; } }
+        public string BridgeMessage { get { return _bridgeMessage(); } }
+        public string StatusText { get { return _statusText; } }
+        public string ErrorText { get { return _errorText; } }
+        public string LiveText { get { return _liveText; } }
+
+        public string BridgeText
+        {
+            get
+            {
+                return Settings.IsPaired
+                    ? Loc.F("Bridge_Paired", "name", Settings.BridgeName, "ip", Settings.BridgeIp)
+                    : Loc.T("Bridge_NotPaired");
+            }
+        }
+
+        public RoomItem SelectedRoom
+        {
+            get { return _selectedRoom; }
+            set
+            {
+                // The drop-down list reports null while it is being filled.
+                if (value == null || ReferenceEquals(value, _selectedRoom)) { return; }
+                _selectedRoom = value;
+                if (Settings.RoomId != value.Room.Id)
+                {
+                    Settings.RoomId = value.Room.Id;
+                    Settings.RoomName = value.Room.Name;
+                    // The selection belongs to the old room.
+                    Settings.LightIds = new List<string>();
+                    Settings.WholeRoom = true;
+                    _plugin.SettingsChanged();
+                }
+                ShowLights();
+                Refresh();
+            }
+        }
+
+        public bool WholeRoom
+        {
+            get { return Settings.WholeRoom; }
+            set
+            {
+                if (!value && Settings.LightIds.Count == 0)
+                {
+                    // Start with all lights, so that single ones only have to be deselected.
+                    Settings.LightIds = Lights.Where(l => l.Light.CanDim).Select(l => l.Light.Id).ToList();
+                }
+                Settings.WholeRoom = value;
+                ShowLights();
+                _plugin.SettingsChanged();
+                Refresh();
+            }
+        }
+
+        // ---------- Lifecycle ----------
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (_timer.IsEnabled) { return; }
+            _cancel = new CancellationTokenSource();
+            Loc.LanguageChanged += OnLanguageChanged;
+            Settings.PropertyChanged += OnSettingChanged;
+            Settings.Simulations.CollectionChanged += OnSimulationsChanged;
+            HookSimulations();
+            _timer.Start();
+            Refresh();
+            if (Settings.IsPaired && !_roomsLoaded) { RunAsync(LoadRoomsAsync); }
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            _timer.Stop();
+            _cancel.Cancel();
+            Loc.LanguageChanged -= OnLanguageChanged;
+            Settings.PropertyChanged -= OnSettingChanged;
+            Settings.Simulations.CollectionChanged -= OnSimulationsChanged;
+            foreach (var s in _hooked) { s.PropertyChanged -= OnSimulationChanged; }
+            _hooked.Clear();
+        }
+
+        private void OnSettingChanged(object sender, PropertyChangedEventArgs e)
+        {
+            // These are saved by the plugin itself.
+            if (e.PropertyName != nameof(PluginSettings.Enabled)) { _plugin.RequestSave(); }
+        }
+
+        private void OnSimulationsChanged(object sender, EventArgs e)
+        {
+            HookSimulations();
+        }
+
+        private void HookSimulations()
+        {
+            foreach (var s in Settings.Simulations)
+            {
+                if (_hooked.Add(s)) { s.PropertyChanged += OnSimulationChanged; }
+            }
+        }
+
+        private void OnSimulationChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(SimSchedule.IsActive)) { _plugin.RequestSave(); }
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_roomsLoaded) { ShowRooms(Rooms.Select(r => r.Room).ToList(), _allLights); }
+                AddActionEditor();
+                Refresh();
+            }));
+        }
+
+        /// <summary>SimHub's editor to assign a button; not available outside of SimHub.</summary>
+        private void AddActionEditor()
+        {
+            if (_plugin.PluginManager == null) { return; }
+            try { ActionEditorHost.Content = new ControlsEditor { ActionName = "DayNightCycleHUE.Toggle", FriendlyName = Loc.T("UI_Button_Toggle") }; }
+            catch (Exception ex) { Log.Warn("Button editor not available: " + ex.Message); }
+        }
+
+        // ---------- Display ----------
+
+        private void Refresh()
+        {
+            _statusText = BuildStatus();
+            _errorText = BuildError();
+            _liveText = BuildLive();
+            RaiseAll();
+        }
+
+        private string BuildStatus()
+        {
+            if (!Settings.IsPaired) { return Loc.T("Status_NeedBridge"); }
+            if (Settings.RoomId.Length == 0) { return Loc.T("Status_NeedRoom"); }
+            if (!Settings.IsConfigured) { return Loc.T("Status_NeedLights"); }
+            var controller = _plugin.Controller;
+            if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
+            if (controller == null) { return ""; }
+            var percent = Math.Round(controller.TargetBrightness ?? 0);
+            switch (controller.Mode)
+            {
+                case ControlMode.Driving: return Loc.F("Status_Driving", "percent", percent);
+                case ControlMode.Idle: return Loc.F("Status_Idle", "percent", percent);
+                case ControlMode.NoTime: return Loc.F("Status_NoTime", "percent", percent);
+                default: return Loc.T(controller.IsControlling ? "Status_Restoring" : "Status_NoGame");
+            }
+        }
+
+        private string BuildError()
+        {
+            var controller = _plugin.Controller;
+            return controller != null && controller.LastError.HasValue ? ErrorMessage(controller.LastError.Value) : "";
+        }
+
+        private static string ErrorMessage(HueError error)
+        {
+            return Loc.T("Error_" + error);
+        }
+
+        private string BuildLive()
+        {
+            var active = _plugin.ActiveSimulation;
+            if (active == null) { return Loc.T("Live_NoSimulation"); }
+            var controller = _plugin.Controller;
+            var time = controller != null ? controller.Game.TimeOfDay : null;
+            if (!time.HasValue) { return Loc.F("Live_NoTime", "name", active.Name); }
+            var target = DaylightCurve.Target(time.Value, active, Settings.NightBrightness, Settings.DayBrightness);
+            return Loc.F("Live_Time", "name", active.Name, "time", ClockTime.Format(time.Value), "percent", Math.Round(target.Brightness));
+        }
+
+        private void ShowLights()
+        {
+            Lights.Clear();
+            if (_selectedRoom == null) { return; }
+            foreach (var light in _allLights.Where(_selectedRoom.Room.Contains).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), Settings.WholeRoom, SaveSelection));
+            }
+        }
+
+        private void SaveSelection()
+        {
+            Settings.LightIds = Lights.Where(l => l.IsSelectedByUser && l.Light.CanDim).Select(l => l.Light.Id).ToList();
+            _plugin.SettingsChanged();
+            Refresh();
+        }
+
+        internal void ShowRooms(List<HueRoom> rooms, List<HueLight> lights)
+        {
+            _allLights = lights;
+            _selectedRoom = null;
+            Rooms.Clear();
+            foreach (var room in rooms.OrderBy(r => r.IsZone).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                Rooms.Add(new RoomItem { Room = room, Name = Loc.F(room.IsZone ? "Room_Zone" : "Room_Room", "name", room.Name) });
+            }
+            _roomsLoaded = true;
+            _selectedRoom = Rooms.FirstOrDefault(r => r.Room.Id == Settings.RoomId);
+            ShowLights();
+            Refresh();
+        }
+
+        // ---------- Actions ----------
+
+        /// <summary>Runs an action for the bridge; the buttons are disabled meanwhile and errors are shown.</summary>
+        private async void RunAsync(Func<CancellationToken, Task> action)
+        {
+            if (_isBusy) { return; }
+            _isBusy = true;
+            RaiseAll();
+            try { await action(_cancel.Token); }
+            catch (OperationCanceledException) { SetMessage(() => ""); }
+            catch (HueException ex)
+            {
+                var error = ex.Error;
+                Log.Warn("Bridge: " + ex.Message);
+                SetMessage(() => ErrorMessage(error));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Bridge: " + ex);
+                SetMessage(() => Loc.T("Error_Unexpected"));
+            }
+            _isBusy = false;
+            Refresh();
+        }
+
+        private void SetMessage(Func<string> message)
+        {
+            _bridgeMessage = message;
+            Raise(nameof(BridgeMessage));
+        }
+
+        private async Task LoadRoomsAsync(CancellationToken token)
+        {
+            var data = await _plugin.LoadRoomsAsync(token);
+            ShowRooms(data.Item1, data.Item2);
+            SetMessage(() => "");
+        }
+
+        private void Search_Click(object sender, RoutedEventArgs e)
+        {
+            RunAsync(async token =>
+            {
+                SetMessage(() => Loc.T("Bridge_Searching"));
+                var bridges = await Task.Run(() => HueDiscovery.FindAsync(true, token), token);
+                FoundBridges.Clear();
+                foreach (var bridge in bridges) { FoundBridges.Add(bridge.Ip); }
+                if (bridges.Count > 0) { Address = bridges[0].Ip; }
+                SetMessage(() => Loc.T(bridges.Count == 0 ? "Bridge_NoneFound" : "Bridge_FoundHint"));
+            });
+        }
+
+        private void Pair_Click(object sender, RoutedEventArgs e)
+        {
+            RunAsync(async token =>
+            {
+                SetMessage(() => Loc.T("Bridge_PressButton"));
+                await _plugin.PairAsync(_address, token);
+                await LoadRoomsAsync(token);
+            });
+        }
+
+        private void Forget_Click(object sender, RoutedEventArgs e)
+        {
+            RunAsync(async token =>
+            {
+                await _plugin.ForgetBridgeAsync();
+                ShowRooms(new List<HueRoom>(), new List<HueLight>());
+                SetMessage(() => Loc.T("Bridge_Forgotten"));
+            });
+        }
+
+        private void Reload_Click(object sender, RoutedEventArgs e)
+        {
+            RunAsync(LoadRoomsAsync);
+        }
+
+        private void Test_Click(object sender, RoutedEventArgs e)
+        {
+            var ids = Lights.Where(l => l.IsSelected).Select(l => l.Light.Id).ToList();
+            RunAsync(token => _plugin.IdentifyAsync(ids, token));
+        }
+
+        private void ResetSimulation_Click(object sender, RoutedEventArgs e)
+        {
+            var entry = ((FrameworkElement)sender).DataContext as SimSchedule;
+            if (entry != null) { entry.Reset(); }
+        }
+
+        private void RemoveSimulation_Click(object sender, RoutedEventArgs e)
+        {
+            var entry = ((FrameworkElement)sender).DataContext as SimSchedule;
+            if (entry != null) { _plugin.RemoveSimulation(entry); }
+        }
+
+        private void ApplyOnEnter(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter) { return; }
+            var binding = ((TextBox)sender).GetBindingExpression(TextBox.TextProperty);
+            if (binding != null) { binding.UpdateSource(); }
+        }
+
+        private void Raise([CallerMemberName] string propertyName = null)
+        {
+            var handler = PropertyChanged;
+            if (handler != null) { handler(this, new PropertyChangedEventArgs(propertyName)); }
+        }
+
+        private void RaiseAll()
+        {
+            foreach (var name in new[]
+            {
+                nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
+                nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
+                nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom)
+            })
+            {
+                Raise(name);
+            }
+        }
+    }
+}

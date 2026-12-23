@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+
+namespace User.DayNightCycleHuePlugin
+{
+    public abstract class NotifyBase : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        protected bool Set<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        {
+            var changed = !EqualityComparer<T>.Default.Equals(field, value);
+            field = value;
+            // Always report, so that a text box shows the stored value again after an invalid input.
+            Raise(propertyName);
+            return changed;
+        }
+
+        protected void Raise(string propertyName)
+        {
+            var handler = PropertyChanged;
+            if (handler != null) { handler(this, new PropertyChangedEventArgs(propertyName)); }
+        }
+    }
+
+    /// <summary>Conversion between "HH:mm" and minutes since midnight.</summary>
+    public static class ClockTime
+    {
+        public const int MinutesPerDay = 24 * 60;
+
+        public static string Format(double minutes)
+        {
+            var total = ((int)Math.Floor(minutes) % MinutesPerDay + MinutesPerDay) % MinutesPerDay;
+            return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", total / 60, total % 60);
+        }
+
+        /// <summary>Accepts "5", "5:30" and "05:30" ("." works as separator, too).</summary>
+        public static bool TryParse(string text, out int minutes)
+        {
+            minutes = 0;
+            var parts = (text ?? "").Trim().Replace('.', ':').Split(':');
+            int hour;
+            var minute = 0;
+            if (parts.Length > 2
+                || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out hour)
+                || (parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out minute))
+                || hour > 23 || minute > 59)
+            {
+                return false;
+            }
+            minutes = hour * 60 + minute;
+            return true;
+        }
+    }
+
+    /// <summary>Sunrise, sunset and transition of one simulation.</summary>
+    public sealed class SimSchedule : NotifyBase
+    {
+        public const int DefaultSunrise = 5 * 60;
+        public const int DefaultSunset = 20 * 60;
+        public const int DefaultTransition = 60;
+        public const int MaxTransition = 360;
+
+        private string _name = "";
+        private int _sunriseMinutes = DefaultSunrise;
+        private int _sunsetMinutes = DefaultSunset;
+        private int _transitionMinutes = DefaultTransition;
+        private bool _isActive;
+
+        /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
+        public string Simulation { get; set; } = "";
+
+        public string Name { get { return _name; } set { Set(ref _name, value ?? ""); } }
+
+        /// <summary>Sunrise as "HH:mm"; invalid input is ignored.</summary>
+        public string Sunrise
+        {
+            get { return ClockTime.Format(_sunriseMinutes); }
+            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); }
+        }
+
+        /// <summary>Sunset as "HH:mm"; invalid input is ignored.</summary>
+        public string Sunset
+        {
+            get { return ClockTime.Format(_sunsetMinutes); }
+            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); }
+        }
+
+        /// <summary>Duration of dawn and dusk in minutes of the simulation.</summary>
+        public int TransitionMinutes
+        {
+            get { return _transitionMinutes; }
+            set { Set(ref _transitionMinutes, Math.Max(0, Math.Min(MaxTransition, value))); }
+        }
+
+        [JsonIgnore] public int SunriseMinutes { get { return _sunriseMinutes; } }
+        [JsonIgnore] public int SunsetMinutes { get { return _sunsetMinutes; } }
+
+        /// <summary>Whether this simulation is the one selected in SimHub.</summary>
+        [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
+
+        public void Reset()
+        {
+            Sunrise = ClockTime.Format(DefaultSunrise);
+            Sunset = ClockTime.Format(DefaultSunset);
+            TransitionMinutes = DefaultTransition;
+        }
+    }
+
+    /// <summary>All settings of the plugin; stored as PluginsData\Common\DayNightCycleHUE.Settings.json.</summary>
+    public sealed class PluginSettings : NotifyBase
+    {
+        private bool _enabled;
+        private string _bridgeIp = "";
+        private string _roomId = "";
+        private bool _wholeRoom = true;
+        private int _dayBrightness = 100;
+        private int _nightBrightness = 10;
+        private int _idleBrightness = 60;
+        private int _intervalSeconds = 5;
+        private int _fadeSeconds = 2;
+        private bool _turnOnLights = true;
+
+        /// <summary>Main switch.</summary>
+        public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
+
+        public string BridgeIp { get { return _bridgeIp; } set { Set(ref _bridgeIp, (value ?? "").Trim()); } }
+        public string BridgeId { get; set; } = "";
+        public string BridgeName { get; set; } = "";
+        /// <summary>SHA-256 of the bridge certificate, remembered when pairing.</summary>
+        public string BridgeCertificate { get; set; } = "";
+        /// <summary>Application key, encrypted for the Windows user. Never log it.</summary>
+        public string ProtectedKey { get; set; } = "";
+
+        /// <summary>Room or zone with all lights of the sim room; the only lights the plugin ever touches.</summary>
+        public string RoomId { get { return _roomId; } set { Set(ref _roomId, value ?? ""); } }
+        public string RoomName { get; set; } = "";
+        public bool WholeRoom { get { return _wholeRoom; } set { Set(ref _wholeRoom, value); } }
+        /// <summary>Lights to control if not the whole room is controlled. Replaced as a whole, never modified.</summary>
+        public List<string> LightIds { get; set; } = new List<string>();
+
+        public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
+        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); } }
+        public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
+        public int IntervalSeconds { get { return _intervalSeconds; } set { Set(ref _intervalSeconds, Clamp(value, 1, 60)); } }
+        public int FadeSeconds { get { return _fadeSeconds; } set { Set(ref _fadeSeconds, Clamp(value, 0, 10)); } }
+        public bool TurnOnLights { get { return _turnOnLights; } set { Set(ref _turnOnLights, value); } }
+
+        public ObservableCollection<SimSchedule> Simulations { get; set; } = new ObservableCollection<SimSchedule>();
+
+        [JsonIgnore] public bool IsPaired { get { return BridgeIp.Length > 0 && !string.IsNullOrEmpty(ProtectedKey); } }
+
+        /// <summary>Bridge paired, room selected and at least one light to control.</summary>
+        [JsonIgnore]
+        public bool IsConfigured
+        {
+            get { return IsPaired && RoomId.Length > 0 && (WholeRoom || (LightIds != null && LightIds.Count > 0)); }
+        }
+
+        /// <summary>Repairs missing values after loading, e.g. from a file edited by hand.</summary>
+        public void Normalize()
+        {
+            LightIds = (LightIds ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+            var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
+                .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))
+                .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First());
+            Simulations = new ObservableCollection<SimSchedule>(valid);
+        }
+
+        private static int Clamp(int value, int min, int max)
+        {
+            return Math.Max(min, Math.Min(max, value));
+        }
+    }
+
+    /// <summary>Encrypts the application key so that only the current Windows user can read it.</summary>
+    public static class KeyProtector
+    {
+        public static string Protect(string key)
+        {
+            return Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser));
+        }
+
+        /// <summary>The key, or an empty string if it cannot be decrypted (e.g. copied from another PC).</summary>
+        public static string Unprotect(string protectedKey)
+        {
+            if (string.IsNullOrEmpty(protectedKey)) { return ""; }
+            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(protectedKey), null, DataProtectionScope.CurrentUser)); }
+            catch (Exception ex) when (ex is CryptographicException || ex is FormatException) { return ""; }
+        }
+    }
+
+    internal static class Log
+    {
+        public static void Info(string message)
+        {
+            try { SimHub.Logging.Current.Info("DayNightCycleHUE: " + message); } catch { }
+        }
+
+        public static void Warn(string message)
+        {
+            try { SimHub.Logging.Current.Warn("DayNightCycleHUE: " + message); } catch { }
+        }
+
+        public static void Error(string message)
+        {
+            try { SimHub.Logging.Current.Error("DayNightCycleHUE: " + message); } catch { }
+        }
+    }
+}

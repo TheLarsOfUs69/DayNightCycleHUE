@@ -1,0 +1,17 @@
+# Project rules
+
+- The leading language is English: code, comments, log messages, scripts, commit messages and README.
+- No visible text in code or XAML. All UI texts are in `src/DayNightCycleHUE/Localization`:
+  - `User.DayNightCycleHUE.resx`: English, leading
+  - `User.DayNightCycleHUE.de-DE.resx`: German, informal address ("du")
+- With every change to a UI text, update both files in the same commit (same keys, order and placeholders).
+  `tools/test.ps1` checks this, including missing and unused keys.
+- The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
+- Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
+- Never log or commit the application key of the bridge or its address.
+- Lights outside of the selected room and devices that cannot be dimmed must never be switched.
+
+## Planned
+
+- Color temperature following the daylight: extend `LightTarget` and `DaylightCurve.Target` in `Daylight.cs` and
+  `TargetBody` in `LightController.cs`. The saved light state already contains the color, and restoring it is implemented.

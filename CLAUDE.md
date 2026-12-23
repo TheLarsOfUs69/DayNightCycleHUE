@@ -11,7 +11,10 @@
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
   the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.
 - Never log or commit the application key of the bridge or its address.
-- Lights outside of the selected room and devices that cannot be dimmed must never be switched.
+- Lights outside of the selected room must never be switched, nor devices without dimming (smart plugs) unless selected individually.
+- Only dimmable lights can follow the daylight.
+- Send "on" only to lights that are off: a Paulmann LED strip on the user's bridge pumped when every dimming step contained it (confirmed).
+- The user decided: all lights switch together, no color effect to hide the last step before switching off.
 
 ## Planned
 

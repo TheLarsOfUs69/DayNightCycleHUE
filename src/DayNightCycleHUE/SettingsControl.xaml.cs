@@ -21,40 +21,28 @@ namespace User.DayNightCycleHuePlugin
         public string Name { get; set; }
     }
 
+    /// <summary>Light or smart plug with a check box.</summary>
     public sealed class LightItem : NotifyBase
     {
         private readonly Action _changed;
         private bool _isSelected;
-        private bool _wholeRoom;
 
-        public LightItem(HueLight light, bool isSelected, bool wholeRoom, Action changed)
+        /// <param name="changed">Called after a click; null if the item cannot be changed.</param>
+        public LightItem(HueLight light, bool isSelected, Action changed)
         {
             Light = light;
             _isSelected = isSelected;
-            _wholeRoom = wholeRoom;
             _changed = changed;
         }
 
         public HueLight Light { get; private set; }
 
-        public string Label { get { return Light.CanDim ? Light.Name : Loc.F("Light_NotDimmable", "name", Light.Name); } }
+        public bool CanSelect { get { return _changed != null; } }
 
-        /// <summary>While the whole room is controlled, all lights are shown as selected.</summary>
         public bool IsSelected
         {
-            get { return Light.CanDim && (_wholeRoom || _isSelected); }
+            get { return _isSelected; }
             set { if (CanSelect && Set(ref _isSelected, value)) { _changed(); } }
-        }
-
-        public bool IsSelectedByUser { get { return _isSelected; } }
-
-        public bool CanSelect { get { return Light.CanDim && !_wholeRoom; } }
-
-        public void SetWholeRoom(bool wholeRoom)
-        {
-            _wholeRoom = wholeRoom;
-            Raise(nameof(IsSelected));
-            Raise(nameof(CanSelect));
         }
     }
 
@@ -90,6 +78,7 @@ namespace User.DayNightCycleHuePlugin
             _address = Settings.BridgeIp;
             Rooms = new ObservableCollection<RoomItem>();
             Lights = new ObservableCollection<LightItem>();
+            Plugs = new ObservableCollection<LightItem>();
             FoundBridges = new ObservableCollection<string>();
             InitializeComponent();
             DataContext = this;
@@ -107,6 +96,8 @@ namespace User.DayNightCycleHuePlugin
         public PluginSettings Settings { get { return _plugin.Settings; } }
         public ObservableCollection<RoomItem> Rooms { get; private set; }
         public ObservableCollection<LightItem> Lights { get; private set; }
+        public ObservableCollection<LightItem> Plugs { get; private set; }
+        public bool HasPlugs { get { return Plugs.Count > 0; } }
         public ObservableCollection<string> FoundBridges { get; private set; }
 
         public bool IsPluginEnabled
@@ -204,11 +195,7 @@ namespace User.DayNightCycleHuePlugin
                 _selectedRoom = value;
                 if (Settings.RoomId != value.Room.Id)
                 {
-                    Settings.RoomId = value.Room.Id;
-                    Settings.RoomName = value.Room.Name;
-                    // The selection belongs to the old room.
-                    Settings.LightIds = new List<string>();
-                    Settings.WholeRoom = true;
+                    Settings.SelectRoom(value.Room.Id, value.Room.Name);
                     _plugin.SettingsChanged();
                 }
                 ShowLights();
@@ -224,7 +211,7 @@ namespace User.DayNightCycleHuePlugin
                 if (!value && Settings.LightIds.Count == 0)
                 {
                     // Start with all lights, so that single ones only have to be deselected.
-                    Settings.LightIds = Lights.Where(l => l.Light.CanDim).Select(l => l.Light.Id).ToList();
+                    Settings.LightIds = Lights.Select(l => l.Light.Id).ToList();
                 }
                 Settings.WholeRoom = value;
                 ShowLights();
@@ -348,23 +335,28 @@ namespace User.DayNightCycleHuePlugin
             var controller = _plugin.Controller;
             var time = controller != null ? controller.Game.TimeOfDay : null;
             if (!time.HasValue) { return Loc.F("Live_NoTime", "name", active.Name); }
-            var target = DaylightCurve.Target(time.Value, active, Settings.NightBrightness, Settings.DayBrightness);
+            var target = DaylightCurve.Target(time.Value, active, Settings.NightBrightness, Settings.DayBrightness, Settings.MinimumBrightness);
             return Loc.F("Live_Time", "name", active.Name, "time", ClockTime.Format(time.Value), "percent", Math.Round(target.Brightness));
         }
 
         private void ShowLights()
         {
             Lights.Clear();
+            Plugs.Clear();
             if (_selectedRoom == null) { return; }
             foreach (var light in _allLights.Where(_selectedRoom.Room.Contains).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
             {
-                Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), Settings.WholeRoom, SaveSelection));
+                if (!light.CanDim) { Plugs.Add(new LightItem(light, Settings.PlugIds.Contains(light.Id), SaveSelection)); }
+                // While the whole room is controlled, all lights are shown as selected.
+                else if (Settings.WholeRoom) { Lights.Add(new LightItem(light, true, null)); }
+                else { Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), SaveSelection)); }
             }
         }
 
         private void SaveSelection()
         {
-            Settings.LightIds = Lights.Where(l => l.IsSelectedByUser && l.Light.CanDim).Select(l => l.Light.Id).ToList();
+            if (!Settings.WholeRoom) { Settings.LightIds = Lights.Where(l => l.IsSelected).Select(l => l.Light.Id).ToList(); }
+            Settings.PlugIds = Plugs.Where(p => p.IsSelected).Select(p => p.Light.Id).ToList();
             _plugin.SettingsChanged();
             Refresh();
         }
@@ -533,7 +525,7 @@ namespace User.DayNightCycleHuePlugin
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText)
+                nameof(TestProgress), nameof(TestText), nameof(HasPlugs)
             })
             {
                 Raise(name);

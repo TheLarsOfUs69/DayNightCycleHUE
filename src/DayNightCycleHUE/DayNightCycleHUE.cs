@@ -296,9 +296,7 @@ namespace User.DayNightCycleHuePlugin
 
             if (_settings.BridgeId != info.Id)
             {
-                _settings.RoomId = "";
-                _settings.RoomName = "";
-                _settings.LightIds = new List<string>();
+                _settings.SelectRoom("", "");
             }
             _settings.BridgeId = info.Id;
             _settings.BridgeName = info.Name;
@@ -319,9 +317,7 @@ namespace User.DayNightCycleHuePlugin
             _settings.BridgeCertificate = "";
             _settings.BridgeId = "";
             _settings.BridgeName = "";
-            _settings.RoomId = "";
-            _settings.RoomName = "";
-            _settings.LightIds = new List<string>();
+            _settings.SelectRoom("", "");
             Log.Info("Bridge removed");
             SettingsChanged();
         }

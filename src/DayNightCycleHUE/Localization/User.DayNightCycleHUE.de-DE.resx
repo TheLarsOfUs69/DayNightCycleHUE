@@ -22,6 +22,9 @@
   <data name="UI_Section_Lights" xml:space="preserve">
     <value>Zu steuernde Lichter</value>
   </data>
+  <data name="UI_Section_Plugs" xml:space="preserve">
+    <value>Steckdosen und Geräte ohne Dimmfunktion</value>
+  </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
     <value>Sonnenaufgang und Sonnenuntergang pro Simulation</value>
   </data>
@@ -64,11 +67,20 @@
   <data name="UI_Lights_WholeRoom" xml:space="preserve">
     <value>Alle Lichter des Zimmers steuern</value>
   </data>
+  <data name="UI_SwitchOffOthers" xml:space="preserve">
+    <value>Übrige Lichter im Zimmer ausschalten</value>
+  </data>
   <data name="UI_Lights_Test" xml:space="preserve">
     <value>Lichter blinken lassen</value>
   </data>
   <data name="UI_Lights_Hint" xml:space="preserve">
-    <value>Geräte, die sich nicht dimmen lassen, z. B. smarte Steckdosen, werden nie geschaltet.</value>
+    <value>Die übrigen Lichter sind aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehren sie in ihren vorherigen Zustand zurück.</value>
+  </data>
+  <data name="UI_Plugs_Hint" xml:space="preserve">
+    <value>Ausgewählte Geräte gehen aus, sobald die Lichtsteuerung beginnt, und kehren an ihrem Ende in den vorherigen Zustand zurück. Nicht ausgewählte Geräte werden nie geschaltet.</value>
+  </data>
+  <data name="UI_Plugs_Warning" xml:space="preserve">
+    <value>Wähle keine Steckdose aus, an der PC, Monitor, Rig, Router oder Hue Bridge hängen.</value>
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
     <value>Simulation</value>
@@ -78,12 +90,6 @@
   </data>
   <data name="UI_Column_Sunset" xml:space="preserve">
     <value>Sonnenuntergang</value>
-  </data>
-  <data name="UI_Column_Transition" xml:space="preserve">
-    <value>Übergang (min)</value>
-  </data>
-  <data name="UI_Transition_Tooltip" xml:space="preserve">
-    <value>Dauer der Dämmerung in Minuten der Simulation. Die Mitte liegt genau auf Sonnenaufgang bzw. Sonnenuntergang.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Auf Standardwerte zurücksetzen</value>
@@ -102,6 +108,12 @@
   </data>
   <data name="UI_Brightness_Idle" xml:space="preserve">
     <value>Menü, Pause und Replay</value>
+  </data>
+  <data name="UI_Brightness_Minimum" xml:space="preserve">
+    <value>Kleinste sichtbare Helligkeit</value>
+  </data>
+  <data name="UI_Brightness_Hint" xml:space="preserve">
+    <value>Nacht auf 0 % schaltet die Lichter aus: Sie werden erst bis zur kleinsten sichtbaren Helligkeit dunkler und gehen dann aus. Stelle den Wert ein, unter dem deine Lichter nicht mehr sichtbar dunkler werden.</value>
   </data>
   <data name="UI_Interval" xml:space="preserve">
     <value>Takt der Befehle</value>
@@ -168,9 +180,6 @@
   </data>
   <data name="Room_Zone" xml:space="preserve">
     <value>{name} (Zone)</value>
-  </data>
-  <data name="Light_NotDimmable" xml:space="preserve">
-    <value>{name} (nicht dimmbar, wird nicht gesteuert)</value>
   </data>
   <data name="Status_NeedBridge" xml:space="preserve">
     <value>Noch nicht eingerichtet: Hue Bridge koppeln.</value>

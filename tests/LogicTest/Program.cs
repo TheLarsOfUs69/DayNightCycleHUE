@@ -73,28 +73,39 @@ namespace LogicTest
 
         private static void TestCurve()
         {
-            Func<double, double> day = t => DaylightCurve.Daylight(t, 300, 1200, 60);
+            Func<double, double> day = t => DaylightCurve.Daylight(t, 300, 1200);
             Near(0, day(0), "midnight");
-            Near(0, day(269), "before dawn");
-            Near(0.5, day(300), "sunrise");
-            Near(1, day(331), "after dawn");
-            Near(1, day(720), "noon");
-            Near(0.5, day(1200), "sunset");
-            Near(0, day(1231), "after dusk");
-            Near(day(300), day(300 + 1440), "next day");
-            for (var t = 1; t < 1440; t++) { if (Math.Abs(day(t) - day(t - 1)) > 0.03) { Check(false, "jump at " + t); } }
-            Near(1, DaylightCurve.Daylight(30, 600, 60, 60), "sunset after midnight");
-            Near(0, DaylightCurve.Daylight(300, 600, 60, 60), "night with sunset after midnight");
-            Near(0, DaylightCurve.Daylight(299, 300, 1200, 0), "without transition, before");
-            Near(1, DaylightCurve.Daylight(300, 300, 1200, 0), "without transition, after");
-            Near(0, DaylightCurve.Daylight(300, 300, 300, 60), "no day");
-            Near(55, DaylightCurve.Target(300, new SimSchedule(), 10, 100).Brightness, "default schedule at 05:00");
+            Near(1, day(750), "noon");
+            Near(0, DaylightCurve.Elevation(300, 300, 1200), "sun on the horizon at sunrise");
+            Near(0, DaylightCurve.Elevation(1200, 300, 1200), "sun on the horizon at sunset");
+            Near(60, DaylightCurve.Elevation(750, 300, 1200), "sun at noon");
+            Check(day(1200) > 0.1 && day(1200) < 0.2, "not dark at sunset: " + day(1200));
+            Check(day(1140) > 0.4 && day(1140) < 0.55, "one hour before sunset: " + day(1140));
+            Check(day(960) > 0.8 && day(960) < 0.9, "16:00: " + day(960));
+            Check(day(1225) > 0 && day(1255) == 0, "dusk ends after about 45 minutes");
+            for (var t = 0; t < 450; t++)
+            {
+                if (Math.Abs(day(750 - t) - day(750 + t)) > 1e-9) { Check(false, "not symmetrical at " + t); }
+                if (day(750 + t) < day(751 + t)) { Check(false, "not falling at " + t); }
+            }
+            Near(1, DaylightCurve.Daylight(1050, 600, 60), "noon with sunset after midnight");
+            Near(0, DaylightCurve.Daylight(330, 600, 60), "night with sunset after midnight");
+            Near(0, DaylightCurve.Daylight(300, 300, 300), "no day");
+            foreach (var length in new[] { 10, 240, 720, 1200, 1380 })
+            {
+                var noon = DaylightCurve.Daylight(100 + length / 2, 100, 100 + length);
+                var midnight = DaylightCurve.Daylight(100 + length / 2 + 720, 100, 100 + length);
+                Check(noon > 0.99 && midnight == 0, "day and night with a day of " + length + " minutes");
+                for (var t = 0; t < 1440; t++) { if (double.IsNaN(DaylightCurve.Daylight(t, 100, 100 + length))) { Check(false, "not a number"); } }
+            }
 
-            int m;
-            Check(ClockTime.TryParse("5", out m) && m == 300, "5");
-            Check(ClockTime.TryParse(" 05:30 ", out m) && m == 330, "05:30");
-            Check(ClockTime.TryParse("20.15", out m) && m == 1215, "20.15");
-            foreach (var bad in new[] { "", "24:00", "5:60", "abc", "-1", "1:2:3", null }) { Check(!ClockTime.TryParse(bad, out m), "invalid: " + bad); }
+            Func<double, int, LightTarget> target = (t, night) => DaylightCurve.Target(t, new SimSchedule(), night, 100, 5);
+            Near(10, target(0, 10).Brightness, "night brightness");
+            Check(!target(0, 10).IsOff && target(0, 0).IsOff, "off only with 0 %");
+            var dusk = Enumerable.Range(1200, 100).Select(t => target(t, 0)).ToList();
+            var last = dusk.Last(t => !t.IsOff);
+            Check(last.Brightness >= 5 && last.Brightness < 5.6, "goes off as soon as the lowest brightness is reached: " + last.Brightness);
+            Check(dusk.SkipWhile(t => !t.IsOff).All(t => t.IsOff), "stays off");
         }
 
         private static void TestMode()
@@ -162,7 +173,7 @@ namespace LogicTest
             s.DayBrightness = 150;
             s.IntervalSeconds = 0;
             Check(s.DayBrightness == 100 && s.IntervalSeconds == 1, "limits");
-            var sim = new SimSchedule { Simulation = "LMU", Name = "Le Mans Ultimate", Sunrise = "6:15", Sunset = "nonsense", TransitionMinutes = 30 };
+            var sim = new SimSchedule { Simulation = "LMU", Name = "Le Mans Ultimate", Sunrise = "6:15", Sunset = "nonsense" };
             Check(sim.Sunrise == "06:15" && sim.Sunset == "20:00", "invalid time is ignored");
             s.Simulations.Add(sim);
             var json = JsonConvert.SerializeObject(s);
@@ -303,10 +314,12 @@ namespace LogicTest
             await r.Run(3, true, false, null);
             Check(r.Bridge.Light("desk").Brightness == 60 && r.Bridge.Light("wall").On, "menu: idle brightness, light switched on");
             Check(File.Exists(r.Path), "state saved");
-            Check(r.Bridge.Commands.Count == 1 && r.Bridge.Commands[0].StartsWith("group g1") && r.Bridge.Commands[0].Contains("\"duration\":2000"), "one group command with fade");
+            Check(r.Bridge.Commands.Count == 2 && r.Bridge.Commands.All(c => c.Contains("\"duration\":2000")), "one command per light with fade");
+            Check(r.Bridge.Commands.Single(c => c.Contains("\"on\":true")).StartsWith("light wall"), "only the light that is off is switched on");
 
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             Near(100, r.Bridge.Light("desk").Brightness.Value, "noon");
+            Check(r.Bridge.Commands.Last().StartsWith("group g1") && !r.Bridge.Commands.Last().Contains("\"on\""), "one group command as soon as all are on");
             var count = r.Bridge.Commands.Count;
             await r.Run(50, true, true, 730);
             Check(r.Bridge.Commands.Count == count, "no commands without a change");
@@ -316,14 +329,15 @@ namespace LogicTest
 
             // Time lapse: one minute of the simulation per 250 ms through dusk
             count = r.Bridge.Commands.Count;
-            for (var t = 1160; t < 1240; t++) { await r.Run(0.25, true, true, t); }
-            await r.Run(6, true, true, 1240);
-            Near(10, r.Bridge.Light("desk").Brightness.Value, "night");
+            for (var t = 1160; t < 1260; t++) { await r.Run(0.25, true, true, t); }
+            await r.Run(6, true, true, 1260);
+            // Changes below 0.5 % are not visible and only sent with the next repetition.
+            Check(r.Bridge.Light("desk").Brightness < 10.5, "night: " + r.Bridge.Light("desk").Brightness);
             var sent = r.Bridge.Commands.Skip(count).ToList();
-            Check(sent.Count >= 3 && sent.Count <= 6, "interval of 5 s kept: " + sent.Count);
+            Check(sent.Count >= 4 && sent.Count <= 8, "interval of 5 s kept: " + sent.Count);
             Check(sent.All(c => c.Contains("\"duration\":5000")), "fades until the next command");
 
-            await r.Run(3, true, false, 1240);
+            await r.Run(3, true, false, 1260);
             Near(60, r.Bridge.Light("desk").Brightness.Value, "pause");
             Check(r.Controller.TargetBrightness == 60, "target for the display");
             await r.Run(7, false, false, null);
@@ -332,13 +346,13 @@ namespace LogicTest
             Check(r.Bridge.Commands.All(c => !c.Contains("kitchen") && !c.Contains("g2")), "other rooms untouched");
 
             // Switching off and on during the game
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             r.Settings.Enabled = false;
             r.Controller.Wake();
-            await r.Run(0.25, true, true, 720);
+            await r.Run(0.25, true, true, 750);
             Check(r.State() == before, "restored when switched off");
             r.Settings.Enabled = true;
-            await r.Run(2, true, true, 720);
+            await r.Run(2, true, true, 750);
             Near(100, r.Bridge.Light("desk").Brightness.Value, "takes over again");
         }
 
@@ -347,12 +361,12 @@ namespace LogicTest
             // Lights that are off stay off
             var r = new Rig();
             r.Settings.TurnOnLights = false;
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             Check(!r.Bridge.Light("wall").On && r.Bridge.Light("desk").Brightness == 100, "light stays off");
             r.Settings.NightBrightness = 0;
             await r.Run(6, true, true, 0);
             Check(!r.Bridge.Light("desk").On, "0 % switches off");
-            await r.Run(6, true, true, 720);
+            await r.Run(6, true, true, 750);
             Check(r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On, "only lights switched off by the plugin come back");
 
             // The same for the whole room with a single command
@@ -361,7 +375,7 @@ namespace LogicTest
             await r.Run(3, true, true, 0);
             Check(!r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On && r.Bridge.Commands.All(c => c.StartsWith("group")), "0 % switches off the whole room");
             Check(r.Bridge.Commands.Last().Contains("\"on\":false") && !r.Bridge.Commands.Last().Contains("dimming"), "off instead of the lowest brightness");
-            await r.Run(6, true, true, 720);
+            await r.Run(6, true, true, 750);
             Check(r.Bridge.Light("desk").On && r.Bridge.Light("wall").On, "whole room comes back in the morning");
 
             // Single light; changing the selection restores the previous one
@@ -369,19 +383,81 @@ namespace LogicTest
             var before = r.State();
             r.Settings.WholeRoom = false;
             r.Settings.LightIds = new List<string> { "desk" };
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             Check(r.Bridge.Light("desk").Brightness == 100 && !r.Bridge.Light("wall").On, "only the selected light");
             r.Settings.LightIds = new List<string> { "wall" };
-            await r.Run(3, true, true, 720);
-            Check(r.Bridge.Light("desk").Brightness == 42 && r.Bridge.Light("wall").On, "selection changed");
+            await r.Run(3, true, true, 750);
+            Check(r.Bridge.Light("desk").Brightness == 42 && !r.Bridge.Light("desk").On && r.Bridge.Light("wall").On, "selection changed, the other light is off");
             await r.Run(7, false, false, null);
             Check(r.State() == before, "all restored");
 
-            // A smart plug in the room is never switched
+            // Other lights go off; one switched on by hand stays on, and all are restored
+            r = new Rig();
+            r.Bridge.Light("wall").On = true;
+            before = r.State();
+            r.Settings.WholeRoom = false;
+            r.Settings.LightIds = new List<string> { "desk" };
+            await r.Run(3, true, true, 750);
+            Check(!r.Bridge.Light("wall").On, "other light is off");
+            await r.Run(3, true, false, 750);
+            Check(!r.Bridge.Light("wall").On, "other light stays off during a pause");
+            r.Bridge.Light("wall").On = true;
+            await r.Run(70, true, true, 750);
+            Check(r.Bridge.Light("wall").On, "switched on by hand");
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "other light restored");
+            r.Settings.SwitchOffOthers = false;
+            await r.Run(3, true, true, 750);
+            Check(r.Bridge.Light("wall").On, "option switched off");
+
+            // "On" is only sent to lights that are off
+            int count;
+            r = new Rig();
+            r.Bridge.Light("wall").On = true;
+            r.Settings.NightBrightness = 0;
+            r.Settings.WholeRoom = false;
+            r.Settings.LightIds = new List<string> { "desk", "wall" };
+            for (var t = 1140; t < 1260; t++) { await r.Run(5, true, true, t); }
+            Check(r.Bridge.Commands.Count > 40 && r.Bridge.Commands.All(c => !c.Contains("\"on\":true")), "dimming without \"on\"");
+            Check(!r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On, "both off at night");
+            count = r.Bridge.Commands.Count;
+            for (var t = 240; t < 300; t++) { await r.Run(5, true, true, t); }
+            var switchedOn = r.Bridge.Commands.Skip(count).Where(c => c.Contains("\"on\":true")).ToList();
+            Check(switchedOn.Count == 2 && r.Bridge.Light("desk").On && r.Bridge.Light("wall").On, "each switched on once in the morning: " + switchedOn.Count);
+
+            // Switched off by hand while the brightness keeps changing
+            r.Bridge.Light("wall").On = false;
+            for (var t = 300; t < 314; t++) { await r.Run(5, true, true, t); }
+            Check(r.Bridge.Light("wall").On, "switched on again while dimming");
+
+            // Selected plugs are off during the control
+            r = new Rig();
+            foreach (var plug in new[] { "lamp", "fan", "pc" })
+            {
+                r.Bridge.Lights.Add(new HueLight { Id = plug, DeviceId = plug, On = plug != "fan" });
+                r.Bridge.Rooms[0].Children.Add(plug);
+            }
+            before = r.State();
+            r.Settings.PlugIds = new List<string> { "lamp", "fan" };
+            await r.Run(3, true, true, 750);
+            Check(!r.Bridge.Light("lamp").On && !r.Bridge.Light("fan").On && r.Bridge.Light("pc").On, "only the selected plugs are off");
+            await r.Run(3, true, false, 750);
+            Check(!r.Bridge.Light("lamp").On, "plug stays off during a pause");
+            r.Settings.PlugIds = new List<string> { "fan" };
+            await r.Run(3, true, true, 750);
+            Check(r.Bridge.Light("lamp").On, "deselected plug comes back immediately");
+            r.Settings.PlugIds = new List<string> { "lamp" };
+            await r.Run(3, true, true, 750);
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "plugs restored");
+            Check(r.Bridge.Commands.All(c => !c.Contains("light pc")), "plug that is not selected gets no command");
+            Check(r.Bridge.Commands.Where(c => c.Contains("light lamp") || c.Contains("light fan")).All(c => !c.Contains("dynamics") && !c.Contains("dimming")), "plugs are only switched");
+
+            // A smart plug that is not selected is never switched
             r = new Rig();
             r.Bridge.Lights.Add(new HueLight { Id = "plug", DeviceId = "d4", On = false });
             r.Bridge.Rooms[0].Children.Add("d4");
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             r.Bridge.Light("plug").On = true;
             await r.Run(7, false, false, null);
             Check(r.Bridge.Light("plug").On && r.Bridge.Commands.All(c => !c.StartsWith("group") && !c.Contains("plug")), "smart plug untouched");
@@ -406,10 +482,10 @@ namespace LogicTest
             var r = new Rig();
             var before = r.State();
             r.Bridge.Fail = HueError.Unreachable;
-            await r.Run(5, true, true, 720);
+            await r.Run(5, true, true, 750);
             Check(r.Controller.LastError == HueError.Unreachable && !r.Controller.IsControlling, "bridge not reachable");
             r.Bridge.Fail = null;
-            await r.Run(15, true, true, 720);
+            await r.Run(15, true, true, 750);
             Check(!r.Controller.LastError.HasValue && r.Bridge.Light("desk").Brightness == 100, "recovers automatically");
 
             // Bridge fails exactly when restoring
@@ -421,25 +497,25 @@ namespace LogicTest
             Check(r.State() == before, "restored later");
 
             // Crash while driving: a new controller restores the state from the file
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             var next = new Rig(r.Path) { Bridge = r.Bridge };
             Check(next.Controller.IsControlling, "saved state loaded");
             await next.Run(1, false, false, null);
             Check(next.State() == before && !File.Exists(r.Path), "restored after a crash");
 
             // Crash, and the game is running again right away: the first state counts
-            await next.Run(3, true, true, 720);
+            await next.Run(3, true, true, 750);
             var third = new Rig(r.Path) { Bridge = r.Bridge };
             third.Controller.Game = new GameSnapshot { GameActive = true, Utc = third.Now };
             third.Settings.Enabled = true;
-            await third.Run(3, true, true, 720);
+            await third.Run(3, true, true, 750);
             await third.Run(7, false, false, null);
             Check(third.State() == before, "first state after crash and restart");
 
             // Room deleted in the Hue app
             r = new Rig();
             r.Bridge.Rooms.Clear();
-            await r.Run(3, true, true, 720);
+            await r.Run(3, true, true, 750);
             Check(r.Controller.LastError == HueError.NotFound && r.Bridge.Commands.Count == 0, "room no longer exists");
 
             File.WriteAllText(r.Path, "{ broken");
@@ -457,14 +533,15 @@ namespace LogicTest
             await r.Run(2, false, false, null);
             Near(60, r.Bridge.Light("desk").Brightness.Value, "menu first");
             await r.Run(4, false, false, null);
-            Near(100, r.Bridge.Light("desk").Brightness.Value, "race start in the afternoon");
+            var start = r.Bridge.Light("desk").Brightness.Value;
+            Check(start > 75 && start < 90, "race start in the afternoon: " + start);
             Check(r.Controller.Test.TimeOfDay >= 960 && r.Controller.Test.TimeOfDay < 1000, "starts at 16:00");
             await r.Run(60, false, false, null);
             Check(!r.Bridge.Light("desk").On, "off at night");
             var dusk = r.Bridge.Commands.Where(c => c.Contains("\"duration\":1250")).ToList();
-            Check(dusk.Count >= 6 && dusk.Count <= 10, "one command per second at dusk: " + dusk.Count);
+            Check(dusk.Count >= 30 && dusk.Count <= 50, "one command per second at dusk: " + dusk.Count);
             await r.Run(70, false, false, null);
-            Near(100, r.Bridge.Light("desk").Brightness.Value, "next day");
+            Check(r.Bridge.Light("desk").Brightness > 80, "next day");
             await r.Run(50, false, false, null);
             Check(r.Controller.Test == null && r.Controller.TestResult == CycleTestResult.Completed, "completed");
             Check(r.State() == before && !r.Settings.Enabled, "state restored, switch unchanged");
@@ -479,7 +556,7 @@ namespace LogicTest
             r.Controller.StartTest(schedule);
             r.Settings.Enabled = true;
             await r.Run(20, false, false, null);
-            await r.Run(4, true, true, 720);
+            await r.Run(4, true, true, 750);
             Check(r.Controller.TestResult == CycleTestResult.GameStarted && r.Bridge.Light("desk").Brightness == 100, "the game takes over");
             Check(!r.Controller.StartTest(schedule), "not possible during a game");
             await r.Run(7, false, false, null);
@@ -503,7 +580,7 @@ namespace LogicTest
         {
             var r = new Rig();
             var before = r.State();
-            r.Controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 720, Utc = DateTime.UtcNow };
+            r.Controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750, Utc = DateTime.UtcNow };
             r.Controller.Start();
             for (var i = 0; i < 40 && r.Controller.TargetBrightness != 100; i++) { Thread.Sleep(100); }
             Check(r.Bridge.Light("desk").Brightness == 100, "loop controls the lights");

@@ -8,14 +8,16 @@ running simulation.
 | Situation | Lights |
 | --- | --- |
 | Game starts | the state of all lights in the sim room is saved, then the control begins |
-| On track | follow the daylight: night, dawn, day, dusk |
+| On track | follow the daylight of a cloudless summer day |
 | Menu, pause, replay | adjustable idle brightness |
 | Simulation provides no time of day | idle brightness |
 | Game ends, plugin switched off, SimHub closed | saved state is restored |
 
 - If SimHub crashes or the bridge is not reachable, the lights are restored as soon as possible, at the latest at the next
   start of SimHub.
-- Only lights in the selected room or zone are touched. Devices that cannot be dimmed (e.g. smart plugs) are never switched.
+- Only the selected room or zone is touched. Its lights that are not selected are off during the control (can be switched off).
+- Smart plugs and other devices without dimming are never switched unless they are selected individually. Selected ones are
+  off during the control and return to their previous state afterwards.
 - Running dynamic scenes may not continue exactly as before.
 
 The time comes from SimHub's `GameData.TimeOfDay`. SimHub provides it for Assetto Corsa EVO, Assetto Corsa Rally,
@@ -34,14 +36,23 @@ not provide it.
 | Setting | Default |
 | --- | --- |
 | Sunrise / sunset (per simulation) | 05:00 / 20:00 |
-| Transition (per simulation, in minutes of the simulation) | 60 |
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
+| Lowest visible brightness | 5 % |
+| Switch off the other lights in the room | on |
 | Interval of the commands | 5 s |
 | Fade when the state changes | 2 s |
 | Switch on lights that are off | on |
 
-A simulation is added with the default times as soon as it is selected in SimHub for the first time. A brightness of 0 %
-switches the lights off.
+A simulation is added with the default times as soon as it is selected in SimHub for the first time.
+
+### Course of the day
+
+The height of the sun follows from sunrise and sunset (60 degrees at noon), the brightness from the light of a clear sky as
+the eye perceives it. With the default times and 0 % at night: 100 % at 12:30, about 85 % at 16:00, 50 % at 19:00 and 20 % at
+sunset. It is dark about 45 minutes after sunset.
+
+Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
+brightness**, and then the lamps are switched off together. The last step remains visible, as the lamps cannot get darker.
 
 ## Day/night test
 

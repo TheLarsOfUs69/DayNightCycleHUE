@@ -13,7 +13,7 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>One command per second is the fastest the bridge accepts for a whole room.</summary>
         public const double IntervalSeconds = 1;
         public const double MenuSeconds = 3;
-        /// <summary>8 minutes of the simulation per second: a transition of one hour takes 7.5 seconds.</summary>
+        /// <summary>8 minutes of the simulation per second: from 16:00 to darkness it takes about 40 seconds.</summary>
         public const double DriveSeconds = 180;
         public const int StartMinutes = 16 * 60;
 

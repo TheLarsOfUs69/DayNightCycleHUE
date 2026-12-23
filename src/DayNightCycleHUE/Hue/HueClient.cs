@@ -29,7 +29,7 @@ namespace User.DayNightCycleHuePlugin.Hue
         public string DeviceId { get; set; } = "";
         public string Name { get; set; } = "";
         public bool On { get; set; }
-        /// <summary>Null if the light cannot be dimmed (e.g. a smart plug); such lights are never controlled.</summary>
+        /// <summary>Null if the light cannot be dimmed (e.g. a smart plug); such devices never follow the daylight.</summary>
         public double? Brightness { get; set; }
         public int? Mirek { get; set; }
         public double? X { get; set; }

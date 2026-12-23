@@ -62,6 +62,7 @@ namespace User.DayNightCycleHuePlugin
 
         private Plan _plan;
         private LightTarget? _lastSent;
+        private DateTime _lastCheckUtc = DateTime.MinValue;
         private bool _lastFollowsDaylight;
         private DateTime _lastSentUtc = DateTime.MinValue;
         private DateTime _retryUtc = DateTime.MinValue;
@@ -129,6 +130,8 @@ namespace User.DayNightCycleHuePlugin
         {
             _testResult = (int)result;
             _test = null;
+            // If a game takes over, its value applies without waiting for the interval.
+            _lastSent = null;
             Log.Info("Day/night test ended: " + result);
         }
 
@@ -250,7 +253,8 @@ namespace User.DayNightCycleHuePlugin
         private string Selection()
         {
             var lights = _settings.WholeRoom ? "*" : string.Join(",", _settings.LightIds.OrderBy(x => x, StringComparer.Ordinal));
-            return _settings.BridgeId + "|" + _settings.RoomId + "|" + lights;
+            var plugs = string.Join(",", _settings.PlugIds.OrderBy(x => x, StringComparer.Ordinal));
+            return string.Join("|", _settings.BridgeId, _settings.RoomId, lights, _settings.SwitchOffOthers, plugs);
         }
 
         private IHueBridge Bridge()
@@ -268,20 +272,33 @@ namespace User.DayNightCycleHuePlugin
             if (room == null) { throw new HueException(HueError.NotFound, "The selected room no longer exists"); }
 
             var inRoom = (await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(room.Contains).ToList();
-            // Smart plugs count as lights, too. They are never switched: the sim itself could be connected to one.
-            var dimmable = inRoom.Where(l => l.CanDim).ToList();
+            var dimmable = inRoom.Where(l => l.CanDim).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             var ids = _settings.LightIds;
             var lights = _settings.WholeRoom ? dimmable : dimmable.Where(l => ids.Contains(l.Id)).ToList();
+            // Smart plugs count as lights, too. Only those selected explicitly are switched: the sim itself could be connected to one.
+            var plugIds = _settings.PlugIds;
+            var plugs = inRoom.Where(l => !l.CanDim && plugIds.Contains(l.Id)).ToList();
             if (lights.Count == 0) { throw new HueException(HueError.NotFound, "None of the selected lights can be controlled"); }
 
             // After a crash, the snapshot from before the crash stays valid.
             if (_snapshot == null)
             {
-                var snapshot = new LightSnapshot { BridgeId = _settings.BridgeId, Selection = selection, Lights = dimmable };
+                var saved = dimmable.Concat(plugs).ToList();
+                var snapshot = new LightSnapshot { BridgeId = _settings.BridgeId, Selection = selection, Lights = saved };
                 SaveSnapshot(snapshot);
                 _snapshot = snapshot;
-                Log.Info("Control started: " + lights.Count + " lights, state of " + dimmable.Count + " lights saved");
+                Log.Info("Control started: " + lights.Count + " lights, state of " + saved.Count + " devices saved");
             }
+
+            // Everything else that would disturb the effect. Lights switched on by hand later stay on.
+            var others = (_settings.SwitchOffOthers ? dimmable.Except(lights) : Enumerable.Empty<HueLight>()).Concat(plugs);
+            foreach (var other in others.Where(l => l.On))
+            {
+                var body = other.CanDim ? Fade(_settings.FadeSeconds * 1000) : new JObject();
+                body["on"] = OnState(false);
+                await PutLightAsync(bridge, other.Id, body, token).ConfigureAwait(false);
+            }
+
             _switchedOff.Clear();
             _lastSent = null;
             _plan = new Plan
@@ -301,7 +318,7 @@ namespace User.DayNightCycleHuePlugin
 
             var followsDaylight = mode == ControlMode.Driving;
             var target = followsDaylight
-                ? DaylightCurve.Target(time.Value, schedule, _settings.NightBrightness, _settings.DayBrightness)
+                ? DaylightCurve.Target(time.Value, schedule, _settings.NightBrightness, _settings.DayBrightness, _settings.MinimumBrightness)
                 : new LightTarget { Brightness = _settings.IdleBrightness };
 
             var elapsed = utcNow - _lastSentUtc;
@@ -317,7 +334,7 @@ namespace User.DayNightCycleHuePlugin
             var fadeMs = followsDaylight && !modeChanged ? (int)(interval * 1000) : _settings.FadeSeconds * 1000;
             // At the fast pace of the test, the delay of the loop would be visible as a short stop.
             if (testing && followsDaylight && !modeChanged) { fadeMs += (int)LoopDelay.TotalMilliseconds; }
-            await SendAsync(target, fadeMs, token).ConfigureAwait(false);
+            await SendAsync(target, fadeMs, utcNow, token).ConfigureAwait(false);
             _lastSent = target;
             _lastSentUtc = utcNow;
             _lastFollowsDaylight = followsDaylight;
@@ -332,47 +349,55 @@ namespace User.DayNightCycleHuePlugin
             return single ? Math.Max(CycleTest.IntervalSeconds, _plan.Lights.Count * 0.15) : CycleTest.IntervalSeconds;
         }
 
-        private async Task SendAsync(LightTarget target, int fadeMs, CancellationToken token)
+        private async Task SendAsync(LightTarget target, int fadeMs, DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
-            var body = TargetBody(target, fadeMs);
-            if (_settings.TurnOnLights && _plan.GroupId.Length > 0)
+            var ids = _plan.Lights.Select(l => l.Id).ToList();
+            var off = new HashSet<string>(_switchedOff);
+
+            // Read the real state from time to time: lights may have been switched by hand.
+            if (!_settings.TurnOnLights || !_lastSent.HasValue || utcNow - _lastCheckUtc >= RepeatAfter)
             {
-                try { await bridge.PutGroupAsync(_plan.GroupId, body, token).ConfigureAwait(false); }
+                off = new HashSet<string>((await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(l => !l.On).Select(l => l.Id));
+                _lastCheckUtc = utcNow;
+                // Lights that are off stay off, except those switched off by the plugin itself (0 %).
+                if (!_settings.TurnOnLights) { ids = ids.Where(id => !off.Contains(id) || _switchedOff.Contains(id)).ToList(); }
+            }
+
+            // "On" is only sent to lights that are off: some devices of other manufacturers change their
+            // brightness for a moment with every "on", which looks like pumping while dimming.
+            var offCount = ids.Count(off.Contains);
+            var same = target.IsOff || offCount == 0 || offCount == ids.Count;
+            if (_settings.TurnOnLights && _plan.GroupId.Length > 0 && same)
+            {
+                try { await bridge.PutGroupAsync(_plan.GroupId, TargetBody(target, offCount > 0, fadeMs), token).ConfigureAwait(false); }
                 catch (HueException ex) when (ex.Error == HueError.NotFound)
                 {
                     _plan = null;
                     throw;
                 }
-                RememberSwitchedOff(target, _plan.Lights.Select(l => l.Id));
-                return;
+            }
+            else
+            {
+                foreach (var id in ids)
+                {
+                    await PutLightAsync(bridge, id, TargetBody(target, off.Contains(id), fadeMs), token).ConfigureAwait(false);
+                }
             }
 
-            var ids = _plan.Lights.Select(l => l.Id).ToList();
-            if (!_settings.TurnOnLights)
-            {
-                // Lights that are off stay off, except those switched off by the plugin itself (0 %).
-                var on = new HashSet<string>((await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(l => l.On).Select(l => l.Id));
-                ids = ids.Where(id => on.Contains(id) || _switchedOff.Contains(id)).ToList();
-            }
-            foreach (var id in ids)
-            {
-                await PutLightAsync(bridge, id, body, token).ConfigureAwait(false);
-            }
-            RememberSwitchedOff(target, ids);
-        }
-
-        private void RememberSwitchedOff(LightTarget target, IEnumerable<string> ids)
-        {
             if (target.IsOff) { _switchedOff.UnionWith(ids); }
             else { _switchedOff.Clear(); }
         }
 
-        private static JObject TargetBody(LightTarget target, int fadeMs)
+        private static JObject TargetBody(LightTarget target, bool switchOn, int fadeMs)
         {
             var body = Fade(fadeMs);
-            body["on"] = OnState(!target.IsOff);
-            if (!target.IsOff) { body["dimming"] = Dimming(target.Brightness); }
+            if (target.IsOff) { body["on"] = OnState(false); }
+            else
+            {
+                if (switchOn) { body["on"] = OnState(true); }
+                body["dimming"] = Dimming(target.Brightness);
+            }
             return body;
         }
 
@@ -427,7 +452,7 @@ namespace User.DayNightCycleHuePlugin
                 }
             }
             ClearSnapshot();
-            Log.Info("Control ended, state of " + snapshot.Lights.Count + " lights restored");
+            Log.Info("Control ended, state of " + snapshot.Lights.Count + " devices restored");
         }
 
         /// <summary>
@@ -439,7 +464,9 @@ namespace User.DayNightCycleHuePlugin
             if (!saved.On)
             {
                 // Set the old brightness first so that it applies when the light is switched on the next time.
-                if (now.On && saved.Brightness.HasValue && saved.Brightness.Value > 0)
+                // If the light is already off, this depends on the lamp; switching it on for this would be a visible flash.
+                if (saved.Brightness.HasValue && saved.Brightness.Value > 0
+                    && (now.On || Math.Abs(saved.Brightness.Value - (now.Brightness ?? 0)) >= 0.5))
                 {
                     var dim = Fade(0);
                     dim["dimming"] = Dimming(saved.Brightness.Value);
@@ -449,7 +476,7 @@ namespace User.DayNightCycleHuePlugin
                 yield break;
             }
 
-            var body = Fade(fadeMs);
+            var body = saved.CanDim ? Fade(fadeMs) : new JObject();
             body["on"] = OnState(true);
             if (saved.Brightness.HasValue) { body["dimming"] = Dimming(saved.Brightness.Value); }
             if (!saved.HasGradient)

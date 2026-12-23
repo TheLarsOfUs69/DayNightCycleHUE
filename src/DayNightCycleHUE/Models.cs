@@ -61,18 +61,15 @@ namespace User.DayNightCycleHuePlugin
         }
     }
 
-    /// <summary>Sunrise, sunset and transition of one simulation.</summary>
+    /// <summary>Sunrise and sunset of one simulation.</summary>
     public sealed class SimSchedule : NotifyBase
     {
         public const int DefaultSunrise = 5 * 60;
         public const int DefaultSunset = 20 * 60;
-        public const int DefaultTransition = 60;
-        public const int MaxTransition = 360;
 
         private string _name = "";
         private int _sunriseMinutes = DefaultSunrise;
         private int _sunsetMinutes = DefaultSunset;
-        private int _transitionMinutes = DefaultTransition;
         private bool _isActive;
 
         /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
@@ -94,13 +91,6 @@ namespace User.DayNightCycleHuePlugin
             set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); }
         }
 
-        /// <summary>Duration of dawn and dusk in minutes of the simulation.</summary>
-        public int TransitionMinutes
-        {
-            get { return _transitionMinutes; }
-            set { Set(ref _transitionMinutes, Math.Max(0, Math.Min(MaxTransition, value))); }
-        }
-
         [JsonIgnore] public int SunriseMinutes { get { return _sunriseMinutes; } }
         [JsonIgnore] public int SunsetMinutes { get { return _sunsetMinutes; } }
 
@@ -111,7 +101,6 @@ namespace User.DayNightCycleHuePlugin
         {
             Sunrise = ClockTime.Format(DefaultSunrise);
             Sunset = ClockTime.Format(DefaultSunset);
-            TransitionMinutes = DefaultTransition;
         }
     }
 
@@ -125,9 +114,11 @@ namespace User.DayNightCycleHuePlugin
         private int _dayBrightness = 100;
         private int _nightBrightness = 10;
         private int _idleBrightness = 60;
+        private int _minimumBrightness = 5;
         private int _intervalSeconds = 5;
         private int _fadeSeconds = 2;
         private bool _turnOnLights = true;
+        private bool _switchOffOthers = true;
 
         /// <summary>Main switch.</summary>
         public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
@@ -146,10 +137,16 @@ namespace User.DayNightCycleHuePlugin
         public bool WholeRoom { get { return _wholeRoom; } set { Set(ref _wholeRoom, value); } }
         /// <summary>Lights to control if not the whole room is controlled. Replaced as a whole, never modified.</summary>
         public List<string> LightIds { get; set; } = new List<string>();
+        /// <summary>The other lights of the room are off during the control.</summary>
+        public bool SwitchOffOthers { get { return _switchOffOthers; } set { Set(ref _switchOffOthers, value); } }
+        /// <summary>Devices without dimming (smart plugs) that are off during the control; all others are never switched.</summary>
+        public List<string> PlugIds { get; set; } = new List<string>();
 
         public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
         public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); } }
         public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
+        /// <summary>Below this value the lamps no longer get visibly darker.</summary>
+        public int MinimumBrightness { get { return _minimumBrightness; } set { Set(ref _minimumBrightness, Clamp(value, 1, 20)); } }
         public int IntervalSeconds { get { return _intervalSeconds; } set { Set(ref _intervalSeconds, Clamp(value, 1, 60)); } }
         public int FadeSeconds { get { return _fadeSeconds; } set { Set(ref _fadeSeconds, Clamp(value, 0, 10)); } }
         public bool TurnOnLights { get { return _turnOnLights; } set { Set(ref _turnOnLights, value); } }
@@ -168,12 +165,28 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Repairs missing values after loading, e.g. from a file edited by hand.</summary>
         public void Normalize()
         {
-            LightIds = (LightIds ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+            LightIds = CleanIds(LightIds);
+            PlugIds = CleanIds(PlugIds);
             var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))
                 .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First());
             Simulations = new ObservableCollection<SimSchedule>(valid);
+        }
+
+        /// <summary>Another room or bridge: the selection no longer applies.</summary>
+        public void SelectRoom(string id, string name)
+        {
+            RoomName = name;
+            WholeRoom = true;
+            LightIds = new List<string>();
+            PlugIds = new List<string>();
+            RoomId = id;
+        }
+
+        private static List<string> CleanIds(List<string> ids)
+        {
+            return (ids ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
         }
 
         private static int Clamp(int value, int min, int max)

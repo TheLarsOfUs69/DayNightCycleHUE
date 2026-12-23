@@ -22,6 +22,9 @@
   <data name="UI_Section_Lights" xml:space="preserve">
     <value>Lights to control</value>
   </data>
+  <data name="UI_Section_Plugs" xml:space="preserve">
+    <value>Smart plugs and devices without dimming</value>
+  </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
     <value>Sunrise and sunset per simulation</value>
   </data>
@@ -64,11 +67,20 @@
   <data name="UI_Lights_WholeRoom" xml:space="preserve">
     <value>Control all lights of the room</value>
   </data>
+  <data name="UI_SwitchOffOthers" xml:space="preserve">
+    <value>Switch off the other lights in the room</value>
+  </data>
   <data name="UI_Lights_Test" xml:space="preserve">
     <value>Flash lights</value>
   </data>
   <data name="UI_Lights_Hint" xml:space="preserve">
-    <value>Devices that cannot be dimmed, such as smart plugs, are never switched.</value>
+    <value>The other lights are off as long as the light control is active, also in menus and during a pause. Afterwards they return to their previous state.</value>
+  </data>
+  <data name="UI_Plugs_Hint" xml:space="preserve">
+    <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched.</value>
+  </data>
+  <data name="UI_Plugs_Warning" xml:space="preserve">
+    <value>Do not select a plug that powers the PC, a monitor, the rig, the router or the Hue Bridge.</value>
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
     <value>Simulation</value>
@@ -78,12 +90,6 @@
   </data>
   <data name="UI_Column_Sunset" xml:space="preserve">
     <value>Sunset</value>
-  </data>
-  <data name="UI_Column_Transition" xml:space="preserve">
-    <value>Transition (min)</value>
-  </data>
-  <data name="UI_Transition_Tooltip" xml:space="preserve">
-    <value>Duration of dawn and dusk in minutes of the simulation. The middle is exactly at sunrise and sunset.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
@@ -102,6 +108,12 @@
   </data>
   <data name="UI_Brightness_Idle" xml:space="preserve">
     <value>Menu, pause and replay</value>
+  </data>
+  <data name="UI_Brightness_Minimum" xml:space="preserve">
+    <value>Lowest visible brightness</value>
+  </data>
+  <data name="UI_Brightness_Hint" xml:space="preserve">
+    <value>Night at 0 % switches the lights off: they first dim to the lowest visible brightness and then go off. Set it to the value below which your lights no longer get visibly darker.</value>
   </data>
   <data name="UI_Interval" xml:space="preserve">
     <value>Interval of the commands</value>
@@ -168,9 +180,6 @@
   </data>
   <data name="Room_Zone" xml:space="preserve">
     <value>{name} (zone)</value>
-  </data>
-  <data name="Light_NotDimmable" xml:space="preserve">
-    <value>{name} (cannot be dimmed, not controlled)</value>
   </data>
   <data name="Status_NeedBridge" xml:space="preserve">
     <value>Not set up yet: pair the Hue Bridge.</value>

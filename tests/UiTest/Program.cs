@@ -74,7 +74,7 @@ namespace UiTest
             var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
             combo.SelectedIndex = 0;
             Pump();
-            Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 3, "room selected, only its lights are listed");
+            Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 2 && control.Plugs.Count == 1, "room selected, only its devices are listed");
             Check(control.CanSwitch, "can be switched on");
             control.WholeRoom = false;
             Check(string.Join(",", plugin.Settings.LightIds.OrderBy(x => x)) == "l1,l2", "starts with all dimmable lights");
@@ -82,6 +82,11 @@ namespace UiTest
             Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l2").IsChecked = false;
             Pump();
             Check(string.Join(",", plugin.Settings.LightIds) == "l1", "light deselected");
+            var plug = Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l3");
+            Check(plug.IsChecked == false, "plugs are not selected at first");
+            plug.IsChecked = true;
+            Pump();
+            Check(string.Join(",", plugin.Settings.PlugIds) == "l3" && string.Join(",", plugin.Settings.LightIds) == "l1", "plug selected");
             Find<CheckBox>(control).First(c => c.Name == "EnabledCheck").IsChecked = true;
             Pump();
             Check(plugin.Settings.Enabled, "main switch");

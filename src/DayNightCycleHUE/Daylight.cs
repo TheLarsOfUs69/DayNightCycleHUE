@@ -14,48 +14,101 @@ namespace User.DayNightCycleHuePlugin
         public bool IsOff { get { return Brightness < 0.5; } }
     }
 
+    /// <summary>
+    /// Brightness of a cloudless summer day. The position of the sun follows from sunrise and sunset,
+    /// the brightness from the light on the ground as the eye perceives it. All times are minutes of the simulation.
+    /// </summary>
     public static class DaylightCurve
     {
-        /// <summary>
-        /// Amount of daylight from 0 (night) to 1 (day). Dawn and dusk are centered on sunrise and sunset.
-        /// All values are minutes of the simulation; sunset may be after midnight.
-        /// </summary>
-        public static double Daylight(double time, double sunrise, double sunset, double transition)
+        /// <summary>Height of the sun at noon, as in summer in Central Europe.</summary>
+        private const double NoonElevation = 60;
+        /// <summary>End of the civil twilight; from here on it counts as night.</summary>
+        private const double DarkElevation = -6;
+        /// <summary>The sun sinks at least this far at midnight, so that long days have a night, too.</summary>
+        private const double MidnightElevation = -20;
+
+        /// <summary>Approximate illuminance (lux) of a clear sky by the height of the sun (degrees).</summary>
+        private static readonly double[,] ClearSky =
+        {
+            { -6, 3.4 }, { -3, 75 }, { 0, 500 }, { 5, 6000 }, { 10, 15000 }, { 15, 24000 }, { 20, 33000 },
+            { 30, 52000 }, { 40, 71000 }, { 50, 90000 }, { 60, 105000 }
+        };
+
+        /// <summary>Perceived daylight from 0 (night) to 1 (noon). Sunset may be after midnight.</summary>
+        public static double Daylight(double time, double sunrise, double sunset)
+        {
+            if (Wrap(sunset - sunrise) <= 0) { return 0; }
+            var dark = Perceived(DarkElevation);
+            return Math.Max(0, (Perceived(Elevation(time, sunrise, sunset)) - dark) / (Perceived(NoonElevation) - dark));
+        }
+
+        /// <summary>Height of the sun in degrees.</summary>
+        public static double Elevation(double time, double sunrise, double sunset)
         {
             var dayLength = Wrap(sunset - sunrise);
-            if (dayLength <= 0) { return 0; }
-            // Dawn and dusk must not overlap.
-            var width = Math.Max(0, Math.Min(transition, Math.Min(dayLength, ClockTime.MinutesPerDay - dayLength)));
-
-            var fromSunrise = SignedDistance(time, sunrise);
-            if (Math.Abs(fromSunrise) < width / 2) { return Smooth(fromSunrise / width + 0.5); }
-            var fromSunset = SignedDistance(time, sunset);
-            if (Math.Abs(fromSunset) < width / 2) { return 1 - Smooth(fromSunset / width + 0.5); }
-            return Wrap(time - sunrise) < dayLength ? 1 : 0;
+            var horizon = Math.Cos(Angle(dayLength / 2));
+            var x = Math.Cos(Angle(FromNoon(time, sunrise, dayLength))) - horizon;
+            var sine = x >= 0 ? Sin(NoonElevation) * x / (1 - horizon) : NightDepth(horizon) * x / (1 + horizon);
+            return Math.Asin(Math.Max(-1, Math.Min(1, sine))) * 180 / Math.PI;
         }
 
-        public static LightTarget Target(double time, SimSchedule schedule, int nightBrightness, int dayBrightness)
+        /// <param name="minimumBrightness">
+        /// Lowest brightness at which the lamps visibly change. If they are to be off at night, the curve ends
+        /// there, and then the lamps are switched off.
+        /// </param>
+        public static LightTarget Target(double time, SimSchedule schedule, int nightBrightness, int dayBrightness, int minimumBrightness)
         {
-            var daylight = Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes, schedule.TransitionMinutes);
-            return new LightTarget { Brightness = nightBrightness + (dayBrightness - nightBrightness) * daylight };
+            var daylight = Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes);
+            var off = nightBrightness == 0;
+            var lowest = off ? Math.Min(minimumBrightness, dayBrightness) : nightBrightness;
+            return new LightTarget { Brightness = off && daylight <= 0 ? 0 : lowest + (dayBrightness - lowest) * daylight };
         }
 
-        private static double Smooth(double x)
+        /// <summary>Sine of the depth at midnight: the continuation of the path of the day, but at least the minimum.</summary>
+        private static double NightDepth(double horizon)
         {
-            return x * x * (3 - 2 * x);
+            return Math.Max(Sin(-MidnightElevation), Sin(NoonElevation) * (1 + horizon) / (1 - horizon));
+        }
+
+        /// <summary>The eye perceives brightness roughly as the cube root of the light.</summary>
+        private static double Perceived(double elevation)
+        {
+            return Math.Pow(Illuminance(elevation), 1.0 / 3);
+        }
+
+        private static double Illuminance(double elevation)
+        {
+            var last = ClearSky.GetLength(0) - 1;
+            if (elevation <= ClearSky[0, 0]) { return ClearSky[0, 1]; }
+            if (elevation >= ClearSky[last, 0]) { return ClearSky[last, 1]; }
+            var i = 1;
+            while (elevation > ClearSky[i, 0]) { i++; }
+            var share = (elevation - ClearSky[i - 1, 0]) / (ClearSky[i, 0] - ClearSky[i - 1, 0]);
+            // Between two entries, the light changes by a constant factor per degree.
+            return ClearSky[i - 1, 1] * Math.Pow(ClearSky[i, 1] / ClearSky[i - 1, 1], share);
+        }
+
+        /// <summary>Distance to noon in minutes, from 0 to 720.</summary>
+        private static double FromNoon(double time, double sunrise, double dayLength)
+        {
+            var d = Wrap(time - sunrise - dayLength / 2);
+            return Math.Min(d, ClockTime.MinutesPerDay - d);
+        }
+
+        private static double Angle(double minutes)
+        {
+            return minutes / ClockTime.MinutesPerDay * 2 * Math.PI;
+        }
+
+        private static double Sin(double degrees)
+        {
+            return Math.Sin(degrees * Math.PI / 180);
         }
 
         private static double Wrap(double minutes)
         {
             var r = minutes % ClockTime.MinutesPerDay;
             return r < 0 ? r + ClockTime.MinutesPerDay : r;
-        }
-
-        /// <summary>Shortest distance on the clock, from -720 to 720 minutes.</summary>
-        private static double SignedDistance(double time, double reference)
-        {
-            var d = Wrap(time - reference);
-            return d > ClockTime.MinutesPerDay / 2 ? d - ClockTime.MinutesPerDay : d;
         }
     }
 

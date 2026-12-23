@@ -59,7 +59,7 @@
     <value>The search looks in the local network first. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
-    <value>Select the room or zone that contains all lights of your sim room. The state of exactly these lights is saved when a game starts and restored afterwards. All other lights are never touched.</value>
+    <value>Select the room, zone, group or entertainment area that contains all lights of your sim room. The state of exactly these lights is saved when a game starts and restored afterwards. All other lights are never touched.</value>
   </data>
   <data name="UI_Room_Reload" xml:space="preserve">
     <value>Reload</value>
@@ -75,6 +75,9 @@
   </data>
   <data name="UI_Lights_Hint" xml:space="preserve">
     <value>The other lights are off as long as the light control is active, also in menus and during a pause. Afterwards they return to their previous state.</value>
+  </data>
+  <data name="UI_Column_Active" xml:space="preserve">
+    <value>Active</value>
   </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
     <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched.</value>
@@ -98,7 +101,7 @@
     <value>Remove entry</value>
   </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>A new simulation is added automatically as soon as it is selected in SimHub. The highlighted entry is active.</value>
+    <value>The lights are only controlled for simulations that are switched on here. A new simulation is added automatically as soon as it is selected in SimHub and is switched off at first. The frame marks the simulation currently selected in SimHub.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Day</value>
@@ -190,6 +193,12 @@
   <data name="Room_Zone" xml:space="preserve">
     <value>{name} (zone)</value>
   </data>
+  <data name="Room_Group" xml:space="preserve">
+    <value>{name} (group)</value>
+  </data>
+  <data name="Room_Entertainment" xml:space="preserve">
+    <value>{name} (entertainment area)</value>
+  </data>
   <data name="Status_NeedBridge" xml:space="preserve">
     <value>Not set up yet: pair the Hue Bridge.</value>
   </data>
@@ -201,6 +210,9 @@
   </data>
   <data name="Status_Off" xml:space="preserve">
     <value>Switched off. The lights are not controlled.</value>
+  </data>
+  <data name="Status_SimulationOff" xml:space="preserve">
+    <value>{name} is switched off in the list of simulations. The lights are not controlled.</value>
   </data>
   <data name="Status_Restoring" xml:space="preserve">
     <value>Restoring the previous state of the lights …</value>

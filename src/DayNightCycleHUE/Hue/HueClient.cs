@@ -27,6 +27,8 @@ namespace User.DayNightCycleHuePlugin.Hue
     {
         public string Id { get; set; } = "";
         public string DeviceId { get; set; } = "";
+        /// <summary>Path in the old API, e.g. "/lights/8"; light groups refer to it.</summary>
+        public string IdV1 { get; set; } = "";
         public string Name { get; set; } = "";
         public bool On { get; set; }
         /// <summary>Null if the light cannot be dimmed (e.g. a smart plug); such devices never follow the daylight.</summary>
@@ -43,18 +45,23 @@ namespace User.DayNightCycleHuePlugin.Hue
         [JsonIgnore] public bool CanDim { get { return Brightness.HasValue; } }
     }
 
+    /// <summary>In the order of the selection list.</summary>
+    public enum RoomKind { Room, Zone, Group, Entertainment }
+
+    /// <summary>Room, zone, light group or entertainment area.</summary>
     public sealed class HueRoom
     {
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
-        public bool IsZone { get; set; }
+        public RoomKind Kind { get; set; }
+        /// <summary>Empty if there is no common command; then every light gets its own.</summary>
         public string GroupedLightId { get; set; } = "";
-        /// <summary>IDs of devices (room) or lights (zone).</summary>
+        /// <summary>IDs of devices (room), lights (zone, entertainment area) or paths of the old API (group).</summary>
         public HashSet<string> Children { get; set; } = new HashSet<string>();
 
         public bool Contains(HueLight light)
         {
-            return Children.Contains(light.Id) || Children.Contains(light.DeviceId);
+            return Children.Contains(light.Id) || Children.Contains(light.DeviceId) || Children.Contains(light.IdV1);
         }
     }
 
@@ -70,6 +77,7 @@ namespace User.DayNightCycleHuePlugin.Hue
     public interface IHueBridge
     {
         Task<List<HueLight>> GetLightsAsync(CancellationToken token);
+        /// <summary>Rooms, zones, light groups and entertainment areas.</summary>
         Task<List<HueRoom>> GetRoomsAsync(CancellationToken token);
         /// <summary>Names from the Hue app by device ID.</summary>
         Task<Dictionary<string, string>> GetDeviceNamesAsync(CancellationToken token);
@@ -85,7 +93,9 @@ namespace User.DayNightCycleHuePlugin.Hue
     {
         private readonly HttpClient _http;
         private readonly string _baseUrl;
+        private readonly string _key;
         private readonly string _pinnedCertificate;
+        private bool _groupsWarned;
         private volatile string _seenCertificate = "";
 
         /// <param name="host">IP address, optionally with a port.</param>
@@ -93,6 +103,7 @@ namespace User.DayNightCycleHuePlugin.Hue
         public HueClient(string host, string key, string pinnedCertificate)
         {
             _baseUrl = "https://" + host;
+            _key = key ?? "";
             _pinnedCertificate = pinnedCertificate ?? "";
             var handler = new HttpClientHandler
             {
@@ -160,7 +171,81 @@ namespace User.DayNightCycleHuePlugin.Hue
         {
             var rooms = await GetResourceAsync("room", token).ConfigureAwait(false);
             var zones = await GetResourceAsync("zone", token).ConfigureAwait(false);
-            return rooms.Concat(zones).Select(ParseRoom).ToList();
+            var result = rooms.Concat(zones).Select(ParseRoom).ToList();
+            result.AddRange(await OptionalAsync(GetLightGroupsAsync, token).ConfigureAwait(false));
+            result.AddRange(await OptionalAsync(GetEntertainmentAreasAsync, token).ConfigureAwait(false));
+            return result;
+        }
+
+        /// <summary>Rooms and zones stay available if the bridge does not offer the other kinds.</summary>
+        private async Task<List<HueRoom>> OptionalAsync(Func<CancellationToken, Task<List<HueRoom>>> load, CancellationToken token)
+        {
+            try { return await load(token).ConfigureAwait(false); }
+            catch (HueException ex) when (ex.Error == HueError.NotFound || ex.Error == HueError.Rejected || ex.Error == HueError.Unauthorized)
+            {
+                if (!_groupsWarned) { Log.Warn("Groups or entertainment areas not available: " + ex.Message); }
+                _groupsWarned = true;
+                return new List<HueRoom>();
+            }
+        }
+
+        /// <summary>
+        /// Groups created by other apps, e.g. iConnectHue. Only the old API has their names and lights.
+        /// Rooms and zones are contained there, too, as well as helper groups of apps, which are left out.
+        /// </summary>
+        private async Task<List<HueRoom>> GetLightGroupsAsync(CancellationToken token)
+        {
+            // The path contains the access key and must not appear in error messages.
+            var json = await SendAsync(HttpMethod.Get, "/api/" + _key + "/groups", null, token, "light groups").ConfigureAwait(false) as JObject;
+            if (json == null) { throw new HueException(HueError.Rejected, "Unexpected answer for light groups"); }
+            var groups = new List<HueRoom>();
+            foreach (var entry in json.Properties())
+            {
+                var o = entry.Value as JObject;
+                if (o == null || (string)o["type"] != "LightGroup" || (bool?)o["recycle"] == true) { continue; }
+                var name = (string)o["name"] ?? "";
+                var lights = o["lights"] as JArray ?? new JArray();
+                if (name.StartsWith("$", StringComparison.Ordinal) || lights.Count == 0) { continue; }
+                groups.Add(new HueRoom
+                {
+                    Id = "/groups/" + entry.Name,
+                    Name = name,
+                    Kind = RoomKind.Group,
+                    Children = new HashSet<string>(lights.Select(l => "/lights/" + (string)l))
+                });
+            }
+            return groups;
+        }
+
+        private async Task<List<HueRoom>> GetEntertainmentAreasAsync(CancellationToken token)
+        {
+            var areas = new List<HueRoom>();
+            Dictionary<string, string> devices = null;
+            foreach (var o in await GetResourceAsync("entertainment_configuration", token).ConfigureAwait(false))
+            {
+                var lights = (o["light_services"] as JArray ?? new JArray()).Select(l => (string)l["rid"]).Where(x => x != null).ToList();
+                if (lights.Count == 0)
+                {
+                    // "light_services" is outdated; the positions refer to the entertainment service of a device.
+                    if (devices == null)
+                    {
+                        devices = (await GetResourceAsync("entertainment", token).ConfigureAwait(false))
+                            .Where(e => e["id"] != null && e.SelectToken("owner.rid") != null)
+                            .ToDictionary(e => (string)e["id"], e => (string)e.SelectToken("owner.rid"));
+                    }
+                    lights = o.SelectTokens("locations.service_locations[*].service.rid").Select(x => (string)x)
+                        .Where(x => x != null && devices.ContainsKey(x)).Select(x => devices[x]).ToList();
+                }
+                if (lights.Count == 0) { continue; }
+                areas.Add(new HueRoom
+                {
+                    Id = (string)o["id"] ?? "",
+                    Name = (string)o.SelectToken("metadata.name") ?? (string)o["name"] ?? "",
+                    Kind = RoomKind.Entertainment,
+                    Children = new HashSet<string>(lights)
+                });
+            }
+            return areas;
         }
 
         public async Task<Dictionary<string, string>> GetDeviceNamesAsync(CancellationToken token)
@@ -217,6 +302,7 @@ namespace User.DayNightCycleHuePlugin.Hue
             {
                 Id = (string)o["id"] ?? "",
                 DeviceId = (string)o.SelectToken("owner.rid") ?? "",
+                IdV1 = (string)o["id_v1"] ?? "",
                 Name = (string)o.SelectToken("metadata.name") ?? "",
                 On = (bool?)o.SelectToken("on.on") ?? false,
                 Brightness = (double?)o.SelectToken("dimming.brightness"),
@@ -237,7 +323,7 @@ namespace User.DayNightCycleHuePlugin.Hue
             {
                 Id = (string)o["id"] ?? "",
                 Name = (string)o.SelectToken("metadata.name") ?? "",
-                IsZone = (string)o["type"] == "zone",
+                Kind = (string)o["type"] == "zone" ? RoomKind.Zone : RoomKind.Room,
                 GroupedLightId = services.Where(s => (string)s["rtype"] == "grouped_light").Select(s => (string)s["rid"]).FirstOrDefault() ?? "",
                 Children = new HashSet<string>(children.Select(c => (string)c["rid"]).Where(x => x != null))
             };
@@ -245,8 +331,10 @@ namespace User.DayNightCycleHuePlugin.Hue
 
         // ---------- HTTP ----------
 
-        private async Task<JToken> SendAsync(HttpMethod method, string path, JObject body, CancellationToken token)
+        /// <param name="label">Replaces the path in error messages.</param>
+        private async Task<JToken> SendAsync(HttpMethod method, string path, JObject body, CancellationToken token, string label = null)
         {
+            label = label ?? path;
             _seenCertificate = _seenCertificate ?? "";
             string text;
             HttpStatusCode status;
@@ -278,12 +366,12 @@ namespace User.DayNightCycleHuePlugin.Hue
 
             var code = (int)status;
             if (code == 401 || code == 403) { throw new HueException(HueError.Unauthorized, "Access denied by the bridge"); }
-            if (code == 404) { throw new HueException(HueError.NotFound, "Resource not found: " + path); }
+            if (code == 404) { throw new HueException(HueError.NotFound, "Resource not found: " + label); }
             if (code == 429 || code >= 500) { throw new HueException(HueError.Busy, "Bridge busy (HTTP " + code.ToString(CultureInfo.InvariantCulture) + ")"); }
             // 207 = accepted with remarks, e.g. a light without power.
-            if (code < 200 || code > 299) { throw new HueException(HueError.Rejected, "HTTP " + code.ToString(CultureInfo.InvariantCulture) + " for " + path); }
+            if (code < 200 || code > 299) { throw new HueException(HueError.Rejected, "HTTP " + code.ToString(CultureInfo.InvariantCulture) + " for " + label); }
             try { return JToken.Parse(text); }
-            catch (JsonException) { throw new HueException(HueError.Rejected, "Invalid answer for " + path); }
+            catch (JsonException) { throw new HueException(HueError.Rejected, "Invalid answer for " + label); }
         }
     }
 }

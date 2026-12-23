@@ -181,12 +181,16 @@ namespace LogicTest
             Check(s.RepeatCount == 1, "at least 1 repetition");
             var sim = new SimSchedule { Simulation = "LMU", Name = "Le Mans Ultimate", Sunrise = "6:15", Sunset = "nonsense" };
             Check(sim.Sunrise == "06:15" && sim.Sunset == "20:00", "invalid time is ignored");
+            Check(!sim.Enabled && !JsonConvert.DeserializeObject<SimSchedule>("{\"Simulation\":\"LMU\"}").Enabled, "switched off by default, also after an update");
+            sim.Enabled = true;
             s.Simulations.Add(sim);
             var json = JsonConvert.SerializeObject(s);
             var copy = JsonConvert.DeserializeObject<PluginSettings>(json);
             copy.Normalize();
             Check(JsonConvert.SerializeObject(copy) == json, "saved and loaded");
-            Check(copy.Simulations.Single().Sunrise == "06:15" && copy.IsConfigured, "content");
+            Check(copy.Simulations.Single().Sunrise == "06:15" && copy.Simulations.Single().Enabled && copy.IsConfigured, "content");
+            sim.Reset();
+            Check(sim.Sunrise == "05:00" && sim.Enabled, "reset keeps the switch");
             var broken = JsonConvert.DeserializeObject<PluginSettings>("{\"LightIds\":null,\"Simulations\":null}");
             broken.Normalize();
             Check(!broken.IsConfigured && broken.Simulations.Count == 0 && broken.TurnOnLights, "missing values");
@@ -206,6 +210,7 @@ namespace LogicTest
             Check(string.Join("|", sims.Select(s => s.Name)) == "Assetto Corsa EVO|Le Mans Ultimate", "added once, sorted");
             Check(sims[1].Sunrise == "05:00" && sims[1].Sunset == "20:00", "default times");
             Check(sims[1].IsActive && !sims[0].IsActive && plugin.ActiveSimulation == sims[1], "active entry");
+            Check(!sims[0].Enabled && !sims[1].Enabled, "new simulations are switched off");
             sims[1].Sunrise = "07:00";
             plugin.ActivateSimulation("AssettoCorsaEVO");
             plugin.ActivateSimulation("LMU");
@@ -293,7 +298,7 @@ namespace LogicTest
             public Rig(string path = null)
             {
                 Path = path ?? System.IO.Path.Combine(_folder, Guid.NewGuid().ToString("N") + ".json");
-                Controller = new LightController(Settings, () => Bridge, Path, null, (time, token) => Task.FromResult(0)) { Schedule = new SimSchedule() };
+                Controller = new LightController(Settings, () => Bridge, Path, null, (time, token) => Task.FromResult(0)) { Schedule = new SimSchedule { Enabled = true } };
             }
 
             /// <summary>Lets the given time pass in steps of 250 ms.</summary>
@@ -351,6 +356,23 @@ namespace LogicTest
             Check(!File.Exists(r.Path) && !r.Controller.IsControlling, "saved state deleted");
             Check(r.Bridge.Commands.All(c => !c.Contains("kitchen") && !c.Contains("g2")), "other rooms untouched");
 
+            // Switch of the simulation
+            r.Controller.Schedule.Enabled = false;
+            var number = r.Bridge.Commands.Count;
+            await r.Run(10, true, true, 750);
+            Check(r.Bridge.Commands.Count == number && !r.Controller.IsControlling, "simulation switched off: nothing happens");
+            r.Controller.Schedule.Enabled = true;
+            await r.Run(2, true, true, 750);
+            Near(100, r.Bridge.Light("desk").Brightness.Value, "simulation switched on while driving");
+            r.Controller.Schedule.Enabled = false;
+            await r.Run(0.25, true, true, 750);
+            Check(r.State() == before, "restored when the simulation is switched off");
+            r.Controller.Schedule = null;
+            await r.Run(3, true, true, 750);
+            Check(!r.Controller.IsControlling, "no control without a simulation");
+            r.Controller.Schedule = new SimSchedule { Enabled = true };
+            await r.Run(7, false, false, null);
+
             // Switching off and on during the game
             await r.Run(3, true, true, 750);
             r.Settings.Enabled = false;
@@ -374,6 +396,19 @@ namespace LogicTest
             Check(!r.Bridge.Light("desk").On, "0 % switches off");
             await r.Run(6, true, true, 750);
             Check(r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On, "only lights switched off by the plugin come back");
+
+            // Light group: lights are found by their old path and get single commands
+            r = new Rig();
+            r.Bridge.Light("desk").IdV1 = "/lights/1";
+            r.Bridge.Light("kitchen").IdV1 = "/lights/3";
+            r.Bridge.Rooms.Add(new HueRoom { Id = "/groups/5", Name = "Mix", Kind = RoomKind.Group, Children = new HashSet<string> { "/lights/1", "/lights/3" } });
+            r.Settings.RoomId = "/groups/5";
+            var original = r.State();
+            await r.Run(3, true, true, 750);
+            Check(r.Bridge.Light("desk").Brightness == 100 && r.Bridge.Light("kitchen").Brightness == 100 && !r.Bridge.Light("wall").On, "lights of the group");
+            Check(r.Bridge.Commands.All(c => c.StartsWith("light ") && !c.StartsWith("light wall")), "only single commands to the group");
+            await r.Run(7, false, false, null);
+            Check(r.State() == original, "group restored");
 
             // The same for the whole room with a single command
             r = new Rig();
@@ -718,6 +753,8 @@ namespace LogicTest
             var pressed = false;
             var status = 200;
             var lastPut = "";
+            var groupsStatus = 200;
+            var outdated = true;
             Func<string, string, string, Tuple<int, string>> handler = (request, key, body) =>
             {
                 if (request.StartsWith("GET /api/0/config")) { return Tuple.Create(200, "{\"bridgeid\":\"001788fffe000001\",\"name\":\"Hue Bridge\"}"); }
@@ -733,7 +770,19 @@ namespace LogicTest
                     lastPut = request + body;
                     return Tuple.Create(200, "{\"errors\":[],\"data\":[]}");
                 }
-                if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"signaling\":{\"signal_values\":[\"no_signal\",\"on_off\"]},\"color_temperature\":{\"mirek\":null},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
+                if (request.StartsWith("GET /api/the-key/groups"))
+                {
+                    return Tuple.Create(groupsStatus, "{\"1\":{\"name\":\"Sim\",\"lights\":[\"8\"],\"type\":\"Room\"},\"5\":{\"name\":\"TV\",\"lights\":[\"8\",\"9\"],\"type\":\"LightGroup\",\"recycle\":false},"
+                        + "\"6\":{\"name\":\"$roomTR\",\"lights\":[\"8\"],\"type\":\"LightGroup\"},\"7\":{\"name\":\"Helper\",\"lights\":[\"8\"],\"type\":\"LightGroup\",\"recycle\":true},\"8\":{\"name\":\"Empty\",\"lights\":[],\"type\":\"LightGroup\"}}");
+                }
+                if (request.Contains("/resource/entertainment_configuration"))
+                {
+                    return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"e1\",\"type\":\"entertainment_configuration\",\"metadata\":{\"name\":\"Cinema\"},"
+                        + (outdated ? "\"light_services\":[{\"rid\":\"l1\",\"rtype\":\"light\"}]," : "")
+                        + "\"locations\":{\"service_locations\":[{\"service\":{\"rid\":\"s1\",\"rtype\":\"entertainment\"}}]}}]}");
+                }
+                if (request.Contains("/resource/entertainment")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"s1\",\"type\":\"entertainment\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"}}]}"); }
+                if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"id_v1\":\"/lights/8\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"signaling\":{\"signal_values\":[\"no_signal\",\"on_off\"]},\"color_temperature\":{\"mirek\":null},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
                 if (request.Contains("/resource/device")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"d1\",\"type\":\"device\",\"metadata\":{\"name\":\"Essen links\"}},{\"id\":\"d9\",\"type\":\"device\"}]}"); }
                 if (request.Contains("/resource/room")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"r1\",\"type\":\"room\",\"metadata\":{\"name\":\"Sim\"},\"children\":[{\"rid\":\"d1\",\"rtype\":\"device\"}],\"services\":[{\"rid\":\"g1\",\"rtype\":\"grouped_light\"}]}]}"); }
                 return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"z1\",\"type\":\"zone\",\"metadata\":{\"name\":\"Desk\"},\"children\":[{\"rid\":\"l1\",\"rtype\":\"light\"}],\"services\":[]}]}");
@@ -765,7 +814,15 @@ namespace LogicTest
                     HueClient.ApplyDeviceNames(twins, names);
                     Check(twins[0].Name == "Essen links – Top" && twins[1].Name == "Essen links – Bottom", "device with several lights");
                     var rooms = await client.GetRoomsAsync(CancellationToken.None);
-                    Check(rooms.Count == 2 && rooms[0].GroupedLightId == "g1" && rooms[1].IsZone && rooms.All(x => x.Contains(lights[0])), "room and zone");
+                    Check(string.Join(",", rooms.Select(x => x.Kind + ":" + x.Name)) == "Room:Sim,Zone:Desk,Group:TV,Entertainment:Cinema", "room, zone, group and entertainment area; no helper groups");
+                    Check(rooms[0].GroupedLightId == "g1" && rooms.All(x => x.Contains(lights[0]) && !x.Contains(lights[1])), "lights of all kinds");
+                    outdated = false;
+                    rooms = await client.GetRoomsAsync(CancellationToken.None);
+                    Check(rooms.Count == 4 && rooms[3].Contains(lights[0]), "entertainment area by its positions");
+                    groupsStatus = 404;
+                    rooms = await client.GetRoomsAsync(CancellationToken.None);
+                    Check(rooms.Count == 3 && rooms.All(x => x.Kind != RoomKind.Group), "without the old API");
+                    groupsStatus = 200;
                     await client.PutGroupAsync("g1", new JObject { ["on"] = new JObject { ["on"] = true } }, CancellationToken.None);
                     Check(lastPut.StartsWith("PUT /clip/v2/resource/grouped_light/g1 ") && lastPut.EndsWith("{\"on\":{\"on\":true}}"), "group command: " + lastPut);
                     status = 429;

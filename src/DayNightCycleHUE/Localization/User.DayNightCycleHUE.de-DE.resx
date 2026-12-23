@@ -59,7 +59,7 @@
     <value>Gesucht wird zuerst im lokalen Netzwerk. Nur wenn dort keine Bridge gefunden wird, wird der Suchdienst von Philips (discovery.meethue.com) gefragt.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
-    <value>Wähle den Raum oder die Zone mit allen Lichtern deines Sim-Zimmers. Genau deren Zustand wird beim Start eines Spiels gesichert und danach wiederhergestellt. Alle anderen Lichter bleiben unberührt.</value>
+    <value>Wähle den Raum, die Zone, die Gruppe oder den Entertainment-Bereich mit allen Lichtern deines Sim-Zimmers. Genau deren Zustand wird beim Start eines Spiels gesichert und danach wiederhergestellt. Alle anderen Lichter bleiben unberührt.</value>
   </data>
   <data name="UI_Room_Reload" xml:space="preserve">
     <value>Neu laden</value>
@@ -75,6 +75,9 @@
   </data>
   <data name="UI_Lights_Hint" xml:space="preserve">
     <value>Die übrigen Lichter sind aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehren sie in ihren vorherigen Zustand zurück.</value>
+  </data>
+  <data name="UI_Column_Active" xml:space="preserve">
+    <value>Aktiv</value>
   </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
     <value>Ausgewählte Geräte gehen aus, sobald die Lichtsteuerung beginnt, und kehren an ihrem Ende in den vorherigen Zustand zurück. Nicht ausgewählte Geräte werden nie geschaltet.</value>
@@ -98,7 +101,7 @@
     <value>Eintrag entfernen</value>
   </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>Eine neue Simulation wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist. Der hervorgehobene Eintrag ist aktiv.</value>
+    <value>Die Lichter werden nur bei Simulationen gesteuert, die hier eingeschaltet sind. Eine neue Simulation wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist, und ist zunächst ausgeschaltet. Der Rahmen markiert die gerade in SimHub ausgewählte Simulation.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Tag</value>
@@ -190,6 +193,12 @@
   <data name="Room_Zone" xml:space="preserve">
     <value>{name} (Zone)</value>
   </data>
+  <data name="Room_Group" xml:space="preserve">
+    <value>{name} (Gruppe)</value>
+  </data>
+  <data name="Room_Entertainment" xml:space="preserve">
+    <value>{name} (Entertainment-Bereich)</value>
+  </data>
   <data name="Status_NeedBridge" xml:space="preserve">
     <value>Noch nicht eingerichtet: Hue Bridge koppeln.</value>
   </data>
@@ -201,6 +210,9 @@
   </data>
   <data name="Status_Off" xml:space="preserve">
     <value>Ausgeschaltet. Die Lichter werden nicht gesteuert.</value>
+  </data>
+  <data name="Status_SimulationOff" xml:space="preserve">
+    <value>{name} ist in der Liste der Simulationen ausgeschaltet. Die Lichter werden nicht gesteuert.</value>
   </data>
   <data name="Status_Restoring" xml:space="preserve">
     <value>Der vorherige Zustand der Lichter wird wiederhergestellt …</value>

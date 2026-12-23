@@ -181,13 +181,15 @@
                                 <TextBlock Text="{Binding LiveText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="70" />
                                         <ColumnDefinition Width="250" />
                                         <ColumnDefinition Width="110" />
                                         <ColumnDefinition Width="110" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Head}" />
-                                    <TextBlock Grid.Column="1" Text="{loc:Loc UI_Column_Sunrise}" Style="{StaticResource Head}" />
-                                    <TextBlock Grid.Column="2" Text="{loc:Loc UI_Column_Sunset}" Style="{StaticResource Head}" />
+                                    <TextBlock Text="{loc:Loc UI_Column_Active}" Style="{StaticResource Head}" />
+                                    <TextBlock Grid.Column="1" Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Head}" />
+                                    <TextBlock Grid.Column="2" Text="{loc:Loc UI_Column_Sunrise}" Style="{StaticResource Head}" />
+                                    <TextBlock Grid.Column="3" Text="{loc:Loc UI_Column_Sunset}" Style="{StaticResource Head}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Settings.Simulations}">
                                     <ItemsControl.ItemTemplate>
@@ -196,19 +198,21 @@
                                                     UseLayoutRounding="True" SnapsToDevicePixels="True">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="249" />
+                                                        <ColumnDefinition Width="69" />
+                                                        <ColumnDefinition Width="250" />
                                                         <ColumnDefinition Width="110" />
                                                         <ColumnDefinition Width="110" />
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock x:Name="SimName" Text="{Binding Name}" VerticalAlignment="Center" Margin="4,0" TextTrimming="CharacterEllipsis" />
-                                                    <TextBox Grid.Column="1" Text="{Binding Sunrise}" Style="{StaticResource CellBox}" />
-                                                    <TextBox Grid.Column="2" Text="{Binding Sunset}" Style="{StaticResource CellBox}" />
-                                                    <styles:SHButtonSecondary Grid.Column="3" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
+                                                    <styles:SHToggleCheckbox IsChecked="{Binding Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                                    <TextBlock x:Name="SimName" Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="4,0" TextTrimming="CharacterEllipsis" />
+                                                    <TextBox Grid.Column="2" Text="{Binding Sunrise}" Style="{StaticResource CellBox}" />
+                                                    <TextBox Grid.Column="3" Text="{Binding Sunset}" Style="{StaticResource CellBox}" />
+                                                    <styles:SHButtonSecondary Grid.Column="4" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
                                                         <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
-                                                    <styles:SHButtonSecondary Grid.Column="4" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
+                                                    <styles:SHButtonSecondary Grid.Column="5" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
                                                         <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
                                                 </Grid>

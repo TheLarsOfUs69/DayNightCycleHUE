@@ -239,7 +239,7 @@ namespace User.DayNightCycleHuePlugin
             }
 
             var testing = _test != null;
-            var control = _settings.IsConfigured && (testing || _settings.Enabled) && mode != ControlMode.NoGame;
+            var control = _settings.IsConfigured && (testing || (_settings.Enabled && schedule != null && schedule.Enabled)) && mode != ControlMode.NoGame;
             try
             {
                 if (_snapshot != null && (!control || _snapshot.Selection != Selection()))

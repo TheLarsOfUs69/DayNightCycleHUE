@@ -374,6 +374,7 @@ namespace User.DayNightCycleHuePlugin
         private void AttachProperties()
         {
             this.AttachDelegate("Enabled", () => _settings.Enabled);
+            this.AttachDelegate("SimulationEnabled", () => _controller.Schedule != null && _controller.Schedule.Enabled);
             this.AttachDelegate("Controlling", () => _controller.IsControlling);
             this.AttachDelegate("TestRunning", () => _controller.Test != null);
             this.AttachDelegate("Mode", () => _controller.Mode.ToString());

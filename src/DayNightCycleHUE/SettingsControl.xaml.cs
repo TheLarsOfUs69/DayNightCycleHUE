@@ -268,7 +268,8 @@ namespace User.DayNightCycleHuePlugin
 
         private void OnSimulationChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName != nameof(SimSchedule.IsActive)) { _plugin.RequestSave(); }
+            if (e.PropertyName == nameof(SimSchedule.Enabled)) { _plugin.SettingsChanged(); }
+            else if (e.PropertyName != nameof(SimSchedule.IsActive)) { _plugin.RequestSave(); }
         }
 
         private void OnLanguageChanged(object sender, EventArgs e)
@@ -308,6 +309,11 @@ namespace User.DayNightCycleHuePlugin
             if (IsTesting) { return Loc.T("Status_Test"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
             if (controller == null) { return ""; }
+            var active = _plugin.ActiveSimulation;
+            if (active != null && !active.Enabled)
+            {
+                return controller.IsControlling ? Loc.T("Status_Restoring") : Loc.F("Status_SimulationOff", "name", active.Name);
+            }
             var percent = Math.Round(controller.TargetBrightness ?? 0);
             switch (controller.Mode)
             {
@@ -362,14 +368,25 @@ namespace User.DayNightCycleHuePlugin
             Refresh();
         }
 
+        private static string RoomText(RoomKind kind)
+        {
+            switch (kind)
+            {
+                case RoomKind.Zone: return "Room_Zone";
+                case RoomKind.Group: return "Room_Group";
+                case RoomKind.Entertainment: return "Room_Entertainment";
+                default: return "Room_Room";
+            }
+        }
+
         internal void ShowRooms(List<HueRoom> rooms, List<HueLight> lights)
         {
             _allLights = lights;
             _selectedRoom = null;
             Rooms.Clear();
-            foreach (var room in rooms.OrderBy(r => r.IsZone).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
+            foreach (var room in rooms.OrderBy(r => r.Kind).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
             {
-                Rooms.Add(new RoomItem { Room = room, Name = Loc.F(room.IsZone ? "Room_Zone" : "Room_Room", "name", room.Name) });
+                Rooms.Add(new RoomItem { Room = room, Name = Loc.F(RoomText(room.Kind), "name", room.Name) });
             }
             _roomsLoaded = true;
             _connectionFailed = false;

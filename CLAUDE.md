@@ -11,7 +11,8 @@
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
   the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.
-- Never log or commit the application key of the bridge or its address.
+- Never log or commit the application key of the bridge or its address. Paths of the old API contain the key: always pass a
+  `label` to `HueClient.SendAsync` for them.
 - Lights outside of the selected room must never be switched, nor devices without dimming (smart plugs) unless selected individually.
 - Only dimmable lights can follow the daylight.
 - Send "on" only to lights that are off: a Paulmann LED strip on the user's bridge pumped when every dimming step contained it (confirmed).

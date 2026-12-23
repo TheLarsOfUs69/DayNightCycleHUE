@@ -61,7 +61,7 @@ namespace User.DayNightCycleHuePlugin
         }
     }
 
-    /// <summary>Sunrise and sunset of one simulation.</summary>
+    /// <summary>Switch, sunrise and sunset of one simulation.</summary>
     public sealed class SimSchedule : NotifyBase
     {
         public const int DefaultSunrise = 5 * 60;
@@ -70,12 +70,16 @@ namespace User.DayNightCycleHuePlugin
         private string _name = "";
         private int _sunriseMinutes = DefaultSunrise;
         private int _sunsetMinutes = DefaultSunset;
+        private bool _enabled;
         private bool _isActive;
 
         /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
         public string Simulation { get; set; } = "";
 
         public string Name { get { return _name; } set { Set(ref _name, value ?? ""); } }
+
+        /// <summary>The lights are only controlled for simulations that are switched on.</summary>
+        public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
 
         /// <summary>Sunrise as "HH:mm"; invalid input is ignored.</summary>
         public string Sunrise
@@ -97,6 +101,7 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Whether this simulation is the one selected in SimHub.</summary>
         [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
 
+        /// <summary>Default times; the switch is kept.</summary>
         public void Reset()
         {
             Sunrise = ClockTime.Format(DefaultSunrise);

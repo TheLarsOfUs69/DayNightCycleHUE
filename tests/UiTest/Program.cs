@@ -61,7 +61,12 @@ namespace UiTest
             control.ShowRooms(
                 new List<HueRoom>
                 {
-                    new HueRoom { Id = "z1", Name = "Rig", IsZone = true, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "e1", Name = "Kino", Kind = RoomKind.Entertainment, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "g2", Name = "TV", Kind = RoomKind.Group, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "g1", Name = "Abend", Kind = RoomKind.Group, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "z1", Name = "Rig", Kind = RoomKind.Zone, Children = new HashSet<string> { "l1" } },
+                    new HueRoom { Id = "z2", Name = "Decke", Kind = RoomKind.Zone, Children = new HashSet<string> { "l2" } },
+                    new HueRoom { Id = "r2", Name = "Wohnzimmer", Children = new HashSet<string> { "d4" } },
                     new HueRoom { Id = "r1", Name = "Sim-Zimmer", Children = new HashSet<string> { "d1", "d2", "d3" } }
                 },
                 new List<HueLight>
@@ -72,6 +77,8 @@ namespace UiTest
                     new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
                 });
             var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
+            Check(string.Join(",", control.Rooms.Select(r => r.Room.Id)) == "r1,r2,z2,z1,g1,g2,e1", "rooms, zones, groups, areas; each sorted by name");
+            Check(control.Rooms[4].Name == "Abend (Gruppe)" && control.Rooms[6].Name == "Kino (Entertainment-Bereich)", "kind is shown");
             combo.SelectedIndex = 0;
             Pump();
             Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 2 && control.Plugs.Count == 1, "room selected, only its devices are listed");
@@ -99,6 +106,10 @@ namespace UiTest
             Pump();
             var active = plugin.ActiveSimulation;
             var box = Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active));
+            var toggle = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active));
+            Check(toggle.IsChecked == false && !active.Enabled, "simulation is switched off at first");
+            toggle.IsChecked = true;
+            Check(active.Enabled && plugin.Settings.Simulations.Count(x => x.Enabled) == 1, "only this simulation is switched on");
             box.Text = "6:30";
             box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Check(active.Sunrise == "06:30" && box.Text == "06:30", "sunrise changed: " + box.Text);

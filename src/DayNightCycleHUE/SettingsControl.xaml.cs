@@ -74,6 +74,9 @@ namespace User.DayNightCycleHuePlugin
         private string _liveText = "";
         private bool _isBusy;
         private bool _roomsLoaded;
+        private bool _connectionFailed;
+        private bool _isChecking;
+        private DateTime _nextCheckUtc;
         private List<HueLight> _allLights = new List<HueLight>();
         private RoomItem _selectedRoom;
         private Func<string> _bridgeMessage = () => "";
@@ -92,7 +95,7 @@ namespace User.DayNightCycleHuePlugin
             DataContext = this;
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
-            _timer.Tick += delegate { Refresh(); };
+            _timer.Tick += delegate { Refresh(); CheckConnection(); };
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             AddActionEditor();
@@ -145,6 +148,49 @@ namespace User.DayNightCycleHuePlugin
                 return Settings.IsPaired
                     ? Loc.F("Bridge_Paired", "name", Settings.BridgeName, "ip", Settings.BridgeIp)
                     : Loc.T("Bridge_NotPaired");
+            }
+        }
+
+        public bool IsBridgeOk { get { return Settings.IsPaired && _roomsLoaded && !HasBridgeError; } }
+
+        public bool HasBridgeError
+        {
+            get
+            {
+                var controller = _plugin.Controller;
+                return Settings.IsPaired && (_connectionFailed || (controller != null && IsConnectionError(controller.LastError)));
+            }
+        }
+
+        private CycleTest Test { get { return _plugin.Controller != null ? _plugin.Controller.Test : null; } }
+        public bool IsTesting { get { return Test != null; } }
+        public bool CanUseTest { get { return IsTesting || _plugin.CanStartTest; } }
+        public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
+
+        public double TestProgress
+        {
+            get { var test = Test; return test != null ? test.Progress : 0; }
+        }
+
+        public string TestText
+        {
+            get
+            {
+                var controller = _plugin.Controller;
+                if (controller == null) { return ""; }
+                var test = controller.Test;
+                if (test != null)
+                {
+                    return Loc.F("Live_Test", "time", ClockTime.Format(test.TimeOfDay), "percent", Math.Round(controller.TargetBrightness ?? 0));
+                }
+                switch (controller.TestResult)
+                {
+                    case CycleTestResult.Completed: return Loc.T("UI_Test_Completed");
+                    case CycleTestResult.Cancelled: return Loc.T("UI_Test_Cancelled");
+                    case CycleTestResult.GameStarted: return Loc.T("UI_Test_GameStarted");
+                    case CycleTestResult.Failed: return Loc.T("UI_Test_Failed");
+                    default: return "";
+                }
             }
         }
 
@@ -251,7 +297,7 @@ namespace User.DayNightCycleHuePlugin
         private void AddActionEditor()
         {
             if (_plugin.PluginManager == null) { return; }
-            try { ActionEditorHost.Content = new ControlsEditor { ActionName = "DayNightCycleHUE.Toggle", FriendlyName = Loc.T("UI_Button_Toggle") }; }
+            try { ActionEditorHost.Content = new ControlsEditor { ActionName = "DayNightCycleHUE.ToggleActive", FriendlyName = Loc.T("UI_Button_Toggle") }; }
             catch (Exception ex) { Log.Warn("Button editor not available: " + ex.Message); }
         }
 
@@ -271,6 +317,7 @@ namespace User.DayNightCycleHuePlugin
             if (Settings.RoomId.Length == 0) { return Loc.T("Status_NeedRoom"); }
             if (!Settings.IsConfigured) { return Loc.T("Status_NeedLights"); }
             var controller = _plugin.Controller;
+            if (IsTesting) { return Loc.T("Status_Test"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
             if (controller == null) { return ""; }
             var percent = Math.Round(controller.TargetBrightness ?? 0);
@@ -332,6 +379,8 @@ namespace User.DayNightCycleHuePlugin
                 Rooms.Add(new RoomItem { Room = room, Name = Loc.F(room.IsZone ? "Room_Zone" : "Room_Room", "name", room.Name) });
             }
             _roomsLoaded = true;
+            _connectionFailed = false;
+            _nextCheckUtc = DateTime.UtcNow.AddSeconds(30);
             _selectedRoom = Rooms.FirstOrDefault(r => r.Room.Id == Settings.RoomId);
             ShowLights();
             Refresh();
@@ -350,6 +399,7 @@ namespace User.DayNightCycleHuePlugin
             catch (HueException ex)
             {
                 var error = ex.Error;
+                if (IsConnectionError(error)) { _connectionFailed = true; }
                 Log.Warn("Bridge: " + ex.Message);
                 SetMessage(() => ErrorMessage(error));
             }
@@ -360,6 +410,30 @@ namespace User.DayNightCycleHuePlugin
             }
             _isBusy = false;
             Refresh();
+        }
+
+        private static bool IsConnectionError(HueError? error)
+        {
+            return error == HueError.Unreachable || error == HueError.Unauthorized || error == HueError.CertificateChanged;
+        }
+
+        /// <summary>Checks the connection every 30 seconds while the page is open.</summary>
+        private async void CheckConnection()
+        {
+            if (_isBusy || _isChecking || !Settings.IsPaired || _plugin.Controller == null || DateTime.UtcNow < _nextCheckUtc) { return; }
+            _isChecking = true;
+            try
+            {
+                await _plugin.CheckBridgeAsync(_cancel.Token);
+                _connectionFailed = false;
+                // The first attempt to load the rooms may have failed.
+                if (!_roomsLoaded) { RunAsync(LoadRoomsAsync); }
+            }
+            catch (OperationCanceledException) { }
+            catch (HueException ex) { _connectionFailed = IsConnectionError(ex.Error); }
+            catch (Exception ex) { Log.Warn("Connection check: " + ex.Message); }
+            _nextCheckUtc = DateTime.UtcNow.AddSeconds(30);
+            _isChecking = false;
         }
 
         private void SetMessage(Func<string> message)
@@ -415,8 +489,15 @@ namespace User.DayNightCycleHuePlugin
 
         private void Test_Click(object sender, RoutedEventArgs e)
         {
-            var ids = Lights.Where(l => l.IsSelected).Select(l => l.Light.Id).ToList();
-            RunAsync(token => _plugin.IdentifyAsync(ids, token));
+            var lights = Lights.Where(l => l.IsSelected).Select(l => l.Light).ToList();
+            RunAsync(token => _plugin.IdentifyAsync(lights, token));
+        }
+
+        private void CycleTest_Click(object sender, RoutedEventArgs e)
+        {
+            if (IsTesting) { _plugin.CancelTest(); }
+            else { _plugin.StartTest(); }
+            Refresh();
         }
 
         private void ResetSimulation_Click(object sender, RoutedEventArgs e)
@@ -450,7 +531,9 @@ namespace User.DayNightCycleHuePlugin
             {
                 nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
-                nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom)
+                nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom),
+                nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
+                nameof(TestProgress), nameof(TestText)
             })
             {
                 Raise(name);

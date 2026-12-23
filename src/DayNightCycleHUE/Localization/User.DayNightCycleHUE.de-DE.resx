@@ -31,6 +31,9 @@
   <data name="UI_Section_Behavior" xml:space="preserve">
     <value>Takt und Verhalten</value>
   </data>
+  <data name="UI_Section_Test" xml:space="preserve">
+    <value>Tag/Nacht-Test</value>
+  </data>
   <data name="UI_Section_Button" xml:space="preserve">
     <value>Stream Deck und Tasten</value>
   </data>
@@ -112,11 +115,32 @@
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>Eingeschaltet gehen auch Lichter, die während der Fahrt von Hand ausgeschaltet wurden, innerhalb einer Minute wieder an. Ausgeschaltet bleiben ausgeschaltete Lichter aus.</value>
   </data>
+  <data name="UI_Test_Hint" xml:space="preserve">
+    <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Simulation in 3 Minuten durch 24 Stunden. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während ein Spiel läuft, ist der Test nicht verfügbar.</value>
+  </data>
+  <data name="UI_Test_Start" xml:space="preserve">
+    <value>Tag/Nacht-Test starten</value>
+  </data>
+  <data name="UI_Test_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="UI_Test_Completed" xml:space="preserve">
+    <value>Test abgeschlossen.</value>
+  </data>
+  <data name="UI_Test_Cancelled" xml:space="preserve">
+    <value>Test abgebrochen.</value>
+  </data>
+  <data name="UI_Test_GameStarted" xml:space="preserve">
+    <value>Test beendet, weil ein Spiel gestartet wurde.</value>
+  </data>
+  <data name="UI_Test_Failed" xml:space="preserve">
+    <value>Test wegen eines Problems mit der Bridge beendet.</value>
+  </data>
   <data name="UI_Button_Toggle" xml:space="preserve">
     <value>Lichtsteuerung ein-/ausschalten</value>
   </data>
   <data name="UI_Button_Hint" xml:space="preserve">
-    <value>Die Aktionen DayNightCycleHUE.Toggle, .Enable und .Disable stehen auch in SimHub unter „Controls and events“ bereit. Die Property DayNightCycleHUE.Enabled enthält den aktuellen Zustand, z. B. für die Anzeige auf einem Stream Deck.</value>
+    <value>Die Aktionen DayNightCycleHUE.ToggleActive, .Enable und .Disable stehen auch in SimHub unter „Controls and events“ bereit. Die Property DayNightCycleHUE.Enabled enthält den aktuellen Zustand, z. B. für die Anzeige auf einem Stream Deck.</value>
   </data>
   <data name="Bridge_NotPaired" xml:space="preserve">
     <value>Keine Bridge gekoppelt. Suche die Bridge oder gib ihre IP-Adresse ein und klicke dann auf Koppeln.</value>
@@ -166,6 +190,9 @@
   <data name="Status_NoGame" xml:space="preserve">
     <value>Bereit. Die Steuerung beginnt mit dem Spiel.</value>
   </data>
+  <data name="Status_Test" xml:space="preserve">
+    <value>Der Tag/Nacht-Test läuft.</value>
+  </data>
   <data name="Status_Driving" xml:space="preserve">
     <value>Auf der Strecke: Die Lichter folgen dem Tageslicht ({percent} %).</value>
   </data>
@@ -183,6 +210,9 @@
   </data>
   <data name="Live_Time" xml:space="preserve">
     <value>{name}: {time} Uhr, Helligkeit für diese Uhrzeit: {percent} %</value>
+  </data>
+  <data name="Live_Test" xml:space="preserve">
+    <value>{time} Uhr, Helligkeit {percent} %</value>
   </data>
   <data name="Error_Unreachable" xml:space="preserve">
     <value>Die Bridge ist nicht erreichbar. Es wird automatisch erneut versucht.</value>

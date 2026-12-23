@@ -85,6 +85,8 @@ namespace UiTest
             Find<CheckBox>(control).First(c => c.Name == "EnabledCheck").IsChecked = true;
             Pump();
             Check(plugin.Settings.Enabled, "main switch");
+            var info = Find<TextBlock>(control).First(t => t.Name == "BridgeInfo");
+            Check(control.IsBridgeOk && ((SolidColorBrush)info.Foreground).Color == Color.FromRgb(0x2E, 0xA0, 0x43), "bridge line is green");
             Save(control, folder, "1-paired");
 
             var tabs = Find<TabControl>(control).First();

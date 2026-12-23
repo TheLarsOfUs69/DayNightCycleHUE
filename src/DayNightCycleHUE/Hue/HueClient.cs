@@ -37,6 +37,9 @@ namespace User.DayNightCycleHuePlugin.Hue
         /// <summary>Gradient lights show several colors; a single color must not be written to them.</summary>
         public bool HasGradient { get; set; }
 
+        /// <summary>The light supports flashing for a given duration.</summary>
+        public bool CanSignal { get; set; }
+
         [JsonIgnore] public bool CanDim { get { return Brightness.HasValue; } }
     }
 
@@ -189,7 +192,8 @@ namespace User.DayNightCycleHuePlugin.Hue
                 Mirek = (int?)o.SelectToken("color_temperature.mirek"),
                 X = (double?)o.SelectToken("color.xy.x"),
                 Y = (double?)o.SelectToken("color.xy.y"),
-                HasGradient = o["gradient"] is JObject
+                HasGradient = o["gradient"] is JObject,
+                CanSignal = (o.SelectToken("signaling.signal_values") as JArray ?? new JArray()).Any(v => (string)v == "on_off")
             };
         }
 

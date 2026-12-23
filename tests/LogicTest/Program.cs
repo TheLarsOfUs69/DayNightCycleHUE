@@ -42,6 +42,7 @@ namespace LogicTest
                 Run("Selection and lights that are off", () => TestSelection().Wait());
                 Run("Restore", TestRestoreBodies);
                 Run("Errors and crash", () => TestErrors().Wait());
+                Run("Day/night test", () => TestCycle().Wait());
                 Run("Background loop", TestLoop);
                 Run("HTTPS client", () => TestClient().Wait());
             }
@@ -354,6 +355,15 @@ namespace LogicTest
             await r.Run(6, true, true, 720);
             Check(r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On, "only lights switched off by the plugin come back");
 
+            // The same for the whole room with a single command
+            r = new Rig();
+            r.Settings.NightBrightness = 0;
+            await r.Run(3, true, true, 0);
+            Check(!r.Bridge.Light("desk").On && !r.Bridge.Light("wall").On && r.Bridge.Commands.All(c => c.StartsWith("group")), "0 % switches off the whole room");
+            Check(r.Bridge.Commands.Last().Contains("\"on\":false") && !r.Bridge.Commands.Last().Contains("dimming"), "off instead of the lowest brightness");
+            await r.Run(6, true, true, 720);
+            Check(r.Bridge.Light("desk").On && r.Bridge.Light("wall").On, "whole room comes back in the morning");
+
             // Single light; changing the selection restores the previous one
             r = new Rig();
             var before = r.State();
@@ -436,6 +446,59 @@ namespace LogicTest
             Check(!new Rig(r.Path).Controller.IsControlling, "damaged file is ignored");
         }
 
+        private static async Task TestCycle()
+        {
+            var r = new Rig();
+            var before = r.State();
+            r.Settings.Enabled = false;
+            r.Settings.NightBrightness = 0;
+            var schedule = new SimSchedule { Name = "Test" };
+            Check(r.Controller.StartTest(schedule) && !r.Controller.StartTest(schedule), "starts only once, without the main switch");
+            await r.Run(2, false, false, null);
+            Near(60, r.Bridge.Light("desk").Brightness.Value, "menu first");
+            await r.Run(4, false, false, null);
+            Near(100, r.Bridge.Light("desk").Brightness.Value, "race start in the afternoon");
+            Check(r.Controller.Test.TimeOfDay >= 960 && r.Controller.Test.TimeOfDay < 1000, "starts at 16:00");
+            await r.Run(60, false, false, null);
+            Check(!r.Bridge.Light("desk").On, "off at night");
+            var dusk = r.Bridge.Commands.Where(c => c.Contains("\"duration\":1250")).ToList();
+            Check(dusk.Count >= 6 && dusk.Count <= 10, "one command per second at dusk: " + dusk.Count);
+            await r.Run(70, false, false, null);
+            Near(100, r.Bridge.Light("desk").Brightness.Value, "next day");
+            await r.Run(50, false, false, null);
+            Check(r.Controller.Test == null && r.Controller.TestResult == CycleTestResult.Completed, "completed");
+            Check(r.State() == before && !r.Settings.Enabled, "state restored, switch unchanged");
+
+            r.Controller.StartTest(schedule);
+            await r.Run(20, false, false, null);
+            r.Controller.Test.Cancel();
+            await r.Run(0.5, false, false, null);
+            Check(r.State() == before && r.Controller.TestResult == CycleTestResult.Cancelled, "cancelled and restored");
+
+            // A game starts during the test
+            r.Controller.StartTest(schedule);
+            r.Settings.Enabled = true;
+            await r.Run(20, false, false, null);
+            await r.Run(4, true, true, 720);
+            Check(r.Controller.TestResult == CycleTestResult.GameStarted && r.Bridge.Light("desk").Brightness == 100, "the game takes over");
+            Check(!r.Controller.StartTest(schedule), "not possible during a game");
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "original state after test and game");
+
+            r.Controller.StartTest(schedule);
+            await r.Run(10, false, false, null);
+            r.Bridge.Fail = HueError.Unreachable;
+            await r.Run(40, false, false, null);
+            Check(r.Controller.TestResult == CycleTestResult.Failed && r.Controller.IsControlling, "failed");
+            r.Bridge.Fail = null;
+            await r.Run(31, false, false, null);
+            Check(r.State() == before && !r.Controller.LastError.HasValue, "restored after the failure");
+
+            var signal = DayNightCycleHUE.IdentifyBody(new HueLight { CanSignal = true });
+            Check((int)signal.SelectToken("signaling.duration") == 5000, "flashes for 5 seconds");
+            Check(DayNightCycleHUE.IdentifyBody(new HueLight()).SelectToken("identify.action") != null, "light without signaling");
+        }
+
         private static void TestLoop()
         {
             var r = new Rig();
@@ -470,7 +533,7 @@ namespace LogicTest
                     lastPut = request + body;
                     return Tuple.Create(200, "{\"errors\":[],\"data\":[]}");
                 }
-                if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"color_temperature\":{\"mirek\":null},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
+                if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"signaling\":{\"signal_values\":[\"no_signal\",\"on_off\"]},\"color_temperature\":{\"mirek\":null},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
                 if (request.Contains("/resource/room")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"r1\",\"type\":\"room\",\"metadata\":{\"name\":\"Sim\"},\"children\":[{\"rid\":\"d1\",\"rtype\":\"device\"}],\"services\":[{\"rid\":\"g1\",\"rtype\":\"grouped_light\"}]}]}"); }
                 return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"z1\",\"type\":\"zone\",\"metadata\":{\"name\":\"Desk\"},\"children\":[{\"rid\":\"l1\",\"rtype\":\"light\"}],\"services\":[]}]}");
             };
@@ -492,7 +555,7 @@ namespace LogicTest
                 {
                     var lights = await client.GetLightsAsync(CancellationToken.None);
                     Check(lights.Count == 2 && lights[0].Name == "Büro" && lights[0].Brightness == 42.5 && !lights[0].Mirek.HasValue && lights[0].X == 0.5, "light");
-                    Check(!lights[1].CanDim, "plug cannot be dimmed");
+                    Check(!lights[1].CanDim && lights[0].CanSignal && !lights[1].CanSignal, "plug cannot be dimmed; signaling");
                     var rooms = await client.GetRoomsAsync(CancellationToken.None);
                     Check(rooms.Count == 2 && rooms[0].GroupedLightId == "g1" && rooms[1].IsZone && rooms.All(x => x.Contains(lights[0])), "room and zone");
                     await client.PutGroupAsync("g1", new JObject { ["on"] = new JObject { ["on"] = true } }, CancellationToken.None);

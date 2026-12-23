@@ -57,6 +57,8 @@ namespace User.DayNightCycleHuePlugin
         private volatile bool _wake;
         private volatile object _target;
         private volatile object _error;
+        private volatile CycleTest _test;
+        private volatile int _testResult;
 
         private Plan _plan;
         private LightTarget? _lastSent;
@@ -100,6 +102,35 @@ namespace User.DayNightCycleHuePlugin
 
         /// <summary>Error of the last access to the bridge; null if it was successful.</summary>
         public HueError? LastError { get { return (HueError?)_error; } }
+
+        /// <summary>The running day/night test; null if there is none.</summary>
+        public CycleTest Test { get { return _test; } }
+
+        /// <summary>How the last test ended; None while one is running.</summary>
+        public CycleTestResult TestResult { get { return (CycleTestResult)_testResult; } }
+
+        public bool CanStartTest
+        {
+            get { return _test == null && _settings.IsConfigured && Mode == ControlMode.NoGame && !_game.GameActive; }
+        }
+
+        /// <summary>Starts the day/night test with the real lights; independent of the main switch.</summary>
+        public bool StartTest(SimSchedule schedule)
+        {
+            if (schedule == null || !CanStartTest) { return false; }
+            _testResult = (int)CycleTestResult.None;
+            _test = new CycleTest(schedule);
+            Log.Info("Day/night test started: " + schedule.Name);
+            Wake();
+            return true;
+        }
+
+        private void EndTest(CycleTestResult result)
+        {
+            _testResult = (int)result;
+            _test = null;
+            Log.Info("Day/night test ended: " + result);
+        }
 
         /// <summary>Skips a waiting time after an error, e.g. after settings have changed.</summary>
         public void Wake()
@@ -172,7 +203,25 @@ namespace User.DayNightCycleHuePlugin
             }
             if (utcNow < _retryUtc) { return; }
 
-            var control = _settings.Enabled && _settings.IsConfigured && mode != ControlMode.NoGame;
+            var game = _game;
+            var schedule = _schedule;
+            var test = _test;
+            if (test != null)
+            {
+                var simulated = test.Next(utcNow);
+                if (mode != ControlMode.NoGame) { EndTest(CycleTestResult.GameStarted); }
+                else if (test.IsCancelled || !_settings.IsConfigured) { EndTest(CycleTestResult.Cancelled); }
+                else if (simulated == null) { EndTest(CycleTestResult.Completed); }
+                else
+                {
+                    game = simulated;
+                    schedule = test.Schedule;
+                    mode = simulated.OnTrack ? ControlMode.Driving : ControlMode.Idle;
+                }
+            }
+
+            var testing = _test != null;
+            var control = _settings.IsConfigured && (testing || _settings.Enabled) && mode != ControlMode.NoGame;
             try
             {
                 if (_snapshot != null && (!control || _snapshot.Selection != Selection()))
@@ -183,13 +232,15 @@ namespace User.DayNightCycleHuePlugin
                 if (!control)
                 {
                     _target = null;
+                    _error = null;
                     return;
                 }
                 if (_plan == null) { await TakeOverAsync(token).ConfigureAwait(false); }
-                await ApplyAsync(mode, utcNow, token).ConfigureAwait(false);
+                await ApplyAsync(mode, game.TimeOfDay, schedule, testing, utcNow, token).ConfigureAwait(false);
             }
             catch (HueException ex)
             {
+                if (testing) { EndTest(CycleTestResult.Failed); }
                 await FailedAsync(ex, utcNow, token).ConfigureAwait(false);
             }
         }
@@ -242,10 +293,9 @@ namespace User.DayNightCycleHuePlugin
 
         // ---------- Follow the daylight ----------
 
-        private async Task ApplyAsync(ControlMode mode, DateTime utcNow, CancellationToken token)
+        private async Task ApplyAsync(ControlMode mode, double? time, SimSchedule schedule, bool testing, DateTime utcNow, CancellationToken token)
         {
-            var schedule = _schedule;
-            var time = _game.TimeOfDay;
+            var interval = testing ? TestInterval() : _settings.IntervalSeconds;
             // The mode is delayed a little; keep the last value while the time is missing for a moment.
             if (mode == ControlMode.Driving && (!time.HasValue || schedule == null)) { return; }
 
@@ -260,17 +310,26 @@ namespace User.DayNightCycleHuePlugin
             if (!modeChanged && elapsed < RepeatAfter)
             {
                 var changed = Math.Abs(target.Brightness - _lastSent.Value.Brightness) >= 0.5 || target.IsOff != _lastSent.Value.IsOff;
-                if (!changed || elapsed < TimeSpan.FromSeconds(_settings.IntervalSeconds)) { return; }
+                if (!changed || elapsed < TimeSpan.FromSeconds(interval)) { return; }
             }
 
             // While driving, the bridge fades until the next command, so that no steps are visible.
-            var fade = followsDaylight && !modeChanged ? _settings.IntervalSeconds : _settings.FadeSeconds;
-            await SendAsync(target, fade * 1000, token).ConfigureAwait(false);
+            var fadeMs = followsDaylight && !modeChanged ? (int)(interval * 1000) : _settings.FadeSeconds * 1000;
+            // At the fast pace of the test, the delay of the loop would be visible as a short stop.
+            if (testing && followsDaylight && !modeChanged) { fadeMs += (int)LoopDelay.TotalMilliseconds; }
+            await SendAsync(target, fadeMs, token).ConfigureAwait(false);
             _lastSent = target;
             _lastSentUtc = utcNow;
             _lastFollowsDaylight = followsDaylight;
             _target = target.IsOff ? 0 : target.Brightness;
             Succeeded();
+        }
+
+        /// <summary>Many single lights need more than a second for one pass (command plus delay per light).</summary>
+        private double TestInterval()
+        {
+            var single = !_settings.TurnOnLights || _plan.GroupId.Length == 0;
+            return single ? Math.Max(CycleTest.IntervalSeconds, _plan.Lights.Count * 0.15) : CycleTest.IntervalSeconds;
         }
 
         private async Task SendAsync(LightTarget target, int fadeMs, CancellationToken token)

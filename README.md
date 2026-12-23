@@ -43,13 +43,20 @@ not provide it.
 A simulation is added with the default times as soon as it is selected in SimHub for the first time. A brightness of 0 %
 switches the lights off.
 
+## Day/night test
+
+The button on the second tab checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
+16:00, then 24 hours in 3 minutes, and finally the previous state of the lights. It uses the times of the active simulation;
+changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
+The test does not depend on the main switch and ends when a game starts.
+
 ## Stream Deck and buttons
 
-Assign a button to `DayNightCycleHUE.Toggle` on the second tab or in SimHub under **Controls and events**.
+Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHub under **Controls and events**.
 
 | Action | Effect |
 | --- | --- |
-| `DayNightCycleHUE.Toggle` | switches the control on or off |
+| `DayNightCycleHUE.ToggleActive` | switches the control on or off |
 | `DayNightCycleHUE.Enable`, `DayNightCycleHUE.Disable` | switches it on, switches it off |
 
 | Property (`DayNightCycleHUE.*`) | Meaning |
@@ -57,6 +64,7 @@ Assign a button to `DayNightCycleHUE.Toggle` on the second tab or in SimHub unde
 | `Enabled` | main switch, e.g. for the state of a Stream Deck button |
 | `Controlling` | the lights are currently controlled |
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
+| `TestRunning` | the day/night test is running |
 | `BridgeOk` | paired and without an error |
 | `TargetBrightness` | brightness last sent in % |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
@@ -98,6 +106,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | --- | --- |
 | `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
+| `CycleTest.cs` | simulated race for the day/night test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2, search for the bridge |
 | `SettingsControl.xaml(.cs)` | settings page |

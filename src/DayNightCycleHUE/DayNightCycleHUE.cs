@@ -194,6 +194,24 @@ namespace User.DayNightCycleHuePlugin
             RequestSave();
         }
 
+        // ---------- Day/night test ----------
+
+        public bool CanStartTest { get { return _controller != null && ActiveSimulation != null && _controller.CanStartTest; } }
+
+        /// <summary>Test with the times of the active simulation.</summary>
+        public void StartTest()
+        {
+            if (_controller != null) { _controller.StartTest(ActiveSimulation); }
+        }
+
+        public void CancelTest()
+        {
+            var test = _controller != null ? _controller.Test : null;
+            if (test == null) { return; }
+            test.Cancel();
+            _controller.Wake();
+        }
+
         // ---------- Simulations ----------
 
         private void RefreshSimulation()
@@ -295,6 +313,7 @@ namespace User.DayNightCycleHuePlugin
         public async Task ForgetBridgeAsync()
         {
             SetEnabled(false);
+            CancelTest();
             for (var i = 0; i < 40 && _controller != null && _controller.IsControlling; i++) { await Task.Delay(250); }
             _settings.ProtectedKey = "";
             _settings.BridgeCertificate = "";
@@ -315,15 +334,30 @@ namespace User.DayNightCycleHuePlugin
             return Tuple.Create(rooms, lights);
         }
 
-        /// <summary>Lets the lights flash once without changing their state.</summary>
-        public async Task IdentifyAsync(IEnumerable<string> lightIds, CancellationToken token)
+        /// <summary>Checks connection and access key; throws an exception if something is wrong.</summary>
+        public Task CheckBridgeAsync(CancellationToken token)
+        {
+            return RequireBridge().GetRoomsAsync(token);
+        }
+
+        /// <summary>
+        /// Lets the lights flash for 5 seconds; their state is kept. Lights without this function light up once.
+        /// </summary>
+        public async Task IdentifyAsync(IEnumerable<HueLight> lights, CancellationToken token)
         {
             var bridge = RequireBridge();
-            foreach (var id in lightIds)
+            foreach (var light in lights)
             {
-                await bridge.PutLightAsync(id, new JObject { ["alert"] = new JObject { ["action"] = "breathe" } }, token);
+                await bridge.PutLightAsync(light.Id, IdentifyBody(light), token);
                 await Task.Delay(110, token);
             }
+        }
+
+        internal static JObject IdentifyBody(HueLight light)
+        {
+            return light.CanSignal
+                ? new JObject { ["signaling"] = new JObject { ["signal"] = "on_off", ["duration"] = 5000 } }
+                : new JObject { ["identify"] = new JObject { ["action"] = "identify" } };
         }
 
         /// <summary>The router may have assigned a new address to the bridge; only the local network is searched.</summary>
@@ -344,6 +378,7 @@ namespace User.DayNightCycleHuePlugin
         {
             this.AttachDelegate("Enabled", () => _settings.Enabled);
             this.AttachDelegate("Controlling", () => _controller.IsControlling);
+            this.AttachDelegate("TestRunning", () => _controller.Test != null);
             this.AttachDelegate("Mode", () => _controller.Mode.ToString());
             this.AttachDelegate("BridgeOk", () => _settings.IsPaired && !_controller.LastError.HasValue);
             this.AttachDelegate("TargetBrightness", () => Math.Round(_controller.TargetBrightness ?? 0, 1));
@@ -354,7 +389,7 @@ namespace User.DayNightCycleHuePlugin
 
         private void AddActions()
         {
-            this.AddAction("Toggle", (manager, name) => SetEnabled(!_settings.Enabled));
+            this.AddAction("ToggleActive", (manager, name) => SetEnabled(!_settings.Enabled));
             this.AddAction("Enable", (manager, name) => SetEnabled(true));
             this.AddAction("Disable", (manager, name) => SetEnabled(false));
         }

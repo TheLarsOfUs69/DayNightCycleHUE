@@ -42,5 +42,7 @@ foreach ($file in Get-ChildItem "$root\src\DayNightCycleHUE\Localization" -Filte
     Copy-Item $file.FullName $target -Force
 }
 
-Start-Process "$SimHubPath\SimHubWPF.exe" -WorkingDirectory $SimHubPath
-Write-Host 'SimHub started.'
+# SimHub runs with administrator rights, so it is also started with them (Windows asks for confirmation).
+try { Start-Process "$SimHubPath\SimHubWPF.exe" -WorkingDirectory $SimHubPath -Verb RunAs }
+catch { throw "The plugin is installed, but SimHub was not started: $($_.Exception.Message)" }
+Write-Host 'SimHub started with administrator rights.'

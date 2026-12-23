@@ -8,6 +8,8 @@
   `tools/test.ps1` checks this, including missing and unused keys.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
+- SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
+  the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.
 - Never log or commit the application key of the bridge or its address.
 - Lights outside of the selected room and devices that cannot be dimmed must never be switched.
 

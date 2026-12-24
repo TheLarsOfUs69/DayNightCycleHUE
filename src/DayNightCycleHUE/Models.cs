@@ -61,15 +61,19 @@ namespace User.DayNightCycleHuePlugin
         }
     }
 
-    /// <summary>Switch, sunrise and sunset of one simulation.</summary>
+    /// <summary>Switch, times and shape of the day of one simulation.</summary>
     public sealed class SimSchedule : NotifyBase
     {
         public const int DefaultSunrise = 5 * 60;
         public const int DefaultSunset = 20 * 60;
+        public const double DefaultRamp = 1;
+        public const double MaxRamp = 2;
 
         private string _name = "";
         private int _sunriseMinutes = DefaultSunrise;
         private int _sunsetMinutes = DefaultSunset;
+        private double _rampUp = DefaultRamp;
+        private double _rampDown = DefaultRamp;
         private bool _enabled;
         private bool _isActive;
 
@@ -95,17 +99,62 @@ namespace User.DayNightCycleHuePlugin
             set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); }
         }
 
+        /// <summary>How quickly it gets bright in the morning: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
+        public double RampUp
+        {
+            get { return _rampUp; }
+            set { Set(ref _rampUp, ValidRamp(value)); Raise(nameof(RampUpText)); }
+        }
+
+        /// <summary>How quickly it gets dark in the evening: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
+        public double RampDown
+        {
+            get { return _rampDown; }
+            set { Set(ref _rampDown, ValidRamp(value)); Raise(nameof(RampDownText)); }
+        }
+
+        /// <summary>For the text box; accepts comma and point, invalid input is ignored.</summary>
+        [JsonIgnore] public string RampUpText { get { return FormatRamp(_rampUp); } set { RampUp = ParseRamp(value, _rampUp); } }
+        [JsonIgnore] public string RampDownText { get { return FormatRamp(_rampDown); } set { RampDown = ParseRamp(value, _rampDown); } }
+
+        /// <summary>The language has changed and with it the decimal separator.</summary>
+        internal void RefreshTexts()
+        {
+            Raise(nameof(RampUpText));
+            Raise(nameof(RampDownText));
+        }
+
+        private static double ValidRamp(double value)
+        {
+            return double.IsNaN(value) ? DefaultRamp : Math.Round(Math.Max(0, Math.Min(MaxRamp, value)), 1, MidpointRounding.AwayFromZero);
+        }
+
+        private static string FormatRamp(double value)
+        {
+            return value.ToString("0.0", Loc.Culture);
+        }
+
+        private static double ParseRamp(string text, double current)
+        {
+            double value;
+            var number = (text ?? "").Trim().Replace(",", ".");
+            return double.TryParse(number, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value)
+                && !double.IsNaN(value) ? value : current;
+        }
+
         [JsonIgnore] public int SunriseMinutes { get { return _sunriseMinutes; } }
         [JsonIgnore] public int SunsetMinutes { get { return _sunsetMinutes; } }
 
         /// <summary>Whether this simulation is the one selected in SimHub.</summary>
         [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
 
-        /// <summary>Default times; the switch is kept.</summary>
+        /// <summary>Default times and course; the switch is kept.</summary>
         public void Reset()
         {
             Sunrise = ClockTime.Format(DefaultSunrise);
             Sunset = ClockTime.Format(DefaultSunset);
+            RampUp = DefaultRamp;
+            RampDown = DefaultRamp;
         }
     }
 

@@ -39,6 +39,7 @@ not provide it.
 | --- | --- |
 | Active (per simulation) | off |
 | Sunrise / sunset (per simulation) | 05:00 / 20:00 |
+| Ramp-Up / Ramp-Down (per simulation) | 1 / 1 (0 to 2) |
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
 | Lowest visible brightness | 5 % |
 | Switch off the other lights (only if not all lights are controlled) | on |
@@ -55,11 +56,18 @@ If lights or plugs sometimes do not go on or off, **Repeat switching commands** 
 2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
 closes, only a few seconds remain for them. Dimming commands are not repeated.
 
+In the list, the arrow keys up and down change a time by 30 minutes and a ramp by 0.1; this applies immediately. Typed values
+apply with Enter or when leaving the field.
+
 ### Course of the day
 
 The height of the sun follows from sunrise and sunset (60 degrees at noon), the brightness from the light of a clear sky as
 the eye perceives it. With the default times and 0 % at night: 100 % at 12:30, about 85 % at 16:00, 50 % at 19:00 and 20 % at
 sunset. It is dark about 45 minutes after sunset.
+
+**Ramp-Up** and **Ramp-Down** adjust this per simulation: with higher values it gets bright more quickly in the morning and dark
+more quickly in the evening, with lower values more slowly. The daylight (0 to 1) is raised to the power of 2^(1 - Ramp-Up) or
+2^(Ramp-Down - 1). Noon and the time at which the lights go on and off stay the same.
 
 Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
 brightness**, and then the lamps are switched off together. The last step remains visible, as the lamps cannot get darker.
@@ -70,6 +78,8 @@ The button on the second tab checks the settings with the real lights, without a
 16:00, then 24 hours in 3 minutes, and finally the previous state of the lights. It uses the times of the active simulation;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the simulation and ends when a game starts.
+
+The tab **About** shows the installed version and links to this project.
 
 ## Remote control (Stream Deck and buttons)
 
@@ -131,5 +141,5 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `CycleTest.cs` | simulated race for the day-night cycle test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
-| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs` | settings page, sections side by side |
+| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs` | settings page, sections side by side, fields with a fixed format |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

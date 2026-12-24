@@ -52,6 +52,16 @@ namespace User.DayNightCycleHuePlugin
 
         public static string CurrentLanguageCode { get { return Current.Code; } }
 
+        /// <summary>Number format of the active language.</summary>
+        public static CultureInfo Culture
+        {
+            get
+            {
+                try { return CultureInfo.GetCultureInfo(Current.Code); }
+                catch (CultureNotFoundException) { return CultureInfo.InvariantCulture; }
+            }
+        }
+
         public static string SimHubLanguageCode { get { return Current.SimHubCode; } }
 
         private static ActiveLanguage Current

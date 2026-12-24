@@ -13,6 +13,9 @@
   <data name="UI_Tab_Times" xml:space="preserve">
     <value>Time Of Day &amp; Behavior</value>
   </data>
+  <data name="UI_Tab_About" xml:space="preserve">
+    <value>About</value>
+  </data>
   <data name="UI_Section_Bridge" xml:space="preserve">
     <value>Hue Bridge</value>
   </data>
@@ -94,6 +97,21 @@
   <data name="UI_Column_Sunset" xml:space="preserve">
     <value>Sunset</value>
   </data>
+  <data name="UI_Column_RampUp" xml:space="preserve">
+    <value>Ramp-Up</value>
+  </data>
+  <data name="UI_Column_RampDown" xml:space="preserve">
+    <value>Ramp-Down</value>
+  </data>
+  <data name="UI_Time_Tooltip" xml:space="preserve">
+    <value>Arrow keys up and down: 30 minutes later or earlier.</value>
+  </data>
+  <data name="UI_RampUp_Tooltip" xml:space="preserve">
+    <value>How quickly it gets bright in the morning (0 to 2). 1 is the natural course, higher values are brighter soon after sunrise. Arrow keys up and down: 0.1 more or less.</value>
+  </data>
+  <data name="UI_RampDown_Tooltip" xml:space="preserve">
+    <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
+  </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
   </data>
@@ -129,6 +147,18 @@
   </data>
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>If switched on, lights switched off by hand while driving are also switched on again within a minute. If switched off, lights that are off stay off.</value>
+  </data>
+  <data name="UI_About_Description" xml:space="preserve">
+    <value>Adjusts Philips Hue lights to the time of day in the simulation.</value>
+  </data>
+  <data name="UI_About_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="UI_About_Developer" xml:space="preserve">
+    <value>Developer</value>
+  </data>
+  <data name="UI_About_Project" xml:space="preserve">
+    <value>Project</value>
   </data>
   <data name="UI_Repeat" xml:space="preserve">
     <value>Repeat switching commands</value>

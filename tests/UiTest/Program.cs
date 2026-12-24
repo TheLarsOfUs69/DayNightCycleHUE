@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -123,6 +124,35 @@ namespace UiTest
             Check(toggle.IsChecked == false && !active.Enabled, "simulation is switched off at first");
             toggle.IsChecked = true;
             Check(active.Enabled && plugin.Settings.Simulations.Count(x => x.Enabled) == 1, "only this simulation is switched on");
+            // Fixed format: only valid digits, the separator is skipped
+            box.Select(0, 0);
+            TypeText(box, "2145");
+            Check(box.Text == "21:45", "time typed: " + box.Text);
+            box.Select(0, 0);
+            TypeText(box, "x-1 9");
+            Check(box.Text == "19:45", "only digits: " + box.Text);
+            box.Select(0, 0);
+            TypeText(box, "27");
+            Check(box.Text == "20:45", "no 27 hours: " + box.Text);
+            box.Select(3, 0);
+            TypeText(box, "7");
+            Check(box.Text == "20:45", "no 75 minutes: " + box.Text);
+            box.SelectAll();
+            TypeText(box, "7:15");
+            Check(box.Text == "07:15", "short input: " + box.Text);
+            Press(box, Key.Back);
+            Press(box, Key.Back);
+            Press(box, Key.Back);
+            Check(box.Text == "00:00" && box.SelectionStart == 1, "backspace sets digits to 0: " + box.Text);
+            ((StepBox)box).Paste("abc");
+            ((StepBox)box).Paste("23:45");
+            Check(box.Text == "23:45" && active.Sunrise == "05:00", "pasted, applies when leaving");
+            Press(box, Key.Up);
+            Check(box.Text == "00:15" && active.Sunrise == "00:15", "arrow up after midnight, applies immediately: " + active.Sunrise);
+            Press(box, Key.Down);
+            Press(box, Key.Down);
+            Check(box.Text == "23:15" && active.Sunrise == "23:15", "arrow down: " + active.Sunrise);
+
             box.Text = "6:30";
             box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Check(active.Sunrise == "06:30" && box.Text == "06:30", "sunrise changed: " + box.Text);
@@ -130,6 +160,22 @@ namespace UiTest
             box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Pump();
             Check(active.Sunrise == "06:30" && box.Text == "06:30", "invalid time is reset: " + box.Text);
+            var ramp = Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active) && t.GetBindingExpression(TextBox.TextProperty).ParentBinding.Path.Path == "RampUpText");
+            Check(ramp.Text == "1,0", "German separator: " + ramp.Text);
+            for (var i = 0; i < 12; i++) { Press(ramp, Key.Up); }
+            Check(ramp.Text == "2,0" && active.RampUp == 2, "arrow up ends at 2: " + ramp.Text);
+            for (var i = 0; i < 25; i++) { Press(ramp, Key.Down); }
+            Check(ramp.Text == "0,0" && active.RampUp == 0, "arrow down ends at 0: " + ramp.Text);
+            ramp.Select(0, 0);
+            TypeText(ramp, "39.7");
+            Check(ramp.Text == "0,7", "no 3 or 9: " + ramp.Text);
+            ramp.Select(0, 0);
+            TypeText(ramp, "25");
+            Check(ramp.Text == "2,0", "at most 2: " + ramp.Text);
+            ramp.Select(0, 0);
+            TypeText(ramp, "1.5");
+            ramp.GetBindingExpression(TextBox.TextProperty).UpdateSource();
+            Check(ramp.Text == "1,5" && active.RampUp == 1.5 && active.RampDown == 1, "ramp-up typed: " + ramp.Text);
             var slider = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.DayBrightness");
             slider.Value = 80;
             Check(plugin.Settings.DayBrightness == 80, "slider");
@@ -147,10 +193,19 @@ namespace UiTest
             Save(control, folder, "2-de-repeat");
             Loc.Activate("en");
             Pump();
+            Check(ramp.Text == "1.5", "English separator: " + ramp.Text);
+            Press(ramp, Key.Up);
+            Check(ramp.Text == "1.6" && active.RampUp == 1.6, "arrow in English: " + ramp.Text);
             Save(control, folder, "2-en");
             tabs.SelectedIndex = 0;
             Pump();
             Save(control, folder, "1-en");
+            tabs.SelectedIndex = 2;
+            Pump();
+            Check(System.Text.RegularExpressions.Regex.IsMatch(Find<TextBlock>(control).First(t => t.Name == "VersionInfo").Text, @"^\d+\.\d+\.\d+$"), "version: " + control.AboutVersion);
+            var links = Find<TextBlock>(control).SelectMany(t => t.Inlines.OfType<System.Windows.Documents.Hyperlink>()).Select(h => h.NavigateUri.ToString()).ToList();
+            Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/DayNightCycleHUE", "links: " + string.Join(" ", links));
+            Save(control, folder, "3-en");
             window.Close();
 
             foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
@@ -161,6 +216,22 @@ namespace UiTest
         private static void Check(bool condition, string message)
         {
             if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
+        }
+
+        private static void TypeText(TextBox box, string text)
+        {
+            foreach (var c in text)
+            {
+                box.RaiseEvent(new TextCompositionEventArgs(InputManager.Current.PrimaryKeyboardDevice, new TextComposition(InputManager.Current, box, c.ToString()))
+                {
+                    RoutedEvent = TextCompositionManager.PreviewTextInputEvent
+                });
+            }
+        }
+
+        private static void Press(TextBox box, Key key)
+        {
+            box.RaiseEvent(new KeyEventArgs(InputManager.Current.PrimaryKeyboardDevice, PresentationSource.FromVisual(box), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         }
 
         private static bool IsSideBySide(ColumnsPanel panel)

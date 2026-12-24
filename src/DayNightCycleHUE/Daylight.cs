@@ -42,6 +42,18 @@ namespace User.DayNightCycleHuePlugin
             return Math.Max(0, (Perceived(Elevation(time, sunrise, sunset)) - dark) / (Perceived(NoonElevation) - dark));
         }
 
+        /// <summary>
+        /// Applies the ramps of the simulation. Darkness and noon stay as they are, so the lights go on and off
+        /// at the same time as without them and nothing jumps at noon.
+        /// </summary>
+        private static double Ramped(double daylight, double time, SimSchedule schedule)
+        {
+            var dayLength = Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
+            var morning = Wrap(time - schedule.SunriseMinutes - dayLength / 2) >= ClockTime.MinutesPerDay / 2;
+            // Morning: quicker means brighter. Evening: quicker means darker.
+            return Math.Pow(daylight, Math.Pow(2, morning ? 1 - schedule.RampUp : schedule.RampDown - 1));
+        }
+
         /// <summary>Height of the sun in degrees.</summary>
         public static double Elevation(double time, double sunrise, double sunset)
         {
@@ -58,7 +70,7 @@ namespace User.DayNightCycleHuePlugin
         /// </param>
         public static LightTarget Target(double time, SimSchedule schedule, int nightBrightness, int dayBrightness, int minimumBrightness)
         {
-            var daylight = Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes);
+            var daylight = Ramped(Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes), time, schedule);
             var off = nightBrightness == 0;
             var lowest = off ? Math.Min(minimumBrightness, dayBrightness) : nightBrightness;
             return new LightTarget { Brightness = off && daylight <= 0 ? 0 : lowest + (dayBrightness - lowest) * daylight };

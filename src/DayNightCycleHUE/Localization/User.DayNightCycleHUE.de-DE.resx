@@ -13,6 +13,9 @@
   <data name="UI_Tab_Times" xml:space="preserve">
     <value>Tageszeit &amp; Verhalten</value>
   </data>
+  <data name="UI_Tab_About" xml:space="preserve">
+    <value>Info</value>
+  </data>
   <data name="UI_Section_Bridge" xml:space="preserve">
     <value>Hue Bridge</value>
   </data>
@@ -94,6 +97,21 @@
   <data name="UI_Column_Sunset" xml:space="preserve">
     <value>Sonnenuntergang</value>
   </data>
+  <data name="UI_Column_RampUp" xml:space="preserve">
+    <value>Anstieg</value>
+  </data>
+  <data name="UI_Column_RampDown" xml:space="preserve">
+    <value>Abfall</value>
+  </data>
+  <data name="UI_Time_Tooltip" xml:space="preserve">
+    <value>Pfeiltasten hoch und runter: 30 Minuten später oder früher.</value>
+  </data>
+  <data name="UI_RampUp_Tooltip" xml:space="preserve">
+    <value>Wie schnell es morgens hell wird (0 bis 2). 1 ist der natürliche Verlauf, mit höheren Werten ist es bald nach Sonnenaufgang heller. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
+  </data>
+  <data name="UI_RampDown_Tooltip" xml:space="preserve">
+    <value>Wie schnell es abends dunkel wird (0 bis 2). 1 ist der natürliche Verlauf, mit höheren Werten ist es früher dunkler. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
+  </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Auf Standardwerte zurücksetzen</value>
   </data>
@@ -129,6 +147,18 @@
   </data>
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>Eingeschaltet gehen auch Lichter, die während der Fahrt von Hand ausgeschaltet wurden, innerhalb einer Minute wieder an. Ausgeschaltet bleiben ausgeschaltete Lichter aus.</value>
+  </data>
+  <data name="UI_About_Description" xml:space="preserve">
+    <value>Passt Philips-Hue-Lichter an die Tageszeit in der Simulation an.</value>
+  </data>
+  <data name="UI_About_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="UI_About_Developer" xml:space="preserve">
+    <value>Entwickler</value>
+  </data>
+  <data name="UI_About_Project" xml:space="preserve">
+    <value>Projekt</value>
   </data>
   <data name="UI_Repeat" xml:space="preserve">
     <value>Schaltbefehle wiederholen</value>

@@ -207,14 +207,18 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="70" />
-                                        <ColumnDefinition Width="250" />
+                                        <ColumnDefinition Width="220" />
                                         <ColumnDefinition Width="110" />
                                         <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="80" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{loc:Loc UI_Column_Active}" Style="{StaticResource Head}" />
                                     <TextBlock Grid.Column="1" Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Head}" />
                                     <TextBlock Grid.Column="2" Text="{loc:Loc UI_Column_Sunrise}" Style="{StaticResource Head}" />
                                     <TextBlock Grid.Column="3" Text="{loc:Loc UI_Column_Sunset}" Style="{StaticResource Head}" />
+                                    <TextBlock Grid.Column="4" Text="{loc:Loc UI_Column_RampUp}" Style="{StaticResource Head}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
+                                    <TextBlock Grid.Column="5" Text="{loc:Loc UI_Column_RampDown}" Style="{StaticResource Head}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Settings.Simulations}">
                                     <ItemsControl.ItemTemplate>
@@ -224,20 +228,24 @@
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="69" />
-                                                        <ColumnDefinition Width="250" />
+                                                        <ColumnDefinition Width="220" />
                                                         <ColumnDefinition Width="110" />
                                                         <ColumnDefinition Width="110" />
+                                                        <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="80" />
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <styles:SHToggleCheckbox IsChecked="{Binding Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
                                                     <TextBlock x:Name="SimName" Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="4,0" TextTrimming="CharacterEllipsis" />
-                                                    <TextBox Grid.Column="2" Text="{Binding Sunrise}" Style="{StaticResource CellBox}" />
-                                                    <TextBox Grid.Column="3" Text="{Binding Sunset}" Style="{StaticResource CellBox}" />
-                                                    <styles:SHButtonSecondary Grid.Column="4" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
+                                                    <loc:StepBox Grid.Column="2" Format="Time" Text="{Binding Sunrise}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
+                                                    <loc:StepBox Grid.Column="3" Format="Time" Text="{Binding Sunset}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
+                                                    <loc:StepBox Grid.Column="4" Format="Ramp" Text="{Binding RampUpText}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
+                                                    <loc:StepBox Grid.Column="5" Format="Ramp" Text="{Binding RampDownText}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
+                                                    <styles:SHButtonSecondary Grid.Column="6" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
                                                         <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
-                                                    <styles:SHButtonSecondary Grid.Column="5" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
+                                                    <styles:SHButtonSecondary Grid.Column="7" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
                                                         <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
                                                 </Grid>
@@ -341,6 +349,42 @@
                                 </StackPanel>
                             </styles:SHSection>
                         </loc:ColumnsPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </styles:SHTabItem>
+
+            <!-- ============================================================ -->
+            <!-- TAB 3: version and links                                     -->
+            <!-- ============================================================ -->
+            <styles:SHTabItem Header="{loc:Loc UI_Tab_About}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,8,8,8">
+                        <styles:SHSection Title="{Binding AboutName}" ShowSeparator="True">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc UI_About_Description}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" MinWidth="110" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="{loc:Loc UI_About_Version}" Style="{StaticResource Label}" />
+                                    <TextBlock x:Name="VersionInfo" Grid.Column="1" Text="{Binding AboutVersion}" Style="{StaticResource Label}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Row="1" Text="{loc:Loc UI_About_Developer}" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Label}">
+                                        <Hyperlink NavigateUri="{Binding ProfileUrl}" RequestNavigate="Link_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{Binding ProfileText, Mode=OneWay}" /></Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock Grid.Row="2" Text="{loc:Loc UI_About_Project}" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Label}">
+                                        <Hyperlink NavigateUri="{Binding ProjectUrl}" RequestNavigate="Link_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{Binding ProjectText, Mode=OneWay}" /></Hyperlink>
+                                    </TextBlock>
+                                </Grid>
+                            </StackPanel>
+                        </styles:SHSection>
                     </StackPanel>
                 </ScrollViewer>
             </styles:SHTabItem>

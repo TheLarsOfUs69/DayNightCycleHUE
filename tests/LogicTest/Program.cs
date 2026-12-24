@@ -107,6 +107,25 @@ namespace LogicTest
             var last = dusk.Last(t => !t.IsOff);
             Check(last.Brightness >= 5 && last.Brightness < 5.6, "goes off as soon as the lowest brightness is reached: " + last.Brightness);
             Check(dusk.SkipWhile(t => !t.IsOff).All(t => t.IsOff), "stays off");
+
+            // Ramps
+            Func<double, double, double, double> ramped = (t, up, down) => DaylightCurve.Target(t, new SimSchedule { RampUp = up, RampDown = down }, 0, 100, 5).Brightness;
+            for (var t = 0; t < 1440; t++)
+            {
+                double normal = target(t, 0).Brightness, quick = ramped(t, 2, 2), gentle = ramped(t, 0, 0);
+                if (Math.Abs(ramped(t, 1, 1) - normal) > 1e-9) { Check(false, "1 changes nothing, at " + t); }
+                if ((normal == 0) != (quick == 0) || (normal == 0) != (gentle == 0)) { Check(false, "same time for on and off, at " + t); }
+                var before = t < 750;
+                if (before ? quick < normal || gentle > normal : quick > normal || gentle < normal) { Check(false, "direction of the ramps, at " + t); }
+                if (Math.Abs(ramped(t, 2, 1) - (before ? quick : normal)) > 1e-9) { Check(false, "ramp-up only in the morning, at " + t); }
+                if (t > 0 && t < 750 && quick < ramped(t - 1, 2, 2)) { Check(false, "always rising in the morning, at " + t); }
+            }
+            Near(100, ramped(750, 2, 2), "noon with quick ramps");
+            Near(100, ramped(750, 0, 0), "noon with gentle ramps");
+            Check(ramped(330, 1.5, 1) > 46 && ramped(330, 1.5, 1) < 50, "05:30 with 1.5: " + ramped(330, 1.5, 1));
+            Check(ramped(330, 2, 1) > 57 && ramped(330, 2, 1) < 61, "05:30 with 2: " + ramped(330, 2, 1));
+            var late = new SimSchedule { Sunrise = "10:00", Sunset = "01:00", RampUp = 2 };
+            Check(DaylightCurve.Target(660, late, 0, 100, 5).Brightness > 65 && DaylightCurve.Target(0, late, 0, 100, 5).Brightness < 55, "ramps with sunset after midnight");
         }
 
         private static void TestMode()
@@ -189,8 +208,20 @@ namespace LogicTest
             copy.Normalize();
             Check(JsonConvert.SerializeObject(copy) == json, "saved and loaded");
             Check(copy.Simulations.Single().Sunrise == "06:15" && copy.Simulations.Single().Enabled && copy.IsConfigured, "content");
+            Check(sim.RampUp == 1 && sim.RampDown == 1 && JsonConvert.DeserializeObject<SimSchedule>("{}").RampUp == 1, "natural course by default, also after an update");
+            sim.RampUpText = "1,5";
+            Check(sim.RampUp == 1.5, "comma");
+            sim.RampUpText = "0.25";
+            Check(sim.RampUp == 0.3, "point, one decimal place");
+            foreach (var wrong in new[] { "x", "", "NaN", "1.2.3", null }) { sim.RampUpText = wrong; }
+            Check(sim.RampUp == 0.3, "invalid ramp is ignored");
+            sim.RampUpText = "7";
+            sim.RampDownText = "-1";
+            Check(sim.RampUp == 2 && sim.RampDown == 0, "limits of the ramps");
+            var ramps = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(sim));
+            Check(ramps.RampUp == 2 && ramps.RampDown == 0, "ramps saved and loaded");
             sim.Reset();
-            Check(sim.Sunrise == "05:00" && sim.Enabled, "reset keeps the switch");
+            Check(sim.Sunrise == "05:00" && sim.RampUp == 1 && sim.RampDown == 1 && sim.Enabled, "reset keeps the switch");
             var broken = JsonConvert.DeserializeObject<PluginSettings>("{\"LightIds\":null,\"Simulations\":null}");
             broken.Normalize();
             Check(!broken.IsConfigured && broken.Simulations.Count == 0 && broken.TurnOnLights, "missing values");

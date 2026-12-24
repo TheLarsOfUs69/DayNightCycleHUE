@@ -48,10 +48,14 @@ namespace User.DayNightCycleHuePlugin
 
     /// <summary>
     /// Settings page of the plugin. Tab 1: bridge, room and lights. Tab 2: times, brightness and timing.
+    /// Tab 3: version and links.
     /// Every change applies immediately and is saved automatically.
     /// </summary>
     public partial class SettingsControl : UserControl, INotifyPropertyChanged
     {
+        private const string GitHubUser = "TheLarsOfUs69";
+        private const string GitHubProject = "github.com/" + GitHubUser + "/DayNightCycleHUE";
+
         private readonly DayNightCycleHUE _plugin;
         private readonly DispatcherTimer _timer;
         private readonly HashSet<SimSchedule> _hooked = new HashSet<SimSchedule>();
@@ -223,6 +227,14 @@ namespace User.DayNightCycleHuePlugin
 
         public bool HasOtherLights { get { return !Settings.WholeRoom; } }
 
+        public string AboutName { get { return DayNightCycleHUE.DisplayName; } }
+        /// <summary>Version of the installed plugin; maintained in the project file.</summary>
+        public string AboutVersion { get { return typeof(DayNightCycleHUE).Assembly.GetName().Version.ToString(3); } }
+        public string ProfileText { get { return GitHubUser; } }
+        public string ProjectText { get { return GitHubProject; } }
+        public Uri ProfileUrl { get { return new Uri("https://github.com/" + GitHubUser); } }
+        public Uri ProjectUrl { get { return new Uri("https://" + GitHubProject); } }
+
         // ---------- Lifecycle ----------
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -279,6 +291,7 @@ namespace User.DayNightCycleHuePlugin
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_roomsLoaded) { ShowRooms(Rooms.Select(r => r.Room).ToList(), _allLights); }
+                foreach (var s in Settings.Simulations) { s.RefreshTexts(); }
                 AddActionEditor();
                 Refresh();
             }));
@@ -522,6 +535,14 @@ namespace User.DayNightCycleHuePlugin
         {
             var entry = ((FrameworkElement)sender).DataContext as SimSchedule;
             if (entry != null) { _plugin.RemoveSimulation(entry); }
+        }
+
+        private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            e.Handled = true;
+            // SimHub may run with administrator rights; the Explorer opens the browser without them.
+            try { using (System.Diagnostics.Process.Start("explorer.exe", "\"" + e.Uri.AbsoluteUri + "\"")) { } }
+            catch (Exception ex) { Log.Warn("Link could not be opened: " + ex.Message); }
         }
 
         private void ApplyOnEnter(object sender, KeyEventArgs e)

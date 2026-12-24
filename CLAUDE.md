@@ -9,6 +9,8 @@
 - English headings in the UI (tabs, sections, columns) start every word with a capital letter; German follows its spelling rules.
 - The displayed name is "Day-Night Cycle HUE". The technical name `DayNightCycleHUE` (class, properties, actions, files, repository)
   must stay: SimHub, the saved settings and assigned buttons depend on it.
+- The version is maintained only in `DayNightCycleHUE.csproj` (shown on the tab "About"). Raise it once per push that changes the
+  plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;

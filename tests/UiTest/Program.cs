@@ -76,6 +76,7 @@ namespace UiTest
                     new HueLight { Id = "l3", DeviceId = "d3", Name = "Steckdose" },
                     new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
                 });
+            control.Address = "192.168.100.200";
             var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
             Check(string.Join(",", control.Rooms.Select(r => r.Room.Id)) == "r1,r2,z2,z1,g1,g2,e1", "rooms, zones, groups, areas; each sorted by name");
             Check(control.Rooms[4].Name == "Abend (Gruppe)" && control.Rooms[6].Name == "Kino (Entertainment-Bereich)", "kind is shown");
@@ -83,7 +84,12 @@ namespace UiTest
             Pump();
             Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 2 && control.Plugs.Count == 1, "room selected, only its devices are listed");
             Check(control.CanSwitch, "can be switched on");
+            var others = Find<CheckBox>(control).First(c => c.Name == "OthersCheck");
+            Check(!others.IsEnabled && others.IsChecked == true, "no other lights while all are controlled; the setting is kept");
+            Save(control, folder, "1-all");
             control.WholeRoom = false;
+            Pump();
+            Check(others.IsEnabled && plugin.Settings.SwitchOffOthers, "other lights can be switched off");
             Check(string.Join(",", plugin.Settings.LightIds.OrderBy(x => x)) == "l1,l2", "starts with all dimmable lights");
             Pump();
             Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l2").IsChecked = false;
@@ -94,6 +100,13 @@ namespace UiTest
             plug.IsChecked = true;
             Pump();
             Check(string.Join(",", plugin.Settings.PlugIds) == "l3" && string.Join(",", plugin.Settings.LightIds) == "l1", "plug selected");
+            Check(Find<ColumnsPanel>(control).Count(IsSideBySide) == 2, "sections side by side");
+            window.Width = 700;
+            Pump();
+            Check(!Find<ColumnsPanel>(control).Any(IsSideBySide), "one below the other in a narrow window");
+            Save(control, folder, "1-narrow");
+            window.Width = 1000;
+            Pump();
             Find<CheckBox>(control).First(c => c.Name == "EnabledCheck").IsChecked = true;
             Pump();
             Check(plugin.Settings.Enabled, "main switch");
@@ -117,7 +130,7 @@ namespace UiTest
             box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Pump();
             Check(active.Sunrise == "06:30" && box.Text == "06:30", "invalid time is reset: " + box.Text);
-            var slider = Find<Slider>(control).First();
+            var slider = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.DayBrightness");
             slider.Value = 80;
             Check(plugin.Settings.DayBrightness == 80, "slider");
             var repeat = Find<ComboBox>(control).First(c => c.Name == "RepeatCombo");
@@ -126,6 +139,8 @@ namespace UiTest
             Pump();
             repeat.SelectedItem = 3;
             Check(repeat.IsEnabled && plugin.Settings.RepeatSwitching && plugin.Settings.RepeatCount == 3, "repetitions selected");
+            var repeatCheck = Find<CheckBox>(control).First(c => c.Name == "RepeatCheck");
+            Check(Math.Abs(repeat.TranslatePoint(new Point(0, repeat.ActualHeight / 2), repeatCheck).Y - repeatCheck.ActualHeight / 2) < 2, "number of commands is in the line of the switch");
             Save(control, folder, "2-de");
             repeat.BringIntoView();
             Pump();
@@ -146,6 +161,12 @@ namespace UiTest
         private static void Check(bool condition, string message)
         {
             if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
+        }
+
+        private static bool IsSideBySide(ColumnsPanel panel)
+        {
+            var second = panel.Children[1].TranslatePoint(new Point(), panel);
+            return second.X > 0 && second.Y < 1;
         }
 
         private static void Pump()

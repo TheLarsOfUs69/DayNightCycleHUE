@@ -23,7 +23,7 @@
     <value>Zu steuernde Lichter</value>
   </data>
   <data name="UI_Section_Plugs" xml:space="preserve">
-    <value>Steckdosen und Geräte ohne Dimmfunktion</value>
+    <value>Steckdosen / Nicht dimmbare Geräte</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
     <value>Sonnenaufgang und Sonnenuntergang pro Simulation</value>
@@ -35,10 +35,10 @@
     <value>Takt und Verhalten</value>
   </data>
   <data name="UI_Section_Test" xml:space="preserve">
-    <value>Tag/Nacht-Test</value>
+    <value>Tag-Nacht-Zyklus-Test</value>
   </data>
   <data name="UI_Section_Button" xml:space="preserve">
-    <value>Stream Deck und Tasten</value>
+    <value>Fernsteuerung</value>
   </data>
   <data name="UI_Bridge_Address" xml:space="preserve">
     <value>IP-Adresse</value>
@@ -65,10 +65,10 @@
     <value>Neu laden</value>
   </data>
   <data name="UI_Lights_WholeRoom" xml:space="preserve">
-    <value>Alle Lichter des Zimmers steuern</value>
+    <value>Alle Lichter steuern (Raum/Zone/Gruppe/Entertainment-Bereich)</value>
   </data>
   <data name="UI_SwitchOffOthers" xml:space="preserve">
-    <value>Übrige Lichter im Zimmer ausschalten</value>
+    <value>Übrige Lichter ausschalten (Raum/Zone/Gruppe/Entertainment-Bereich)</value>
   </data>
   <data name="UI_Lights_Test" xml:space="preserve">
     <value>Lichter blinken lassen</value>
@@ -80,7 +80,7 @@
     <value>Aktiv</value>
   </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
-    <value>Ausgewählte Geräte gehen aus, sobald die Lichtsteuerung beginnt, und kehren an ihrem Ende in den vorherigen Zustand zurück. Nicht ausgewählte Geräte werden nie geschaltet.</value>
+    <value>Ausgewählte Geräte gehen aus, sobald die Lichtsteuerung beginnt, und kehren an ihrem Ende in den vorherigen Zustand zurück. Nicht ausgewählte Geräte werden nie geschaltet. Das ist unabhängig vom Schalter für die übrigen Lichter.</value>
   </data>
   <data name="UI_Plugs_Warning" xml:space="preserve">
     <value>Wähle keine Steckdose aus, an der PC, Monitor, Rig, Router oder Hue Bridge hängen.</value>
@@ -163,9 +163,6 @@
   <data name="UI_Button_Toggle" xml:space="preserve">
     <value>Lichtsteuerung ein-/ausschalten</value>
   </data>
-  <data name="UI_Button_Hint" xml:space="preserve">
-    <value>Die Aktionen DayNightCycleHUE.ToggleActive, .Enable und .Disable stehen auch in SimHub unter „Controls and events“ bereit. Die Property DayNightCycleHUE.Enabled enthält den aktuellen Zustand, z. B. für die Anzeige auf einem Stream Deck.</value>
-  </data>
   <data name="Bridge_NotPaired" xml:space="preserve">
     <value>Keine Bridge gekoppelt. Suche die Bridge oder gib ihre IP-Adresse ein und klicke dann auf Koppeln.</value>
   </data>
@@ -221,7 +218,7 @@
     <value>Bereit. Die Steuerung beginnt mit dem Spiel.</value>
   </data>
   <data name="Status_Test" xml:space="preserve">
-    <value>Der Tag/Nacht-Test läuft.</value>
+    <value>Der Tag-Nacht-Zyklus-Test läuft.</value>
   </data>
   <data name="Status_Driving" xml:space="preserve">
     <value>Auf der Strecke: Die Lichter folgen dem Tageslicht ({percent} %).</value>

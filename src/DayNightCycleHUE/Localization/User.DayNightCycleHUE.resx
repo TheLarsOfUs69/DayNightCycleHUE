@@ -23,7 +23,7 @@
     <value>Lights To Control</value>
   </data>
   <data name="UI_Section_Plugs" xml:space="preserve">
-    <value>Smart Plugs And Devices Without Dimming</value>
+    <value>Smart Plugs / Non-Dimmable Devices</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
     <value>Sunrise And Sunset Per Simulation</value>
@@ -35,10 +35,10 @@
     <value>Timing And Behavior</value>
   </data>
   <data name="UI_Section_Test" xml:space="preserve">
-    <value>Day/Night Test</value>
+    <value>Day-Night Cycle Test</value>
   </data>
   <data name="UI_Section_Button" xml:space="preserve">
-    <value>Stream Deck And Buttons</value>
+    <value>Remote Control</value>
   </data>
   <data name="UI_Bridge_Address" xml:space="preserve">
     <value>IP address</value>
@@ -65,10 +65,10 @@
     <value>Reload</value>
   </data>
   <data name="UI_Lights_WholeRoom" xml:space="preserve">
-    <value>Control all lights of the room</value>
+    <value>Control all lights of the room/zone/group/entertainment area</value>
   </data>
   <data name="UI_SwitchOffOthers" xml:space="preserve">
-    <value>Switch off the other lights in the room</value>
+    <value>Switch off the other lights in the room/zone/group/entertainment area</value>
   </data>
   <data name="UI_Lights_Test" xml:space="preserve">
     <value>Flash lights</value>
@@ -80,7 +80,7 @@
     <value>Active</value>
   </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
-    <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched.</value>
+    <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched. This does not depend on the switch for the other lights.</value>
   </data>
   <data name="UI_Plugs_Warning" xml:space="preserve">
     <value>Do not select a plug that powers the PC, a monitor, the rig, the router or the Hue Bridge.</value>
@@ -163,9 +163,6 @@
   <data name="UI_Button_Toggle" xml:space="preserve">
     <value>Switch light control on/off</value>
   </data>
-  <data name="UI_Button_Hint" xml:space="preserve">
-    <value>The actions DayNightCycleHUE.ToggleActive, .Enable and .Disable are also available in SimHub under "Controls and events". The property DayNightCycleHUE.Enabled contains the current state, e.g. for the display on a Stream Deck.</value>
-  </data>
   <data name="Bridge_NotPaired" xml:space="preserve">
     <value>No bridge paired. Search for the bridge or enter its IP address, then click Pair.</value>
   </data>
@@ -221,7 +218,7 @@
     <value>Ready. The control starts with the game.</value>
   </data>
   <data name="Status_Test" xml:space="preserve">
-    <value>The day/night test is running.</value>
+    <value>The day-night cycle test is running.</value>
   </data>
   <data name="Status_Driving" xml:space="preserve">
     <value>On track: the lights follow the daylight ({percent} %).</value>

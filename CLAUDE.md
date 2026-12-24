@@ -7,6 +7,8 @@
 - With every change to a UI text, update both files in the same commit (same keys, order and placeholders).
   `tools/test.ps1` checks this, including missing and unused keys.
 - English headings in the UI (tabs, sections, columns) start every word with a capital letter; German follows its spelling rules.
+- The displayed name is "Day-Night Cycle HUE". The technical name `DayNightCycleHUE` (class, properties, actions, files, repository)
+  must stay: SimHub, the saved settings and assigned buttons depend on it.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;

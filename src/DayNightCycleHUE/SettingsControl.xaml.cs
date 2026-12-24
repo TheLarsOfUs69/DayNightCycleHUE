@@ -221,6 +221,8 @@ namespace User.DayNightCycleHuePlugin
             }
         }
 
+        public bool HasOtherLights { get { return !Settings.WholeRoom; } }
+
         // ---------- Lifecycle ----------
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -543,7 +545,7 @@ namespace User.DayNightCycleHuePlugin
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText), nameof(HasPlugs)
+                nameof(TestProgress), nameof(TestText), nameof(HasPlugs), nameof(HasOtherLights)
             })
             {
                 Raise(name);

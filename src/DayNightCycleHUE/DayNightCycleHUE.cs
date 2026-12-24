@@ -21,9 +21,11 @@ namespace User.DayNightCycleHuePlugin
     /// </summary>
     [PluginDescription("Adjusts Philips Hue lights to the time of day in the simulation")]
     [PluginAuthor("Lars")]
-    [PluginName("DayNightCycleHUE")]
+    [PluginName(DisplayName)]
     public class DayNightCycleHUE : IPlugin, IDataPlugin, IWPFSettingsV2
     {
+        /// <summary>Only for display; everything technical uses the class name.</summary>
+        internal const string DisplayName = "Day-Night Cycle HUE";
         private const string StoreSettings = "Settings";
         private const string SnapshotFile = "DayNightCycleHUE.LightState.json";
         private const int MaxBackupVersions = 10;
@@ -40,7 +42,7 @@ namespace User.DayNightCycleHuePlugin
 
         public PluginManager PluginManager { get; set; }
 
-        public string LeftMenuTitle { get { return "DayNightCycleHUE"; } }
+        public string LeftMenuTitle { get { return DisplayName; } }
 
         public ImageSource PictureIcon
         {

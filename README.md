@@ -1,4 +1,4 @@
-# DayNightCycleHUE – SimHub Plugin
+# Day-Night Cycle HUE – SimHub Plugin
 
 SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness of Philips Hue lights to the time of day in the
 running simulation.
@@ -27,7 +27,7 @@ not provide it.
 
 ## Setup
 
-1. Install the plugin (see [Build](#build)) and enable **DayNightCycleHUE** in SimHub.
+1. Install the plugin (see [Build](#build)) and enable **Day-Night Cycle HUE** in SimHub.
 2. Tab **Hue Bridge & Lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
@@ -41,7 +41,7 @@ not provide it.
 | Sunrise / sunset (per simulation) | 05:00 / 20:00 |
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
 | Lowest visible brightness | 5 % |
-| Switch off the other lights in the room | on |
+| Switch off the other lights (only if not all lights are controlled) | on |
 | Interval of the commands | 5 s |
 | Fade when the state changes | 2 s |
 | Switch on lights that are off | on |
@@ -64,14 +64,14 @@ sunset. It is dark about 45 minutes after sunset.
 Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
 brightness**, and then the lamps are switched off together. The last step remains visible, as the lamps cannot get darker.
 
-## Day/night test
+## Day-night cycle test
 
 The button on the second tab checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
 16:00, then 24 hours in 3 minutes, and finally the previous state of the lights. It uses the times of the active simulation;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the simulation and ends when a game starts.
 
-## Stream Deck and buttons
+## Remote control (Stream Deck and buttons)
 
 Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHub under **Controls and events**.
 
@@ -86,7 +86,7 @@ Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHu
 | `SimulationEnabled` | the active simulation is switched on in the list |
 | `Controlling` | the lights are currently controlled |
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
-| `TestRunning` | the day/night test is running |
+| `TestRunning` | the day-night cycle test is running |
 | `BridgeOk` | paired and without an error |
 | `TargetBrightness` | brightness last sent in % |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
@@ -128,8 +128,8 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | --- | --- |
 | `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
-| `CycleTest.cs` | simulated race for the day/night test |
+| `CycleTest.cs` | simulated race for the day-night cycle test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
-| `SettingsControl.xaml(.cs)` | settings page |
+| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs` | settings page, sections side by side |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

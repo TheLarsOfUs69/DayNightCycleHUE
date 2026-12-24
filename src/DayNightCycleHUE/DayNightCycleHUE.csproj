@@ -13,8 +13,8 @@
     <SimHubPath Condition="'$(SimHubPath)' == ''">C:\Program Files (x86)\SimHub</SimHubPath>
     <CopyToSimHub Condition="'$(CopyToSimHub)' == ''">false</CopyToSimHub>
     <Version>0.1.0</Version>
-    <AssemblyTitle>DayNightCycleHUE</AssemblyTitle>
-    <Product>DayNightCycleHUE</Product>
+    <AssemblyTitle>Day-Night Cycle HUE</AssemblyTitle>
+    <Product>Day-Night Cycle HUE</Product>
     <Description>Adjusts Philips Hue lights to the time of day in the simulation</Description>
   </PropertyGroup>
 

@@ -13,6 +13,16 @@
             <Setter Property="Opacity" Value="0.72" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Margin" Value="0,2,0,4" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Hint below the control it belongs to -->
+        <Style x:Key="HintBelow" TargetType="TextBlock" BasedOn="{StaticResource HintText}">
+            <Setter Property="Margin" Value="0,8,0,4" />
         </Style>
 
         <!-- Highlighted message, only visible if there is text -->
@@ -37,6 +47,11 @@
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,4,12,4" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="CellBox" TargetType="TextBox">
@@ -54,7 +69,6 @@
         </Style>
 
         <Style x:Key="ValueSlider" TargetType="Slider">
-            <Setter Property="Width" Value="260" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
             <Setter Property="TickFrequency" Value="1" />
@@ -84,88 +98,99 @@
             <styles:SHTabItem Header="{loc:Loc UI_Tab_Bridge}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,8,8,8">
-                        <styles:SHSection Title="{loc:Loc UI_Section_Bridge}" ShowSeparator="True">
-                            <StackPanel>
-                                <!-- Green only while the connection is really working -->
-                                <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsBridgeOk}" Value="True">
-                                                    <Setter Property="Foreground" Value="#2EA043" />
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding HasBridgeError}" Value="True">
-                                                    <Setter Property="Foreground" Value="#E5534B" />
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <WrapPanel Margin="0,8,0,4">
-                                    <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" />
-                                    <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Width="160"
-                                             VerticalAlignment="Center" Margin="0,0,8,0" />
-                                    <styles:SHButtonSecondary Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <styles:SHButtonPrimary Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <styles:SHButtonSecondary Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Margin="0" VerticalAlignment="Center" />
-                                </WrapPanel>
-                                <WrapPanel Visibility="{Binding HasSeveralBridges, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{loc:Loc UI_Bridge_Found}" Style="{StaticResource Label}" />
-                                    <ComboBox ItemsSource="{Binding FoundBridges}" SelectedItem="{Binding Address, Mode=OneWayToSource}" Width="160" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource WarnText}" />
-                                <TextBlock Text="{loc:Loc UI_Bridge_Hint}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </styles:SHSection>
+                        <loc:ColumnsPanel>
+                            <styles:SHSection Title="{loc:Loc UI_Section_Bridge}" ShowSeparator="True">
+                                <StackPanel>
+                                    <!-- Green only while the connection is really working -->
+                                    <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBridgeOk}" Value="True">
+                                                        <Setter Property="Foreground" Value="#2EA043" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasBridgeError}" Value="True">
+                                                        <Setter Property="Foreground" Value="#E5534B" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <WrapPanel Margin="0,8,0,4">
+                                        <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" />
+                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Width="110"
+                                                 VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <styles:SHButtonSecondary Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <styles:SHButtonPrimary Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <styles:SHButtonSecondary Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Margin="0" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                    <WrapPanel Visibility="{Binding HasSeveralBridges, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{loc:Loc UI_Bridge_Found}" Style="{StaticResource Label}" />
+                                        <ComboBox ItemsSource="{Binding FoundBridges}" SelectedItem="{Binding Address, Mode=OneWayToSource}" Width="160" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource WarnText}" />
+                                    <TextBlock Text="{loc:Loc UI_Bridge_Hint}" Style="{StaticResource HintBelow}" />
+                                </StackPanel>
+                            </styles:SHSection>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Room}" ShowSeparator="True" Margin="0,10,0,0"
-                                          IsEnabled="{Binding HasRooms}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc UI_Room_Hint}" Style="{StaticResource HintText}" />
-                                <WrapPanel Margin="0,4,0,4">
-                                    <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
-                                              SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="300" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <styles:SHButtonSecondary Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0" VerticalAlignment="Center" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </styles:SHSection>
+                            <styles:SHSection Title="{loc:Loc UI_Section_Room}" ShowSeparator="True"
+                                              IsEnabled="{Binding HasRooms}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc UI_Room_Hint}" Style="{StaticResource HintText}" />
+                                    <WrapPanel Margin="0,4,0,4">
+                                        <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
+                                                  SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="300" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <styles:SHButtonSecondary Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </styles:SHSection>
+                        </loc:ColumnsPanel>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Lights}" ShowSeparator="True" Margin="0,10,0,0"
-                                          IsEnabled="{Binding HasRoom}">
-                            <StackPanel>
-                                <styles:SHToggleCheckbox Content="{loc:Loc UI_Lights_WholeRoom}" IsChecked="{Binding WholeRoom, Mode=TwoWay}" HorizontalAlignment="Left" />
-                                <ItemsControl ItemsSource="{Binding Lights}" Margin="0,8,0,4">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,3"
-                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <styles:SHButtonSecondary Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" HorizontalAlignment="Left"
-                                                          IsEnabled="{Binding IsIdle}" Margin="0,4,0,4" />
-                                <styles:SHToggleCheckbox Content="{loc:Loc UI_SwitchOffOthers}" IsChecked="{Binding Settings.SwitchOffOthers}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                                <TextBlock Text="{loc:Loc UI_Lights_Hint}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </styles:SHSection>
+                        <loc:ColumnsPanel Margin="0,10,0,0">
+                            <styles:SHSection Title="{loc:Loc UI_Section_Lights}" ShowSeparator="True"
+                                              IsEnabled="{Binding HasRoom}">
+                                <StackPanel>
+                                    <styles:SHToggleCheckbox IsChecked="{Binding WholeRoom, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0">
+                                        <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" />
+                                    </styles:SHToggleCheckbox>
+                                    <ItemsControl ItemsSource="{Binding Lights}" Margin="0,8,0,4">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,3"
+                                                          Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <styles:SHButtonSecondary Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" HorizontalAlignment="Left"
+                                                              IsEnabled="{Binding IsIdle}" Margin="0,4,0,4" />
+                                    <!-- Without effect while all lights are controlled -->
+                                    <StackPanel IsEnabled="{Binding HasOtherLights}">
+                                        <styles:SHToggleCheckbox x:Name="OthersCheck" IsChecked="{Binding Settings.SwitchOffOthers}" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                            <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" />
+                                        </styles:SHToggleCheckbox>
+                                        <TextBlock Text="{loc:Loc UI_Lights_Hint}" Style="{StaticResource HintBelow}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </styles:SHSection>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Plugs}" ShowSeparator="True" Margin="0,10,0,0"
-                                          Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc UI_Plugs_Hint}" Style="{StaticResource HintText}" />
-                                <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource WarnText}" />
-                                <ItemsControl ItemsSource="{Binding Plugs}" Margin="0,4,0,4">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,3"
-                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </styles:SHSection>
+                            <styles:SHSection Title="{loc:Loc UI_Section_Plugs}" ShowSeparator="True"
+                                              Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc UI_Plugs_Hint}" Style="{StaticResource HintText}" />
+                                    <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource WarnText}" />
+                                    <ItemsControl ItemsSource="{Binding Plugs}" Margin="0,4,0,4">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,3"
+                                                          Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </styles:SHSection>
+                        </loc:ColumnsPanel>
                     </StackPanel>
                 </ScrollViewer>
             </styles:SHTabItem>
@@ -226,91 +251,96 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="{loc:Loc UI_Simulations_Hint}" Style="{StaticResource HintText}" MaxWidth="760" HorizontalAlignment="Left" Margin="0,8,0,4" />
+                                <TextBlock Text="{loc:Loc UI_Simulations_Hint}" Style="{StaticResource HintBelow}" MaxWidth="760" HorizontalAlignment="Left" />
                             </StackPanel>
                         </styles:SHSection>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Brightness}" ShowSeparator="True" Margin="0,10,0,0">
-                            <StackPanel>
-                            <Grid HorizontalAlignment="Left">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="{loc:Loc UI_Brightness_Day}" Style="{StaticResource Label}" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.DayBrightness}" Style="{StaticResource ValueSlider}" />
-                                <TextBlock Grid.Column="2" Text="{Binding Settings.DayBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                                <TextBlock Grid.Row="1" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" />
-                                <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.NightBrightness}" Style="{StaticResource ValueSlider}" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.NightBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                                <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
-                                <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.IdleBrightness}" Style="{StaticResource ValueSlider}" />
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.IdleBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                                <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Minimum}" Style="{StaticResource Label}" />
-                                <Slider Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" LargeChange="1" Value="{Binding Settings.MinimumBrightness}" Style="{StaticResource ValueSlider}" />
-                                <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.MinimumBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                            </Grid>
-                            <TextBlock Text="{loc:Loc UI_Brightness_Hint}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </styles:SHSection>
+                        <loc:ColumnsPanel Margin="0,10,0,0">
+                            <styles:SHSection Title="{loc:Loc UI_Section_Behavior}" ShowSeparator="True">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" MinWidth="80" MaxWidth="260" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="{loc:Loc UI_Interval}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" Style="{StaticResource ValueSlider}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Settings.IntervalSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                        <TextBlock Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="10" LargeChange="1" Value="{Binding Settings.FadeSeconds}" Style="{StaticResource ValueSlider}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.FadeSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                    </Grid>
+                                    <styles:SHToggleCheckbox Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                    <TextBlock Text="{loc:Loc UI_TurnOn_Hint}" Style="{StaticResource HintBelow}" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <styles:SHToggleCheckbox x:Name="RepeatCheck" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding Settings.RepeatSwitching}">
+                                            <TextBlock Text="{loc:Loc UI_Repeat_Count}" Style="{StaticResource Label}" />
+                                            <ComboBox x:Name="RepeatCombo" ItemsSource="{Binding RepeatCounts}" SelectedItem="{Binding Settings.RepeatCount, Mode=TwoWay}" Width="60" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <TextBlock Text="{loc:Loc UI_Repeat_Hint}" Style="{StaticResource HintBelow}" />
+                                </StackPanel>
+                            </styles:SHSection>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Behavior}" ShowSeparator="True" Margin="0,10,0,0">
-                            <StackPanel>
-                                <Grid HorizontalAlignment="Left">
+                            <styles:SHSection Title="{loc:Loc UI_Section_Brightness}" ShowSeparator="True">
+                                <StackPanel>
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" MinWidth="80" MaxWidth="260" />
                                         <ColumnDefinition Width="70" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="{loc:Loc UI_Interval}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" Style="{StaticResource ValueSlider}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Settings.IntervalSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                                    <TextBlock Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="10" LargeChange="1" Value="{Binding Settings.FadeSeconds}" Style="{StaticResource ValueSlider}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.FadeSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                    <TextBlock Text="{loc:Loc UI_Brightness_Day}" Style="{StaticResource Label}" />
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.DayBrightness}" Style="{StaticResource ValueSlider}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Settings.DayBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                    <TextBlock Grid.Row="1" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" />
+                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.NightBrightness}" Style="{StaticResource ValueSlider}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.NightBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                    <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
+                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.IdleBrightness}" Style="{StaticResource ValueSlider}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.IdleBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                    <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Minimum}" Style="{StaticResource Label}" />
+                                    <Slider Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" LargeChange="1" Value="{Binding Settings.MinimumBrightness}" Style="{StaticResource ValueSlider}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.MinimumBrightness, StringFormat={}{0} %}" Style="{StaticResource Label}" Margin="10,4,0,4" />
                                 </Grid>
-                                <styles:SHToggleCheckbox Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                                <TextBlock Text="{loc:Loc UI_TurnOn_Hint}" Style="{StaticResource HintText}" />
-                                <styles:SHToggleCheckbox x:Name="RepeatCheck" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                                <WrapPanel Margin="0,4,0,4" IsEnabled="{Binding Settings.RepeatSwitching}">
-                                    <TextBlock Text="{loc:Loc UI_Repeat_Count}" Style="{StaticResource Label}" />
-                                    <ComboBox x:Name="RepeatCombo" ItemsSource="{Binding RepeatCounts}" SelectedItem="{Binding Settings.RepeatCount, Mode=TwoWay}" Width="80" VerticalAlignment="Center" />
-                                </WrapPanel>
-                                <TextBlock Text="{loc:Loc UI_Repeat_Hint}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </styles:SHSection>
+                                <TextBlock Text="{loc:Loc UI_Brightness_Hint}" Style="{StaticResource HintBelow}" />
+                                </StackPanel>
+                            </styles:SHSection>
+                        </loc:ColumnsPanel>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Test}" ShowSeparator="True" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc UI_Test_Hint}" Style="{StaticResource HintText}" />
-                                <WrapPanel Margin="0,4,0,4">
-                                    <styles:SHButtonPrimary x:Name="TestButton" Content="{Binding TestButtonText}" Click="CycleTest_Click"
-                                                            IsEnabled="{Binding CanUseTest}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                    <ProgressBar Width="260" Height="8" Minimum="0" Maximum="1" Value="{Binding TestProgress, Mode=OneWay}" VerticalAlignment="Center"
-                                                 Margin="0,0,12,0" Visibility="{Binding IsTesting, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Text="{Binding TestText}" VerticalAlignment="Center" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </styles:SHSection>
+                        <loc:ColumnsPanel Margin="0,10,0,0">
+                            <styles:SHSection Title="{loc:Loc UI_Section_Test}" ShowSeparator="True">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc UI_Test_Hint}" Style="{StaticResource HintText}" />
+                                    <WrapPanel Margin="0,4,0,4">
+                                        <styles:SHButtonPrimary x:Name="TestButton" Content="{Binding TestButtonText}" Click="CycleTest_Click"
+                                                                IsEnabled="{Binding CanUseTest}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                        <ProgressBar Width="260" Height="8" Minimum="0" Maximum="1" Value="{Binding TestProgress, Mode=OneWay}" VerticalAlignment="Center"
+                                                     Margin="0,0,12,0" Visibility="{Binding IsTesting, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding TestText}" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </styles:SHSection>
 
-                        <styles:SHSection Title="{loc:Loc UI_Section_Button}" ShowSeparator="True" Margin="0,10,0,0">
-                            <StackPanel>
-                                <!-- SimHub's own editor for the action is added here in the code -->
-                                <ContentControl x:Name="ActionEditorHost" />
-                                <TextBlock Text="{loc:Loc UI_Button_Hint}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </styles:SHSection>
+                            <styles:SHSection Title="{loc:Loc UI_Section_Button}" ShowSeparator="True">
+                                <StackPanel>
+                                    <!-- SimHub's own editor for the action is added here in the code -->
+                                    <ContentControl x:Name="ActionEditorHost" />
+                                </StackPanel>
+                            </styles:SHSection>
+                        </loc:ColumnsPanel>
                     </StackPanel>
                 </ScrollViewer>
             </styles:SHTabItem>

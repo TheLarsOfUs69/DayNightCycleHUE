@@ -65,7 +65,7 @@ namespace User.DayNightCycleHuePlugin
         public PluginSettings Settings { get { return _settings; } }
 
         /// <summary>Null until the plugin has been initialized by SimHub.</summary>
-        public LightController Controller { get { return _controller; } }
+        public LightController Controller { get { return _controller; } internal set { _controller = value; } }
 
         public SimSchedule ActiveSimulation { get; private set; }
 
@@ -138,10 +138,12 @@ namespace User.DayNightCycleHuePlugin
             if (data == null) { return GameSnapshot.None; }
             var status = data.NewData;
             var time = status != null ? status.TimeOfDay : null;
+            var paused = data.GameRunning && status != null && (data.GamePaused || data.GameInMenu || data.GameReplay);
             return new GameSnapshot
             {
+                IsPaused = paused,
                 GameActive = data.GameRunning || data.RunningGameProcessDetected,
-                OnTrack = data.GameRunning && status != null && !data.GamePaused && !data.GameInMenu && !data.GameReplay,
+                OnTrack = data.GameRunning && status != null && !paused,
                 TimeOfDay = time.HasValue ? time.Value.TotalMinutes : (double?)null,
                 Utc = DateTime.UtcNow
             };
@@ -314,6 +316,7 @@ namespace User.DayNightCycleHuePlugin
         {
             SetEnabled(false);
             CancelTest();
+            if (_controller != null) { _controller.Preview = null; }
             for (var i = 0; i < 40 && _controller != null && _controller.IsControlling; i++) { await Task.Delay(250); }
             _settings.ProtectedKey = "";
             _settings.BridgeCertificate = "";

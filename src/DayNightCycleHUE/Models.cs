@@ -75,6 +75,7 @@ namespace User.DayNightCycleHuePlugin
         private double _rampUp = DefaultRamp;
         private double _rampDown = DefaultRamp;
         private bool _enabled;
+        private bool _useColor = true;
         private bool _isActive;
 
         /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
@@ -84,6 +85,9 @@ namespace User.DayNightCycleHuePlugin
 
         /// <summary>The lights are only controlled for simulations that are switched on.</summary>
         public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
+
+        /// <summary>The color is controlled, too, if the color control is switched on; otherwise the lights keep their color.</summary>
+        public bool UseColor { get { return _useColor; } set { Set(ref _useColor, value); } }
 
         /// <summary>Sunrise as "HH:mm"; invalid input is ignored.</summary>
         public string Sunrise
@@ -134,7 +138,7 @@ namespace User.DayNightCycleHuePlugin
             return value.ToString("0.0", Loc.Culture);
         }
 
-        private static double ParseRamp(string text, double current)
+        internal static double ParseRamp(string text, double current)
         {
             double value;
             var number = (text ?? "").Trim().Replace(",", ".");
@@ -148,7 +152,7 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Whether this simulation is the one selected in SimHub.</summary>
         [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
 
-        /// <summary>Default times and course; the switch is kept.</summary>
+        /// <summary>Default times and course; the switches are kept.</summary>
         public void Reset()
         {
             Sunrise = ClockTime.Format(DefaultSunrise);
@@ -162,6 +166,18 @@ namespace User.DayNightCycleHuePlugin
     public sealed class PluginSettings : NotifyBase
     {
         public const int MaxRepeatCount = 10;
+        public const int MinKelvin = 2000;
+        public const int MaxKelvin = 6500;
+        private const int DefaultDayKelvin = 5500;
+        private const int DefaultLowSunKelvin = 2200;
+        private const int DefaultNightKelvin = 2000;
+        private const int DefaultIdleKelvin = 4000;
+        public const double MinBoost = 1;
+        public const double MaxBoost = 10;
+        private const double DefaultBoost = 2;
+        private const string DefaultSunriseColor = "#FF8C69";
+        private const string DefaultSunsetColor = "#FF4A14";
+        private const string DefaultMenuColor = "#3C6EFF";
 
         private bool _enabled;
         private string _bridgeIp = "";
@@ -172,11 +188,27 @@ namespace User.DayNightCycleHuePlugin
         private int _idleBrightness = 60;
         private int _minimumBrightness = 5;
         private int _intervalSeconds = 5;
-        private int _fadeSeconds = 2;
+        private int _commandFadeSeconds = 5;
+        private double _transitionSeconds = 2;
         private bool _turnOnLights = true;
         private bool _switchOffOthers = true;
         private bool _repeatSwitching;
         private int _repeatCount = 2;
+        private bool _colorEnabled;
+        private int _dayKelvin = DefaultDayKelvin;
+        private int _lowSunKelvin = DefaultLowSunKelvin;
+        private int _nightKelvin = DefaultNightKelvin;
+        private int _idleKelvin = DefaultIdleKelvin;
+        private bool _sunriseGlow;
+        private bool _sunsetGlow;
+        private string _sunriseGlowColor = DefaultSunriseColor;
+        private string _sunsetGlowColor = DefaultSunsetColor;
+        private bool _menuGlow;
+        private string _menuGlowColor = DefaultMenuColor;
+        private bool _sunriseBoostEnabled;
+        private bool _sunsetBoostEnabled;
+        private double _sunriseBoost = DefaultBoost;
+        private double _sunsetBoost = DefaultBoost;
 
         /// <summary>Main switch.</summary>
         public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
@@ -205,14 +237,107 @@ namespace User.DayNightCycleHuePlugin
         public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
         /// <summary>Below this value the lamps no longer get visibly darker.</summary>
         public int MinimumBrightness { get { return _minimumBrightness; } set { Set(ref _minimumBrightness, Clamp(value, 1, 20)); } }
-        public int IntervalSeconds { get { return _intervalSeconds; } set { Set(ref _intervalSeconds, Clamp(value, 1, 60)); } }
-        public int FadeSeconds { get { return _fadeSeconds; } set { Set(ref _fadeSeconds, Clamp(value, 0, 10)); } }
+        /// <summary>
+        /// Distance of the commands while driving. Their fade may not be longer, as the next command would cut it short.
+        /// A fade without a pause stays that way when the interval changes.
+        /// </summary>
+        public int IntervalSeconds
+        {
+            get { return _intervalSeconds; }
+            set
+            {
+                var continuous = _commandFadeSeconds == _intervalSeconds;
+                Set(ref _intervalSeconds, Clamp(value, 1, 60));
+                CommandFadeSeconds = continuous ? _intervalSeconds : _commandFadeSeconds;
+            }
+        }
+
+        /// <summary>Fade of each command while driving. Stored after the interval, which limits it.</summary>
+        public int CommandFadeSeconds { get { return _commandFadeSeconds; } set { Set(ref _commandFadeSeconds, Clamp(value, 0, _intervalSeconds)); } }
+
+        /// <summary>Fade of everything else: menu, pause and replay, start and end of the control. Independent of the interval. The stored name is the one of version 0.2.</summary>
+        [JsonProperty("FadeSeconds")]
+        public double TransitionSeconds
+        {
+            get { return _transitionSeconds; }
+            set
+            {
+                var valid = double.IsNaN(value) ? 2 : Math.Round(value * 2, MidpointRounding.AwayFromZero) / 2;
+                Set(ref _transitionSeconds, Math.Max(0, Math.Min(10, valid)));
+                Raise(nameof(TransitionText));
+            }
+        }
+
+        [JsonIgnore] public string TransitionText { get { return _transitionSeconds.ToString("0.0", Loc.Culture) + " s"; } }
         public bool TurnOnLights { get { return _turnOnLights; } set { Set(ref _turnOnLights, value); } }
 
         /// <summary>Repeat commands that switch on or off, for lights that sometimes miss one.</summary>
         public bool RepeatSwitching { get { return _repeatSwitching; } set { Set(ref _repeatSwitching, value); } }
         /// <summary>Number of additional commands.</summary>
         public int RepeatCount { get { return _repeatCount; } set { Set(ref _repeatCount, Clamp(value, 1, MaxRepeatCount)); } }
+
+        /// <summary>Color control for all simulations that use it; if switched off, the lights are only dimmed.</summary>
+        public bool ColorEnabled { get { return _colorEnabled; } set { Set(ref _colorEnabled, value); } }
+        /// <summary>Lights that are only dimmed although they are capable of more. Replaced as a whole, never modified.</summary>
+        public List<string> ColorExcludedIds { get; set; } = new List<string>();
+        public int DayKelvin { get { return _dayKelvin; } set { Set(ref _dayKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        /// <summary>White at sunrise and sunset.</summary>
+        public int LowSunKelvin { get { return _lowSunKelvin; } set { Set(ref _lowSunKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public int NightKelvin { get { return _nightKelvin; } set { Set(ref _nightKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public int IdleKelvin { get { return _idleKelvin; } set { Set(ref _idleKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public bool SunriseGlow { get { return _sunriseGlow; } set { Set(ref _sunriseGlow, value); } }
+        public bool SunsetGlow { get { return _sunsetGlow; } set { Set(ref _sunsetGlow, value); } }
+        /// <summary>As "#RRGGBB"; invalid values are ignored.</summary>
+        public string SunriseGlowColor { get { return _sunriseGlowColor; } set { Set(ref _sunriseGlowColor, ValidColor(value, _sunriseGlowColor)); } }
+        public string SunsetGlowColor { get { return _sunsetGlowColor; } set { Set(ref _sunsetGlowColor, ValidColor(value, _sunsetGlowColor)); } }
+
+        /// <summary>Color in the menu, during a pause and in a replay instead of the white tone.</summary>
+        public bool MenuGlow { get { return _menuGlow; } set { Set(ref _menuGlow, value); } }
+        public string MenuGlowColor { get { return _menuGlowColor; } set { Set(ref _menuGlowColor, ValidColor(value, _menuGlowColor)); } }
+
+        /// <summary>The lights that show the glow are brighter than calculated.</summary>
+        public bool SunriseBoostEnabled { get { return _sunriseBoostEnabled; } set { Set(ref _sunriseBoostEnabled, value); } }
+        public bool SunsetBoostEnabled { get { return _sunsetBoostEnabled; } set { Set(ref _sunsetBoostEnabled, value); } }
+        /// <summary>Multiplier of the calculated brightness while the glow is strongest: 1 (unchanged) to 10.</summary>
+        public double SunriseBoost { get { return _sunriseBoost; } set { Set(ref _sunriseBoost, ValidBoost(value)); Raise(nameof(SunriseBoostText)); } }
+        public double SunsetBoost { get { return _sunsetBoost; } set { Set(ref _sunsetBoost, ValidBoost(value)); Raise(nameof(SunsetBoostText)); } }
+
+        /// <summary>For the text box; accepts comma and point, invalid input is ignored.</summary>
+        [JsonIgnore] public string SunriseBoostText { get { return FormatBoost(_sunriseBoost); } set { SunriseBoost = SimSchedule.ParseRamp(value, _sunriseBoost); } }
+        [JsonIgnore] public string SunsetBoostText { get { return FormatBoost(_sunsetBoost); } set { SunsetBoost = SimSchedule.ParseRamp(value, _sunsetBoost); } }
+
+        /// <summary>The language has changed and with it the decimal separator.</summary>
+        internal void RefreshTexts()
+        {
+            Raise(nameof(SunriseBoostText));
+            Raise(nameof(SunsetBoostText));
+            Raise(nameof(TransitionText));
+            foreach (var s in Simulations) { s.RefreshTexts(); }
+        }
+
+        private static double ValidBoost(double value)
+        {
+            return double.IsNaN(value) ? DefaultBoost : Math.Round(Math.Max(MinBoost, Math.Min(MaxBoost, value)), 1, MidpointRounding.AwayFromZero);
+        }
+
+        private static string FormatBoost(double value)
+        {
+            return value.ToString("0.0", Loc.Culture);
+        }
+
+        /// <summary>Default white tones, colors and boosts; switches and lights are kept.</summary>
+        public void ResetColors()
+        {
+            DayKelvin = DefaultDayKelvin;
+            LowSunKelvin = DefaultLowSunKelvin;
+            NightKelvin = DefaultNightKelvin;
+            IdleKelvin = DefaultIdleKelvin;
+            SunriseGlowColor = DefaultSunriseColor;
+            SunsetGlowColor = DefaultSunsetColor;
+            MenuGlowColor = DefaultMenuColor;
+            SunriseBoost = DefaultBoost;
+            SunsetBoost = DefaultBoost;
+        }
 
         public ObservableCollection<SimSchedule> Simulations { get; set; } = new ObservableCollection<SimSchedule>();
 
@@ -230,6 +355,7 @@ namespace User.DayNightCycleHuePlugin
         {
             LightIds = CleanIds(LightIds);
             PlugIds = CleanIds(PlugIds);
+            ColorExcludedIds = CleanIds(ColorExcludedIds);
             var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))
                 .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)
@@ -244,12 +370,19 @@ namespace User.DayNightCycleHuePlugin
             WholeRoom = true;
             LightIds = new List<string>();
             PlugIds = new List<string>();
+            ColorExcludedIds = new List<string>();
             RoomId = id;
         }
 
         private static List<string> CleanIds(List<string> ids)
         {
             return (ids ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+        }
+
+        private static string ValidColor(string value, string current)
+        {
+            byte r, g, b;
+            return ColorMath.TryParseHex(value, out r, out g, out b) ? value : current;
         }
 
         private static int Clamp(int value, int min, int max)

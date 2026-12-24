@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using User.DayNightCycleHuePlugin;
 using User.DayNightCycleHuePlugin.Hue;
 
 namespace LogicTest
@@ -80,9 +81,38 @@ namespace LogicTest
             }
             light.On = (bool?)body.SelectToken("on.on") ?? light.On;
             if (light.CanDim) { light.Brightness = (double?)body.SelectToken("dimming.brightness") ?? light.Brightness; }
-            light.Mirek = (int?)body.SelectToken("color_temperature.mirek") ?? light.Mirek;
-            light.X = (double?)body.SelectToken("color.xy.x") ?? light.X;
-            light.Y = (double?)body.SelectToken("color.xy.y") ?? light.Y;
+            // Color temperature, color and gradient replace each other.
+            var mirek = (int?)body.SelectToken("color_temperature.mirek");
+            if (mirek.HasValue)
+            {
+                light.Mirek = mirek;
+                if (light.CanColor) { SetColor(light, White(mirek.Value)); }
+            }
+            var x = (double?)body.SelectToken("color.xy.x");
+            if (x.HasValue)
+            {
+                light.Mirek = null;
+                SetColor(light, new Xy(x.Value, (double)body.SelectToken("color.xy.y")));
+            }
+            if (mirek.HasValue || x.HasValue) { light.Gradient = new List<Xy>(); }
+            if (body["gradient"] != null)
+            {
+                light.Gradient = body.SelectTokens("gradient.points[*].color.xy").Select(p => new Xy((double)p["x"], (double)p["y"])).ToList();
+                light.Mirek = null;
+                SetColor(light, light.Gradient[0]);
+            }
+        }
+
+        public static Xy White(int mirek)
+        {
+            var white = ColorMath.FromKelvin(ColorMath.Mirek(mirek));
+            return new Xy(Math.Round(white.X, 4), Math.Round(white.Y, 4));
+        }
+
+        private static void SetColor(HueLight light, Xy color)
+        {
+            light.X = color.X;
+            light.Y = color.Y;
         }
     }
 

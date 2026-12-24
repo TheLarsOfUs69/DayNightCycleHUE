@@ -12,7 +12,9 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>"00:00" to "23:59", steps of 30 minutes, continues after midnight.</summary>
         Time,
         /// <summary>"0.0" to "2.0", steps of 0.1. The separator is the one of the bound text.</summary>
-        Ramp
+        Ramp,
+        /// <summary>"1.0" to "10.0", steps of 0.1.</summary>
+        Boost
     }
 
     /// <summary>
@@ -22,9 +24,12 @@ namespace User.DayNightCycleHuePlugin
     public sealed class StepBox : TextBox
     {
         private const int MinutesPerStep = 30;
-        private const double RampStep = 0.1;
+        private const double NumberStep = 0.1;
 
         public StepFormat Format { get; set; }
+
+        private double Minimum { get { return Format == StepFormat.Boost ? PluginSettings.MinBoost : 0; } }
+        private double Maximum { get { return Format == StepFormat.Boost ? PluginSettings.MaxBoost : SimSchedule.MaxRamp; } }
 
         public StepBox()
         {
@@ -76,7 +81,7 @@ namespace User.DayNightCycleHuePlugin
                 return;
             }
             double value;
-            if (TryParseRamp(text, out value) && value >= 0 && value <= SimSchedule.MaxRamp) { Show(FormatRamp(value), Text.Length); }
+            if (TryParseNumber(text, out value) && value >= Minimum && value <= Maximum) { Show(FormatNumber(value), Text.Length); }
         }
 
         private void Type(char c)
@@ -85,10 +90,16 @@ namespace User.DayNightCycleHuePlugin
             if (separator < 0) { return; }
             if (c == ':' || c == '.' || c == ',')
             {
+
                 Select(separator + 1, 0);
                 return;
             }
             if (c < '0' || c > '9') { return; }
+            if (Format == StepFormat.Boost && SelectionStart <= separator)
+            {
+                TypeInteger(c, separator);
+                return;
+            }
 
             var position = SelectionStart;
             if (position == separator) { position++; }
@@ -106,6 +117,16 @@ namespace User.DayNightCycleHuePlugin
             if (!IsValid(digits)) { return; }
             position++;
             Show(new string(digits), position == separator ? position + 1 : position);
+        }
+
+        /// <summary>The number before the separator has one digit, except for 10.</summary>
+        private void TypeInteger(char c, int separator)
+        {
+            var decimals = Text.Substring(separator);
+            // After a 1, a 0 makes 10 and any other digit is the decimal place.
+            if (SelectionStart == 1 && Text[0] == '1' && c == '0') { Show("10" + decimals[0] + "0", 3); }
+            else if (SelectionStart == 1 && separator == 1) { Show(Text.Substring(0, 2) + c, 3); }
+            else if (c != '0') { Show(c + decimals, c == '1' ? 1 : 2); }
         }
 
         /// <summary>Sets the selected digits, or the one before or after the cursor, to 0.</summary>
@@ -139,8 +160,8 @@ namespace User.DayNightCycleHuePlugin
             else
             {
                 double value;
-                if (!TryParseRamp(Text, out value)) { return; }
-                Show(FormatRamp(Math.Max(0, Math.Min(SimSchedule.MaxRamp, value + direction * RampStep))), cursor);
+                if (!TryParseNumber(Text, out value)) { return; }
+                Show(FormatNumber(Math.Max(Minimum, Math.Min(Maximum, value + direction * NumberStep))), cursor);
             }
             var binding = GetBindingExpression(TextProperty);
             if (binding != null) { binding.UpdateSource(); }
@@ -149,21 +170,22 @@ namespace User.DayNightCycleHuePlugin
 
         private int SeparatorIndex { get { return Text.IndexOfAny(new[] { ':', '.', ',' }); } }
 
+        /// <summary>Values below the minimum are possible while typing; they are corrected when they are applied.</summary>
         private bool IsValid(char[] text)
         {
             int minutes;
             double value;
             return Format == StepFormat.Time
                 ? ClockTime.TryParse(new string(text), out minutes)
-                : TryParseRamp(new string(text), out value) && value <= SimSchedule.MaxRamp;
+                : TryParseNumber(new string(text), out value) && value <= Maximum;
         }
 
-        private static bool TryParseRamp(string text, out double value)
+        private static bool TryParseNumber(string text, out double value)
         {
             return double.TryParse(text.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value) && !double.IsNaN(value);
         }
 
-        private string FormatRamp(double value)
+        private string FormatNumber(double value)
         {
             var separator = SeparatorIndex;
             var text = Math.Round(value, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture);

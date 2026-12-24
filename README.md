@@ -1,7 +1,7 @@
 # Day-Night Cycle HUE – SimHub Plugin
 
-SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness of Philips Hue lights to the time of day in the
-running simulation.
+SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
+time of day in the running simulation.
 
 ## Behavior
 
@@ -44,11 +44,29 @@ not provide it.
 | Lowest visible brightness | 5 % |
 | Switch off the other lights (only if not all lights are controlled) | on |
 | Interval of the commands | 5 s |
-| Fade when the state changes | 2 s |
+| Fade of the commands | 5 s (at most the interval) |
+| Menu transition | 2 s (0 to 10 s) |
 | Switch on lights that are off | on |
 | Repeat switching commands | off (2 additional commands, 1 to 10) |
+| Color control / Color (per simulation) | off / on |
+| White tones day / sunrise and sunset / night / idle | 5500 K / 2200 K / 2000 K / 4000 K |
+| Sunrise glow / sunset glow / menu glow | off / off / off |
+| Light Boost (per glow) | off, 2.0 (1.0 to 10.0) |
 
 A simulation is added with the default times as soon as it is selected in SimHub for the first time.
+
+### Timing
+
+| Setting | Applies to |
+| --- | --- |
+| Interval of the commands | distance of the commands while driving |
+| Fade of the commands | fade of each of these commands; as long as the interval, the light changes without a pause |
+| Menu transition | everything else: menu, pause, replay, start and end of the control, switching the color control |
+
+The fade of the commands cannot be longer than the interval, as the next command would cut it short. The menu transition does not
+depend on the interval; when it is finished on track, the interval starts again. A new command replaces a running fade. If the
+simulation reports a pause, the transition therefore starts at once; missing data is ignored for a second. Commands for the whole
+room keep a distance of one second.
 
 ### Lights that miss a command
 
@@ -72,10 +90,41 @@ more quickly in the evening, with lower values more slowly. The daylight (0 to 1
 Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
 brightness**, and then the lamps are switched off together. The last step remains visible, as the lamps cannot get darker.
 
+### Color control
+
+With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all simulations; the column
+**Color** in the list determines which simulations use them. Without color control, no color commands are sent: the lights keep
+the color they have.
+
+The bridge reports what a light is capable of; it is shown in the list of lights. Lights without a checkmark are only dimmed.
+
+| Type | Behavior |
+| --- | --- |
+| Color | white tones and glow |
+| White tones | white tones within the range of the light, no glow |
+| Dimming only | brightness only |
+
+- The white tone follows the height of the sun: night at -6 degrees, sunrise and sunset at 0, day from 20 degrees on. The ramps
+  only change the brightness.
+- The optional **sunrise and sunset glow** starts at -6 degrees, is strongest at the horizon and ends at 10 degrees, with the default
+  times at about 04:15, 05:00 and 06:00. While its color is being chosen, the selected color lights show it, unless a game is running.
+- The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
+  that are capable of less show the nearest color.
+- The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
+- **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
+  with the glow, applies fully at the horizon and never exceeds the brightness of the day. The other lights and the times at which
+  the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
+- **Test** next to a color lets the selected color lights dim up and down with it, 10 seconds each, without switching them off; for the
+  menu glow, it shows the color steadily with the brightness for menu, pause and replay. It
+  runs until it is cancelled, the settings page is left, or a game or the day-night cycle test starts.
+- Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
+  restored. Dynamic effects such as a candle are not restored.
+
 ## Day-night cycle test
 
 The button on the second tab checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
-16:00, then 24 hours in 3 minutes, and finally the previous state of the lights. It uses the times of the active simulation;
+16:00, then 24 hours in fast motion (8 minutes per second), and finally the previous state of the lights. After 5 seconds of
+night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active simulation;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the simulation and ends when a game starts.
 
@@ -98,7 +147,7 @@ Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHu
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
 | `TestRunning` | the day-night cycle test is running |
 | `BridgeOk` | paired and without an error |
-| `TargetBrightness` | brightness last sent in % |
+| `TargetBrightness` | brightness last sent in %, without Light Boost |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
 
 ## Data and security
@@ -138,8 +187,9 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | --- | --- |
 | `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
+| `LightColor.cs` | color of the light by the height of the sun, color conversions |
 | `CycleTest.cs` | simulated race for the day-night cycle test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
-| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs` | settings page, sections side by side, fields with a fixed format |
+| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

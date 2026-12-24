@@ -68,13 +68,14 @@ namespace UiTest
                     new HueRoom { Id = "z1", Name = "Rig", Kind = RoomKind.Zone, Children = new HashSet<string> { "l1" } },
                     new HueRoom { Id = "z2", Name = "Decke", Kind = RoomKind.Zone, Children = new HashSet<string> { "l2" } },
                     new HueRoom { Id = "r2", Name = "Wohnzimmer", Children = new HashSet<string> { "d4" } },
-                    new HueRoom { Id = "r1", Name = "Sim-Zimmer", Children = new HashSet<string> { "d1", "d2", "d3" } }
+                    new HueRoom { Id = "r1", Name = "Sim-Zimmer", Children = new HashSet<string> { "d1", "d2", "d3", "d5" } }
                 },
                 new List<HueLight>
                 {
-                    new HueLight { Id = "l1", DeviceId = "d1", Name = "Schreibtisch", Brightness = 50 },
-                    new HueLight { Id = "l2", DeviceId = "d2", Name = "Decke", Brightness = 50 },
+                    new HueLight { Id = "l1", DeviceId = "d1", Name = "Schreibtisch", Brightness = 50, X = 0.4, Y = 0.4, MirekMin = 153, MirekMax = 500 },
+                    new HueLight { Id = "l2", DeviceId = "d2", Name = "Decke", Brightness = 50, MirekMin = 153, MirekMax = 454 },
                     new HueLight { Id = "l3", DeviceId = "d3", Name = "Steckdose" },
+                    new HueLight { Id = "l5", DeviceId = "d5", Name = "TV-Band", Brightness = 50 },
                     new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
                 });
             control.Address = "192.168.100.200";
@@ -83,7 +84,7 @@ namespace UiTest
             Check(control.Rooms[4].Name == "Abend (Gruppe)" && control.Rooms[6].Name == "Kino (Entertainment-Bereich)", "kind is shown");
             combo.SelectedIndex = 0;
             Pump();
-            Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 2 && control.Plugs.Count == 1, "room selected, only its devices are listed");
+            Check(plugin.Settings.RoomId == "r1" && control.Lights.Count == 3 && control.Plugs.Count == 1, "room selected, only its devices are listed");
             Check(control.CanSwitch, "can be switched on");
             var others = Find<CheckBox>(control).First(c => c.Name == "OthersCheck");
             Check(!others.IsEnabled && others.IsChecked == true, "no other lights while all are controlled; the setting is kept");
@@ -91,16 +92,16 @@ namespace UiTest
             control.WholeRoom = false;
             Pump();
             Check(others.IsEnabled && plugin.Settings.SwitchOffOthers, "other lights can be switched off");
-            Check(string.Join(",", plugin.Settings.LightIds.OrderBy(x => x)) == "l1,l2", "starts with all dimmable lights");
+            Check(string.Join(",", plugin.Settings.LightIds.OrderBy(x => x)) == "l1,l2,l5", "starts with all dimmable lights");
             Pump();
             Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l2").IsChecked = false;
             Pump();
-            Check(string.Join(",", plugin.Settings.LightIds) == "l1", "light deselected");
+            Check(string.Join(",", plugin.Settings.LightIds) == "l1,l5", "light deselected");
             var plug = Find<CheckBox>(control).First(c => c.DataContext is LightItem && ((LightItem)c.DataContext).Light.Id == "l3");
             Check(plug.IsChecked == false, "plugs are not selected at first");
             plug.IsChecked = true;
             Pump();
-            Check(string.Join(",", plugin.Settings.PlugIds) == "l3" && string.Join(",", plugin.Settings.LightIds) == "l1", "plug selected");
+            Check(string.Join(",", plugin.Settings.PlugIds) == "l3" && string.Join(",", plugin.Settings.LightIds) == "l1,l5", "plug selected");
             Check(Find<ColumnsPanel>(control).Count(IsSideBySide) == 2, "sections side by side");
             window.Width = 700;
             Pump();
@@ -179,6 +180,19 @@ namespace UiTest
             var slider = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.DayBrightness");
             slider.Value = 80;
             Check(plugin.Settings.DayBrightness == 80, "slider");
+            Func<string, Slider> sliderOf = path => Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == path);
+            Slider interval = sliderOf("Settings.IntervalSeconds"), fade = sliderOf("Settings.CommandFadeSeconds"), transition = sliderOf("Settings.TransitionSeconds");
+            Check(fade.Value == 5 && fade.Maximum == 5 && transition.Value == 2 && transition.Maximum == 10, "only the fade of the commands ends at the interval");
+            transition.Value = 8.5;
+            interval.Value = 12;
+            Pump();
+            Check(fade.Value == 12 && fade.Maximum == 12 && transition.Value == 8.5 && plugin.Settings.CommandFadeSeconds == 12, "longer interval");
+            interval.Value = 3;
+            Pump();
+            Check(fade.Value == 3 && transition.Value == 8.5 && plugin.Settings.TransitionSeconds == 8.5 && plugin.Settings.CommandFadeSeconds == 3, "shorter interval");
+            interval.Value = 5;
+            transition.Value = 2.5;
+            Pump();
             var repeat = Find<ComboBox>(control).First(c => c.Name == "RepeatCombo");
             Check(!repeat.IsEnabled && repeat.Items.Count == 10 && (int)repeat.SelectedItem == 2, "repetitions are off at first");
             Find<CheckBox>(control).First(c => c.Name == "RepeatCheck").IsChecked = true;
@@ -191,8 +205,139 @@ namespace UiTest
             repeat.BringIntoView();
             Pump();
             Save(control, folder, "2-de-repeat");
+
+            // Color control
+            var simColor = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active) && c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty).ParentBinding.Path.Path == "UseColor");
+            var sunrise = Find<Button>(control).First(b => b.Name == "SunriseField");
+            Check(!simColor.IsEnabled && simColor.IsChecked == true && !sunrise.IsEnabled, "color control is off at first");
+            Check(string.Join("|", control.ColorLights.Select(l => l.Light.Id + l.IsSelected + l.CanSelect)) == "l1TrueTrue|l5FalseFalse", "only the controlled lights; dimming only cannot be selected");
+            control.WholeRoom = true;
+            Pump();
+            Check(string.Join("|", control.ColorLights.Select(l => l.KindText)) == "Weißtöne (2200–6500 K)|Farbe|Nur dimmbar", "types: " + string.Join("|", control.ColorLights.Select(l => l.KindText)));
+            var colorCheck = Find<CheckBox>(control).First(c => c.Name == "ColorCheck");
+            colorCheck.BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-color-off");
+            colorCheck.IsChecked = true;
+            Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = true;
+            Pump();
+            Check(plugin.Settings.ColorEnabled && simColor.IsEnabled && sunrise.IsEnabled && plugin.Settings.SunriseGlow && !plugin.Settings.SunsetGlow, "color control switched on");
+            control.ColorLights[0].IsSelected = false;
+            Check(string.Join(",", plugin.Settings.ColorExcludedIds) == "l2", "light only dimmed");
+            var kelvin = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.NightKelvin");
+            kelvin.Value = 2700;
+            Check(plugin.Settings.NightKelvin == 2700, "white tone");
+            sunrise.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Pump();
+            var popup = (System.Windows.Controls.Primitives.Popup)control.FindName("ColorPopup");
+            var wheel = (ColorWheel)control.FindName("Wheel");
+            Check(popup.IsOpen && wheel.SelectedColor == "#FF8C69", "color wheel shows the current color: " + wheel.SelectedColor);
+            Save((FrameworkElement)popup.Child, folder, "2-de-wheel");
+            wheel.Pick(new Point(1000, 125));
+            Check(plugin.Settings.SunriseGlowColor == "#FF0000", "red at the right edge: " + plugin.Settings.SunriseGlowColor);
+            wheel.Pick(new Point(125, 125));
+            Check(plugin.Settings.SunriseGlowColor == "#FFFFFF", "white in the center: " + plugin.Settings.SunriseGlowColor);
+            wheel.Pick(new Point(20, 125));
+            Pump();
+            Check(((SolidColorBrush)sunrise.Background).Color == (Color)ColorConverter.ConvertFromString(plugin.Settings.SunriseGlowColor), "color field shows the color");
+            popup.IsOpen = false;
+            Pump();
+
+            // Light boost
+            var boostCheck = Find<CheckBox>(control).First(c => c.Name == "SunriseBoostCheck");
+            var boost = Find<TextBox>(control).First(t => t.Name == "SunriseBoostBox");
+            Check(boostCheck.IsEnabled && !boost.IsEnabled && boost.Text == "2,0", "boost is off at first: " + boost.Text);
+            Check(!Find<CheckBox>(control).First(c => c.Name == "SunsetBoostCheck").IsEnabled, "no boost without glow");
+            boostCheck.IsChecked = true;
+            Pump();
+            Check(boost.IsEnabled && plugin.Settings.SunriseBoostEnabled && !plugin.Settings.SunsetBoostEnabled, "boost switched on");
+            Press(boost, Key.Up);
+            Check(boost.Text == "2,1" && plugin.Settings.SunriseBoost == 2.1, "arrow up: " + boost.Text);
+            for (var i = 0; i < 15; i++) { Press(boost, Key.Down); }
+            Check(boost.Text == "1,0" && plugin.Settings.SunriseBoost == 1, "arrow down ends at 1: " + boost.Text);
+            for (var i = 0; i < 95; i++) { Press(boost, Key.Up); }
+            Check(boost.Text == "10,0" && plugin.Settings.SunriseBoost == 10, "arrow up ends at 10: " + boost.Text);
+            foreach (var input in new[] { "35|3,5", "3.5|3,5", "1,5|1,5", "15|1,5", "100|10,0", "10,5|10,0", "95|9,5", "0|2,0" })
+            {
+                boost.Text = "2,0";
+                boost.Select(0, 0);
+                TypeText(boost, input.Split('|')[0]);
+                Check(boost.Text == input.Split('|')[1], "typed " + input + ": " + boost.Text);
+            }
+            boost.Text = "10,0";
+            boost.Select(1, 0);
+            TypeText(boost, "5");
+            Check(boost.Text == "5,0", "one digit instead of 10: " + boost.Text);
+            boost.Select(0, 0);
+            Press(boost, Key.Delete);
+            boost.GetBindingExpression(TextBox.TextProperty).UpdateSource();
+            Pump();
+            Check(boost.Text == "1,0" && plugin.Settings.SunriseBoost == 1, "less than 1 is corrected: " + boost.Text);
+            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-boost");
+
+            // Color test
+            var sunriseTest = Find<Button>(control).First(b => b.Name == "SunriseTest");
+            var sunsetTest = Find<Button>(control).First(b => b.Name == "SunsetTest");
+            var click = new Action<Button>(b => { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(); });
+            var controller = new LightController(plugin.Settings, () => null, Path.Combine(folder, "state.json"));
+            plugin.Controller = controller;
+            Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = false;
+            for (var i = 0; i < 4; i++) { Pump(); }
+            Check(sunriseTest.IsEnabled && sunrise.IsEnabled && (string)sunriseTest.Content == "Test", "color test is possible without the glow");
+            click(sunriseTest);
+            Check(controller.Preview != null && controller.Preview.Dims && (string)sunriseTest.Content == "Abbrechen" && (string)sunsetTest.Content == "Test", "color test started");
+            click(sunrise);
+            wheel.Pick(new Point(1000, 125));
+            Check(controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex("#FF0000"), 1e-6), "new color during the test");
+            popup.IsOpen = false;
+            Pump();
+            click(sunsetTest);
+            Check((string)sunriseTest.Content == "Test" && (string)sunsetTest.Content == "Abbrechen" && !controller.Preview.Color.Differs(ColorMath.FromHex(plugin.Settings.SunsetGlowColor), 1e-6), "continues with the other color");
+            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-color-test");
+            control.ColorLights.First(l => l.Light.Id == "l1").IsSelected = false;
+            Pump();
+            Check(controller.Preview == null && !sunsetTest.IsEnabled && (string)sunsetTest.Content == "Test", "no color light: test ended");
+            control.ColorLights.First(l => l.Light.Id == "l1").IsSelected = true;
+            Pump();
+            click(Find<Button>(control).First(b => b.Name == "MenuTest"));
+            Check(control.MenuTestText == "Abbrechen" && controller.Preview.IsTest && controller.Preview.IsMenu && !controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex(plugin.Settings.MenuGlowColor), 1e-6), "test of the menu glow");
+            click(Find<Button>(control).First(b => b.Name == "MenuField"));
+            wheel.Pick(new Point(125, 125));
+            Check(plugin.Settings.MenuGlowColor == "#FFFFFF" && controller.Preview.IsMenu, "color of the menu glow");
+            popup.IsOpen = false;
+            Pump();
+            click(sunsetTest);
+            click(sunsetTest);
+            Check(controller.Preview == null && (string)sunsetTest.Content == "Test", "color test cancelled");
+            click(sunsetTest);
+            colorCheck.IsChecked = false;
+            Check(controller.Preview == null, "ends with the color control");
+            colorCheck.IsChecked = true;
+            Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = true;
+            Pump();
+            colorCheck.BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-color");
+            Find<Button>(control).First(b => b.Name == "ResetColors").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(plugin.Settings.SunriseGlowColor == "#FF8C69" && plugin.Settings.NightKelvin == 2000 && plugin.Settings.ColorEnabled, "default colors");
+
             Loc.Activate("en");
             Pump();
+            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
+            Pump();
+            Save(control, folder, "2-en-color");
+            window.Width = 700;
+            Pump();
+            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
+            Pump();
+            Save(control, folder, "2-en-color-narrow");
+            window.Width = 1000;
+            Pump();
+            Find<ScrollViewer>(control).First(v => v.ScrollableHeight > 0).ScrollToTop();
             Check(ramp.Text == "1.5", "English separator: " + ramp.Text);
             Press(ramp, Key.Up);
             Check(ramp.Text == "1.6" && active.RampUp == 1.6, "arrow in English: " + ramp.Text);

@@ -37,6 +37,9 @@
   <data name="UI_Section_Behavior" xml:space="preserve">
     <value>Timing And Behavior</value>
   </data>
+  <data name="UI_Section_Color" xml:space="preserve">
+    <value>Color Control</value>
+  </data>
   <data name="UI_Section_Test" xml:space="preserve">
     <value>Day-Night Cycle Test</value>
   </data>
@@ -103,6 +106,9 @@
   <data name="UI_Column_RampDown" xml:space="preserve">
     <value>Ramp-Down</value>
   </data>
+  <data name="UI_Column_Color" xml:space="preserve">
+    <value>Color</value>
+  </data>
   <data name="UI_Time_Tooltip" xml:space="preserve">
     <value>Arrow keys up and down: 30 minutes later or earlier.</value>
   </data>
@@ -111,6 +117,9 @@
   </data>
   <data name="UI_RampDown_Tooltip" xml:space="preserve">
     <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
+  </data>
+  <data name="UI_Color_Tooltip" xml:space="preserve">
+    <value>Adjust the color, too. If switched off, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
@@ -140,13 +149,79 @@
     <value>Interval of the commands</value>
   </data>
   <data name="UI_Fade" xml:space="preserve">
-    <value>Fade when the state changes</value>
+    <value>Fade of the commands</value>
+  </data>
+  <data name="UI_Interval_Tooltip" xml:space="preserve">
+    <value>Distance of the commands while driving.</value>
+  </data>
+  <data name="UI_Fade_Tooltip" xml:space="preserve">
+    <value>How long each command fades while driving; at most the interval. If it is as long as the interval, the light changes without a pause.</value>
+  </data>
+  <data name="UI_Transition" xml:space="preserve">
+    <value>Menu transition</value>
+  </data>
+  <data name="UI_Transition_Tooltip" xml:space="preserve">
+    <value>Fade of brightness and color outside of the race (pausing, menu, start and end).</value>
   </data>
   <data name="UI_TurnOn" xml:space="preserve">
     <value>Switch on lights that are off</value>
   </data>
   <data name="UI_TurnOn_Hint" xml:space="preserve">
     <value>If switched on, lights switched off by hand while driving are also switched on again within a minute. If switched off, lights that are off stay off.</value>
+  </data>
+  <data name="UI_Color_Enabled" xml:space="preserve">
+    <value>Adjust the color to the time of day</value>
+  </data>
+  <data name="UI_Color_Hint" xml:space="preserve">
+    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all simulations; the list above determines which of them use the color control.</value>
+  </data>
+  <data name="UI_Color_Lights" xml:space="preserve">
+    <value>Lights</value>
+  </data>
+  <data name="UI_Color_Lights_Hint" xml:space="preserve">
+    <value>Lights without a checkmark are only dimmed. Every light shows the colors as well as it can.</value>
+  </data>
+  <data name="UI_Color_White" xml:space="preserve">
+    <value>White Tones</value>
+  </data>
+  <data name="UI_Color_LowSun" xml:space="preserve">
+    <value>Sunrise and sunset</value>
+  </data>
+  <data name="UI_Color_Glow" xml:space="preserve">
+    <value>Glow</value>
+  </data>
+  <data name="UI_Color_Sunrise" xml:space="preserve">
+    <value>Sunrise glow</value>
+  </data>
+  <data name="UI_Color_Sunset" xml:space="preserve">
+    <value>Sunset glow</value>
+  </data>
+  <data name="UI_Color_Menu" xml:space="preserve">
+    <value>Menu glow</value>
+  </data>
+  <data name="UI_Color_Boost" xml:space="preserve">
+    <value>Light Boost</value>
+  </data>
+  <data name="UI_Color_Boost_Tooltip" xml:space="preserve">
+    <value>Multiplies the calculated brightness of the color lights during the glow (1 to 10). 1 changes nothing, 2 is twice as bright. Never brighter than the brightness set for the day. Arrow keys up and down: 0.1 more or less.</value>
+  </data>
+  <data name="UI_Color_Glow_Hint" xml:space="preserve">
+    <value>Only for lights that can show colors. Sunrise and sunset glow are strongest while the sun is at the horizon and then change gradually into the white tones. The menu glow is shown in the menu, during a pause and in a replay.</value>
+  </data>
+  <data name="UI_Color_Choose" xml:space="preserve">
+    <value>Choose color</value>
+  </data>
+  <data name="UI_Color_Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="UI_Color_Test_Tooltip" xml:space="preserve">
+    <value>The selected color lights show this color and dim up and down, 10 seconds each, until you cancel. Not available while a game or the day-night cycle test is running.</value>
+  </data>
+  <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
+    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel. Not available while a game or the day-night cycle test is running.</value>
+  </data>
+  <data name="UI_Color_Preview" xml:space="preserve">
+    <value>The selected color lights show the color while this window is open, unless a game is running.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
     <value>Adjusts Philips Hue lights to the time of day in the simulation.</value>
@@ -170,7 +245,7 @@
     <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in 3 minutes, using the times of the active simulation. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
+    <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in fast motion, using the times of the active simulation. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Start Test</value>
@@ -226,6 +301,15 @@
   <data name="Room_Entertainment" xml:space="preserve">
     <value>{name} (entertainment area)</value>
   </data>
+  <data name="Light_Dimming" xml:space="preserve">
+    <value>Dimming only</value>
+  </data>
+  <data name="Light_White" xml:space="preserve">
+    <value>White tones ({from}–{to} K)</value>
+  </data>
+  <data name="Light_Color" xml:space="preserve">
+    <value>Color</value>
+  </data>
   <data name="Status_NeedBridge" xml:space="preserve">
     <value>Not set up yet: pair the Hue Bridge.</value>
   </data>
@@ -249,6 +333,9 @@
   </data>
   <data name="Status_Test" xml:space="preserve">
     <value>The day-night cycle test is running.</value>
+  </data>
+  <data name="Status_Preview" xml:space="preserve">
+    <value>The color lights show the selected color.</value>
   </data>
   <data name="Status_Driving" xml:space="preserve">
     <value>On track: the lights follow the daylight ({percent} %).</value>

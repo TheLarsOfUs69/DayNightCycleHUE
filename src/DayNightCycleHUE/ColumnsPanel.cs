@@ -13,17 +13,20 @@ namespace User.DayNightCycleHuePlugin
     public sealed class ColumnsPanel : Panel
     {
         private const double MinColumnWidth = 420;
-        private const double ColumnGap = 28;
+        private const double DefaultGap = 28;
         private const double RowGap = 10;
+
+        /// <summary>Space between the columns. Within a section, a larger one compensates for the padding of the section.</summary>
+        public double ColumnGap { get; set; } = DefaultGap;
 
         private List<UIElement> VisibleChildren
         {
             get { return InternalChildren.Cast<UIElement>().Where(c => c != null && c.Visibility != Visibility.Collapsed).ToList(); }
         }
 
-        private static bool IsSideBySide(int count, double width)
+        private bool IsSideBySide(int count, double width)
         {
-            return count == 2 && !double.IsInfinity(width) && width >= 2 * MinColumnWidth + ColumnGap;
+            return count == 2 && !double.IsInfinity(width) && width + ColumnGap >= 2 * (MinColumnWidth + DefaultGap);
         }
 
         protected override Size MeasureOverride(Size available)

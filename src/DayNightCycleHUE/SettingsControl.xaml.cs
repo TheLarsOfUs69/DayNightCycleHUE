@@ -37,6 +37,25 @@ namespace User.DayNightCycleHuePlugin
 
         public HueLight Light { get; private set; }
 
+        /// <summary>What the light is capable of.</summary>
+        public string KindText
+        {
+            get
+            {
+                switch (Light.Kind)
+                {
+                    case LightKind.Color: return Loc.T("Light_Color");
+                    case LightKind.White: return Loc.F("Light_White", "from", Kelvin(Light.MirekMax.Value), "to", Kelvin(Light.MirekMin.Value));
+                    default: return Loc.T("Light_Dimming");
+                }
+            }
+        }
+
+        private static double Kelvin(int mirek)
+        {
+            return Math.Round(ColorMath.Mirek(mirek) / 100) * 100;
+        }
+
         public bool CanSelect { get { return _changed != null; } }
 
         public bool IsSelected
@@ -71,6 +90,9 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _nextCheckUtc;
         private List<HueLight> _allLights = new List<HueLight>();
         private RoomItem _selectedRoom;
+        /// <summary>Glow whose color is being tested or chosen, as in the Tag of its buttons; null if there is none.</summary>
+        private string _colorTest;
+        private string _chosenGlow;
         private Func<string> _bridgeMessage = () => "";
         private CancellationTokenSource _cancel = new CancellationTokenSource();
 
@@ -83,6 +105,7 @@ namespace User.DayNightCycleHuePlugin
             Rooms = new ObservableCollection<RoomItem>();
             Lights = new ObservableCollection<LightItem>();
             Plugs = new ObservableCollection<LightItem>();
+            ColorLights = new ObservableCollection<LightItem>();
             FoundBridges = new ObservableCollection<string>();
             InitializeComponent();
             DataContext = this;
@@ -101,6 +124,8 @@ namespace User.DayNightCycleHuePlugin
         public ObservableCollection<RoomItem> Rooms { get; private set; }
         public ObservableCollection<LightItem> Lights { get; private set; }
         public ObservableCollection<LightItem> Plugs { get; private set; }
+        /// <summary>The controlled lights in the section for the color control.</summary>
+        public ObservableCollection<LightItem> ColorLights { get; private set; }
         public IEnumerable<int> RepeatCounts { get { return Enumerable.Range(1, PluginSettings.MaxRepeatCount); } }
         public bool HasPlugs { get { return Plugs.Count > 0; } }
         public ObservableCollection<string> FoundBridges { get; private set; }
@@ -162,6 +187,17 @@ namespace User.DayNightCycleHuePlugin
         public bool IsTesting { get { return Test != null; } }
         public bool CanUseTest { get { return IsTesting || _plugin.CanStartTest; } }
         public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
+
+        private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.Light.CanColor); } }
+        public bool CanTestColor { get { return _colorTest != null || (HasColorLight && _plugin.Controller != null && _plugin.Controller.CanStartTest); } }
+        public string SunriseTestText { get { return ColorTestText("Sunrise"); } }
+        public string SunsetTestText { get { return ColorTestText("Sunset"); } }
+        public string MenuTestText { get { return ColorTestText("Menu"); } }
+
+        private string ColorTestText(string glow)
+        {
+            return Loc.T(_colorTest == glow ? "UI_Test_Cancel" : "UI_Color_Test");
+        }
 
         public double TestProgress
         {
@@ -253,6 +289,9 @@ namespace User.DayNightCycleHuePlugin
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _timer.Stop();
+            _colorTest = null;
+            ColorPopup.IsOpen = false;
+            UpdatePreview();
             _cancel.Cancel();
             Loc.LanguageChanged -= OnLanguageChanged;
             Settings.PropertyChanged -= OnSettingChanged;
@@ -265,6 +304,19 @@ namespace User.DayNightCycleHuePlugin
         {
             // These are saved by the plugin itself.
             if (e.PropertyName != nameof(PluginSettings.Enabled)) { _plugin.RequestSave(); }
+            switch (e.PropertyName)
+            {
+                case nameof(PluginSettings.ColorEnabled):
+                    // Its button can no longer be clicked.
+                    if (!Settings.ColorEnabled) { _colorTest = null; }
+                    UpdatePreview();
+                    break;
+                case nameof(PluginSettings.SunriseGlowColor):
+                case nameof(PluginSettings.SunsetGlowColor):
+                case nameof(PluginSettings.MenuGlowColor):
+                    UpdatePreview();
+                    break;
+            }
         }
 
         private void OnSimulationsChanged(object sender, EventArgs e)
@@ -291,7 +343,7 @@ namespace User.DayNightCycleHuePlugin
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_roomsLoaded) { ShowRooms(Rooms.Select(r => r.Room).ToList(), _allLights); }
-                foreach (var s in Settings.Simulations) { s.RefreshTexts(); }
+                Settings.RefreshTexts();
                 AddActionEditor();
                 Refresh();
             }));
@@ -309,6 +361,8 @@ namespace User.DayNightCycleHuePlugin
 
         private void Refresh()
         {
+            // A game or the day-night cycle test has ended the color test.
+            if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _colorTest = null; }
             _statusText = BuildStatus();
             _errorText = BuildError();
             _liveText = BuildLive();
@@ -322,6 +376,7 @@ namespace User.DayNightCycleHuePlugin
             if (!Settings.IsConfigured) { return Loc.T("Status_NeedLights"); }
             var controller = _plugin.Controller;
             if (IsTesting) { return Loc.T("Status_Test"); }
+            if (controller != null && controller.Preview != null && controller.IsControlling && controller.Mode == ControlMode.NoGame) { return Loc.T("Status_Preview"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
             if (controller == null) { return ""; }
             var active = _plugin.ActiveSimulation;
@@ -365,6 +420,7 @@ namespace User.DayNightCycleHuePlugin
         {
             Lights.Clear();
             Plugs.Clear();
+            ColorLights.Clear();
             if (_selectedRoom == null) { return; }
             foreach (var light in _allLights.Where(_selectedRoom.Room.Contains).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
             {
@@ -373,12 +429,35 @@ namespace User.DayNightCycleHuePlugin
                 else if (Settings.WholeRoom) { Lights.Add(new LightItem(light, true, null)); }
                 else { Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), SaveSelection)); }
             }
+            ShowColorLights();
+        }
+
+        private void ShowColorLights()
+        {
+            ColorLights.Clear();
+            foreach (var light in Lights.Where(l => l.IsSelected).Select(l => l.Light))
+            {
+                var capable = light.CanWhite || light.CanColor;
+                ColorLights.Add(new LightItem(light, capable && !Settings.ColorExcludedIds.Contains(light.Id), capable ? SaveColorLights : (Action)null));
+            }
+            UpdatePreview();
+        }
+
+        private void SaveColorLights()
+        {
+            // Lights that are not controlled at the moment keep their setting.
+            var others = Settings.ColorExcludedIds.Where(id => ColorLights.All(l => l.Light.Id != id));
+            Settings.ColorExcludedIds = others.Concat(ColorLights.Where(l => l.CanSelect && !l.IsSelected).Select(l => l.Light.Id)).ToList();
+            _plugin.RequestSave();
+            UpdatePreview();
+            Refresh();
         }
 
         private void SaveSelection()
         {
             if (!Settings.WholeRoom) { Settings.LightIds = Lights.Where(l => l.IsSelected).Select(l => l.Light.Id).ToList(); }
             Settings.PlugIds = Plugs.Where(p => p.IsSelected).Select(p => p.Light.Id).ToList();
+            ShowColorLights();
             _plugin.SettingsChanged();
             Refresh();
         }
@@ -525,6 +604,74 @@ namespace User.DayNightCycleHuePlugin
             Refresh();
         }
 
+        // ---------- Colors ----------
+
+        private void ColorField_Click(object sender, RoutedEventArgs e)
+        {
+            ColorPopup.PlacementTarget = (UIElement)sender;
+            _chosenGlow = (string)((FrameworkElement)sender).Tag;
+            Wheel.SelectedColor = GlowColor(_chosenGlow);
+            ColorPopup.IsOpen = true;
+            UpdatePreview();
+        }
+
+        private void Wheel_ColorPicked(object sender, EventArgs e)
+        {
+            var color = Wheel.SelectedColor;
+            switch (_chosenGlow)
+            {
+                case "Sunrise": Settings.SunriseGlowColor = color; break;
+                case "Sunset": Settings.SunsetGlowColor = color; break;
+                case "Menu": Settings.MenuGlowColor = color; break;
+            }
+            UpdatePreview();
+        }
+
+        private string GlowColor(string glow)
+        {
+            switch (glow)
+            {
+                case "Sunrise": return Settings.SunriseGlowColor;
+                case "Sunset": return Settings.SunsetGlowColor;
+                case "Menu": return Settings.MenuGlowColor;
+                default: return null;
+            }
+        }
+
+        private void ColorPopup_Closed(object sender, EventArgs e)
+        {
+            UpdatePreview();
+        }
+
+        /// <summary>Starts or ends the color test; the other button continues it with its own color.</summary>
+        private void ColorTest_Click(object sender, RoutedEventArgs e)
+        {
+            var glow = (string)((FrameworkElement)sender).Tag;
+            _colorTest = _colorTest == glow ? null : glow;
+            UpdatePreview();
+            Refresh();
+        }
+
+        /// <summary>
+        /// Shows the color of the open color wheel or of the running color test on the selected color lights;
+        /// without both, they are restored.
+        /// </summary>
+        private void UpdatePreview()
+        {
+            var controller = _plugin.Controller;
+            if (controller == null) { return; }
+            if (!HasColorLight) { _colorTest = null; }
+            var color = ColorPopup.IsOpen ? Wheel.SelectedColor : GlowColor(_colorTest);
+            // A running test keeps its brightness while another color is being chosen.
+            var isMenu = (_colorTest ?? _chosenGlow) == "Menu";
+            controller.Preview = color != null && HasColorLight ? new ColorPreview(ColorMath.FromHex(color), _colorTest != null, isMenu) : null;
+        }
+
+        private void ResetColors_Click(object sender, RoutedEventArgs e)
+        {
+            Settings.ResetColors();
+        }
+
         private void ResetSimulation_Click(object sender, RoutedEventArgs e)
         {
             var entry = ((FrameworkElement)sender).DataContext as SimSchedule;
@@ -566,7 +713,7 @@ namespace User.DayNightCycleHuePlugin
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText), nameof(HasPlugs), nameof(HasOtherLights)
+                nameof(TestProgress), nameof(TestText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestColor), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
             })
             {
                 Raise(name);

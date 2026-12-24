@@ -44,6 +44,17 @@
             <Setter Property="Margin" Value="3,2,3,4" />
         </Style>
 
+        <!-- Heading within a section -->
+        <Style x:Key="SubHead" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,4,12,4" />
@@ -74,6 +85,38 @@
             <Setter Property="TickFrequency" Value="1" />
             <Setter Property="LargeChange" Value="10" />
             <Setter Property="SmallChange" Value="1" />
+        </Style>
+
+        <!-- Same limits as in PluginSettings -->
+        <Style x:Key="KelvinSlider" TargetType="Slider" BasedOn="{StaticResource ValueSlider}">
+            <Setter Property="Minimum" Value="2000" />
+            <Setter Property="Maximum" Value="6500" />
+            <Setter Property="TickFrequency" Value="100" />
+            <Setter Property="LargeChange" Value="500" />
+            <Setter Property="SmallChange" Value="100" />
+        </Style>
+
+        <!-- Color field; a click opens the color wheel -->
+        <Style x:Key="ColorField" TargetType="Button">
+            <Setter Property="Width" Value="64" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="#808080" BorderThickness="1" CornerRadius="4" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Field" Property="Opacity" Value="0.3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
 
@@ -212,6 +255,7 @@
                                         <ColumnDefinition Width="110" />
                                         <ColumnDefinition Width="80" />
                                         <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="70" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{loc:Loc UI_Column_Active}" Style="{StaticResource Head}" />
                                     <TextBlock Grid.Column="1" Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Head}" />
@@ -219,6 +263,7 @@
                                     <TextBlock Grid.Column="3" Text="{loc:Loc UI_Column_Sunset}" Style="{StaticResource Head}" />
                                     <TextBlock Grid.Column="4" Text="{loc:Loc UI_Column_RampUp}" Style="{StaticResource Head}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
                                     <TextBlock Grid.Column="5" Text="{loc:Loc UI_Column_RampDown}" Style="{StaticResource Head}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
+                                    <TextBlock Grid.Column="6" Text="{loc:Loc UI_Column_Color}" Style="{StaticResource Head}" Margin="9,2,3,4" ToolTip="{loc:Loc UI_Color_Tooltip}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Settings.Simulations}">
                                     <ItemsControl.ItemTemplate>
@@ -233,6 +278,7 @@
                                                         <ColumnDefinition Width="110" />
                                                         <ColumnDefinition Width="80" />
                                                         <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="70" />
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
@@ -242,10 +288,12 @@
                                                     <loc:StepBox Grid.Column="3" Format="Time" Text="{Binding Sunset}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
                                                     <loc:StepBox Grid.Column="4" Format="Ramp" Text="{Binding RampUpText}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
                                                     <loc:StepBox Grid.Column="5" Format="Ramp" Text="{Binding RampDownText}" Style="{StaticResource CellBox}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
-                                                    <styles:SHButtonSecondary Grid.Column="6" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
+                                                    <styles:SHToggleCheckbox Grid.Column="6" IsChecked="{Binding UseColor}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" ToolTip="{loc:Loc UI_Color_Tooltip}"
+                                                                             IsEnabled="{Binding DataContext.Settings.ColorEnabled, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                                    <styles:SHButtonSecondary Grid.Column="7" Click="ResetSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Reset}" Margin="6,0,0,0">
                                                         <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
-                                                    <styles:SHButtonSecondary Grid.Column="7" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
+                                                    <styles:SHButtonSecondary Grid.Column="8" Click="RemoveSimulation_Click" ToolTip="{loc:Loc UI_Simulation_Remove}" Margin="4,0,0,0">
                                                         <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" />
                                                     </styles:SHButtonSecondary>
                                                 </Grid>
@@ -275,13 +323,19 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <TextBlock Text="{loc:Loc UI_Interval}" Style="{StaticResource Label}" />
-                                        <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" Style="{StaticResource ValueSlider}" />
+                                        <TextBlock Text="{loc:Loc UI_Interval}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Interval_Tooltip}" />
+                                        <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" Style="{StaticResource ValueSlider}" ToolTip="{loc:Loc UI_Interval_Tooltip}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Settings.IntervalSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
-                                        <TextBlock Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource Label}" />
-                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="10" LargeChange="1" Value="{Binding Settings.FadeSeconds}" Style="{StaticResource ValueSlider}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.FadeSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                        <!-- This fade ends at the interval -->
+                                        <TextBlock Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Fade_Tooltip}" />
+                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="{Binding Settings.IntervalSeconds, Mode=OneWay}" LargeChange="1" Value="{Binding Settings.CommandFadeSeconds}" Style="{StaticResource ValueSlider}" ToolTip="{loc:Loc UI_Fade_Tooltip}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.CommandFadeSeconds, StringFormat={}{0} s}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                        <TextBlock Grid.Row="2" Text="{loc:Loc UI_Transition}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Transition_Tooltip}" />
+                                        <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding Settings.TransitionSeconds}" Style="{StaticResource ValueSlider}"
+                                                TickFrequency="0.5" SmallChange="0.5" LargeChange="1" ToolTip="{loc:Loc UI_Transition_Tooltip}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.TransitionText}" Style="{StaticResource Label}" Margin="10,4,0,4" />
                                     </Grid>
                                     <styles:SHToggleCheckbox Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                                     <TextBlock Text="{loc:Loc UI_TurnOn_Hint}" Style="{StaticResource HintBelow}" />
@@ -327,6 +381,116 @@
                                 </StackPanel>
                             </styles:SHSection>
                         </loc:ColumnsPanel>
+
+                        <styles:SHSection Title="{loc:Loc UI_Section_Color}" ShowSeparator="True" Margin="0,10,0,0">
+                            <StackPanel>
+                                <styles:SHToggleCheckbox x:Name="ColorCheck" Content="{loc:Loc UI_Color_Enabled}" IsChecked="{Binding Settings.ColorEnabled}" HorizontalAlignment="Left" Margin="0" />
+                                <TextBlock Text="{loc:Loc UI_Color_Hint}" Style="{StaticResource HintBelow}" />
+                                <loc:ColumnsPanel Margin="0,8,0,0" ColumnGap="68" IsEnabled="{Binding Settings.ColorEnabled}">
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc UI_Color_Lights}" Style="{StaticResource SubHead}" />
+                                        <ItemsControl ItemsSource="{Binding ColorLights}" Margin="0,0,0,4">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="190" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,3"
+                                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding KindText}" Style="{StaticResource Label}" IsEnabled="{Binding CanSelect}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{loc:Loc UI_Color_Lights_Hint}" Style="{StaticResource HintBelow}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc UI_Color_White}" Style="{StaticResource SubHead}" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" MinWidth="80" MaxWidth="260" />
+                                                <ColumnDefinition Width="80" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="{loc:Loc UI_Brightness_Day}" Style="{StaticResource Label}" />
+                                            <Slider Grid.Column="1" Value="{Binding Settings.DayKelvin}" Style="{StaticResource KelvinSlider}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Settings.DayKelvin, StringFormat={}{0} K}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                            <TextBlock Grid.Row="1" Text="{loc:Loc UI_Color_LowSun}" Style="{StaticResource Label}" />
+                                            <Slider Grid.Row="1" Grid.Column="1" Value="{Binding Settings.LowSunKelvin}" Style="{StaticResource KelvinSlider}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.LowSunKelvin, StringFormat={}{0} K}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                            <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" />
+                                            <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Settings.NightKelvin}" Style="{StaticResource KelvinSlider}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.NightKelvin, StringFormat={}{0} K}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                            <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
+                                            <Slider Grid.Row="3" Grid.Column="1" Value="{Binding Settings.IdleKelvin}" Style="{StaticResource KelvinSlider}" />
+                                            <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.IdleKelvin, StringFormat={}{0} K}" Style="{StaticResource Label}" Margin="10,4,0,4" />
+                                        </Grid>
+                                        <Grid Margin="0,14,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="38" />
+                                                <RowDefinition Height="38" />
+                                                <RowDefinition Height="38" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="{loc:Loc UI_Color_Glow}" Style="{StaticResource SubHead}" />
+                                            <TextBlock Grid.Column="1" Text="{loc:Loc UI_Column_Color}" Style="{StaticResource SubHead}" />
+                                            <TextBlock Grid.Column="3" Text="{loc:Loc UI_Color_Boost}" Style="{StaticResource SubHead}" Margin="18,0,0,6" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                            <styles:SHToggleCheckbox x:Name="SunriseCheck" Grid.Row="1" Content="{loc:Loc UI_Color_Sunrise}" IsChecked="{Binding Settings.SunriseGlow}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                            <Button x:Name="SunriseField" Tag="Sunrise" Grid.Row="1" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource ColorField}" ToolTip="{loc:Loc UI_Color_Choose}"
+                                                    Background="{Binding Settings.SunriseGlowColor}" />
+                                            <styles:SHButtonSecondary x:Name="SunriseTest" Tag="Sunrise" Grid.Row="1" Grid.Column="2" Content="{Binding SunriseTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestColor}"
+                                                                      ToolTip="{loc:Loc UI_Color_Test_Tooltip}" MinWidth="90" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <!-- Without effect while the glow is switched off -->
+                                            <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" Margin="18,0,0,0" IsEnabled="{Binding Settings.SunriseGlow}">
+                                                <styles:SHToggleCheckbox x:Name="SunriseBoostCheck" IsChecked="{Binding Settings.SunriseBoostEnabled}" VerticalAlignment="Center" Margin="0" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                                <loc:StepBox x:Name="SunriseBoostBox" Format="Boost" Text="{Binding Settings.SunriseBoostText}" Style="{StaticResource CellBox}" Width="38"
+                                                             IsEnabled="{Binding Settings.SunriseBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                            </StackPanel>
+                                            <styles:SHToggleCheckbox x:Name="SunsetCheck" Grid.Row="2" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                            <Button x:Name="SunsetField" Tag="Sunset" Grid.Row="2" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource ColorField}" ToolTip="{loc:Loc UI_Color_Choose}"
+                                                    Background="{Binding Settings.SunsetGlowColor}" />
+                                            <styles:SHButtonSecondary x:Name="SunsetTest" Tag="Sunset" Grid.Row="2" Grid.Column="2" Content="{Binding SunsetTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestColor}"
+                                                                      ToolTip="{loc:Loc UI_Color_Test_Tooltip}" MinWidth="90" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            <!-- Without effect while the glow is switched off -->
+                                            <StackPanel Grid.Row="2" Grid.Column="3" Orientation="Horizontal" Margin="18,0,0,0" IsEnabled="{Binding Settings.SunsetGlow}">
+                                                <styles:SHToggleCheckbox x:Name="SunsetBoostCheck" IsChecked="{Binding Settings.SunsetBoostEnabled}" VerticalAlignment="Center" Margin="0" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                                <loc:StepBox x:Name="SunsetBoostBox" Format="Boost" Text="{Binding Settings.SunsetBoostText}" Style="{StaticResource CellBox}" Width="38"
+                                                             IsEnabled="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                            </StackPanel>
+                                            <styles:SHToggleCheckbox x:Name="MenuCheck" Grid.Row="3" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                            <Button x:Name="MenuField" Tag="Menu" Grid.Row="3" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource ColorField}" ToolTip="{loc:Loc UI_Color_Choose}"
+                                                    Background="{Binding Settings.MenuGlowColor}" />
+                                            <styles:SHButtonSecondary x:Name="MenuTest" Tag="Menu" Grid.Row="3" Grid.Column="2" Content="{Binding MenuTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestColor}"
+                                                                      ToolTip="{loc:Loc UI_Color_MenuTest_Tooltip}" MinWidth="90" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        </Grid>
+                                        <TextBlock Text="{loc:Loc UI_Color_Glow_Hint}" Style="{StaticResource HintBelow}" />
+                                        <styles:SHButtonSecondary x:Name="ResetColors" Content="{loc:Loc UI_Simulation_Reset}" Click="ResetColors_Click" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                                        <Popup x:Name="ColorPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" Closed="ColorPopup_Closed">
+                                            <Border Background="#2D2D30" BorderBrush="#606060" BorderThickness="1" CornerRadius="6" Padding="10">
+                                                <StackPanel Width="250">
+                                                    <loc:ColorWheel x:Name="Wheel" Width="250" Height="250" ColorPicked="Wheel_ColorPicked" />
+                                                    <TextBlock Text="{loc:Loc UI_Color_Preview}" TextWrapping="Wrap" FontSize="12" Foreground="#C8C8C8" Margin="2,6,2,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Popup>
+                                    </StackPanel>
+                                </loc:ColumnsPanel>
+                            </StackPanel>
+                        </styles:SHSection>
 
                         <loc:ColumnsPanel Margin="0,10,0,0">
                             <styles:SHSection Title="{loc:Loc UI_Section_Test}" ShowSeparator="True">

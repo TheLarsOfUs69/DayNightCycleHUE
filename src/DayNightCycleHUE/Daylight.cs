@@ -2,16 +2,39 @@ using System;
 
 namespace User.DayNightCycleHuePlugin
 {
-    /// <summary>
-    /// What the lights should show. Only the brightness for now;
-    /// a color temperature can be added here without changing the callers.
-    /// </summary>
+    /// <summary>What the lights should show; every light uses the part it is capable of.</summary>
     public struct LightTarget
     {
         /// <summary>Brightness in percent; below 0.5 the lights are switched off.</summary>
         public double Brightness;
 
+        /// <summary>Color temperature of the white; 0 if the color is not controlled.</summary>
+        public double Mirek;
+
+        /// <summary>Share of the glow from 0 (only white) to 1; only for lights that can show colors.</summary>
+        public double Glow;
+        public Xy GlowColor;
+
+        /// <summary>Brightness of the lights that show the glow; 0 without a boost.</summary>
+        public double BoostedBrightness;
+
+        /// <summary>Brightness of the lights that can show colors.</summary>
+        public double ColorBrightness { get { return Math.Max(Brightness, BoostedBrightness); } }
+
         public bool IsOff { get { return Brightness < 0.5; } }
+
+        /// <summary>White and glow mixed.</summary>
+        public Xy Color
+        {
+            get { return Mirek > 0 ? ColorMath.FromKelvin(ColorMath.Mirek(Mirek)).Towards(GlowColor, Glow) : new Xy(); }
+        }
+
+        /// <summary>The difference is visible.</summary>
+        public bool Differs(LightTarget other)
+        {
+            if (IsOff || other.IsOff) { return IsOff != other.IsOff; }
+            return Math.Abs(Brightness - other.Brightness) >= 0.5 || Math.Abs(ColorBrightness - other.ColorBrightness) >= 0.5 || Math.Abs(Mirek - other.Mirek) >= 2 || Color.Differs(other.Color, 0.003);
+        }
     }
 
     /// <summary>
@@ -23,7 +46,7 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Height of the sun at noon, as in summer in Central Europe.</summary>
         private const double NoonElevation = 60;
         /// <summary>End of the civil twilight; from here on it counts as night.</summary>
-        private const double DarkElevation = -6;
+        internal const double DarkElevation = -6;
         /// <summary>The sun sinks at least this far at midnight, so that long days have a night, too.</summary>
         private const double MidnightElevation = -20;
 
@@ -48,10 +71,15 @@ namespace User.DayNightCycleHuePlugin
         /// </summary>
         private static double Ramped(double daylight, double time, SimSchedule schedule)
         {
-            var dayLength = Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
-            var morning = Wrap(time - schedule.SunriseMinutes - dayLength / 2) >= ClockTime.MinutesPerDay / 2;
             // Morning: quicker means brighter. Evening: quicker means darker.
-            return Math.Pow(daylight, Math.Pow(2, morning ? 1 - schedule.RampUp : schedule.RampDown - 1));
+            return Math.Pow(daylight, Math.Pow(2, IsMorning(time, schedule) ? 1 - schedule.RampUp : schedule.RampDown - 1));
+        }
+
+        /// <summary>Between midnight and noon by the height of the sun.</summary>
+        public static bool IsMorning(double time, SimSchedule schedule)
+        {
+            var dayLength = Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
+            return Wrap(time - schedule.SunriseMinutes - dayLength / 2) >= ClockTime.MinutesPerDay / 2;
         }
 
         /// <summary>Height of the sun in degrees.</summary>
@@ -145,6 +173,8 @@ namespace User.DayNightCycleHuePlugin
         public bool GameActive;
         /// <summary>On track: not in a menu, paused or in a replay.</summary>
         public bool OnTrack;
+        /// <summary>The simulation explicitly reports menu, pause or replay; otherwise its data may just be missing for a moment.</summary>
+        public bool IsPaused;
         /// <summary>Time of day in minutes; null if the simulation does not provide it.</summary>
         public double? TimeOfDay;
         public DateTime Utc;
@@ -157,18 +187,20 @@ namespace User.DayNightCycleHuePlugin
 
         private ControlMode _candidate = ControlMode.NoGame;
         private DateTime _candidateSince = DateTime.MinValue;
+        private bool _paused;
 
         public ControlMode Mode { get; private set; }
 
         public ControlMode Update(GameSnapshot game, DateTime utcNow)
         {
             var mode = Raw(game, utcNow);
+            if (mode == ControlMode.Idle) { _paused = game.IsPaused; }
             if (mode != _candidate)
             {
                 _candidate = mode;
                 _candidateSince = utcNow;
             }
-            if (_candidate != Mode && utcNow - _candidateSince >= Delay(Mode, _candidate)) { Mode = _candidate; }
+            if (_candidate != Mode && utcNow - _candidateSince >= Delay(Mode, _candidate, _paused)) { Mode = _candidate; }
             return Mode;
         }
 
@@ -179,8 +211,10 @@ namespace User.DayNightCycleHuePlugin
             return game.TimeOfDay.HasValue ? ControlMode.Driving : ControlMode.NoTime;
         }
 
-        private static TimeSpan Delay(ControlMode from, ControlMode to)
+        private static TimeSpan Delay(ControlMode from, ControlMode to, bool paused)
         {
+            // A reported pause and its end apply at once.
+            if (paused && ((from == ControlMode.Driving && to == ControlMode.Idle) || (from == ControlMode.Idle && to == ControlMode.Driving))) { return TimeSpan.Zero; }
             if (to == ControlMode.NoGame) { return TimeSpan.FromSeconds(5); }
             if (to == ControlMode.NoTime) { return TimeSpan.FromSeconds(3); }
             return TimeSpan.FromSeconds(1);

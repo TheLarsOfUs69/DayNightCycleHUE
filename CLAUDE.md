@@ -23,7 +23,12 @@
   The only exception is the option "Repeat switching commands", which is off by default.
 - The user decided: all lights switch together, no color effect to hide the last step before switching off.
 
-## Planned
+## Color control
 
-- Color temperature following the daylight: extend `LightTarget` and `DaylightCurve.Target` in `Daylight.cs` and
-  `TargetBody` in `LightController.cs`. The saved light state already contains the color, and restoring it is implemented.
+- The colors apply to all simulations, `SimSchedule.UseColor` only decides whether a simulation uses them. Without color control
+  no color command may be sent, so that the lights keep their own color.
+- Lights that can only be dimmed never get a color command. Lights with white tones do not take part in the glow
+  and its boost (decided by the user).
+- The color wheel uses the gamut of the lights, not sRGB: with sRGB, the colors looked much paler than in the Hue app (confirmed).
+- Brightness and color are sent in one command per light; a room command is only used if it is the same for all lights.
+- After a restore, the saved state counts for a few seconds instead of the bridge's answer, which may still contain the plugin's color.

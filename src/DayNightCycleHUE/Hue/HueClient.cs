@@ -23,6 +23,9 @@ namespace User.DayNightCycleHuePlugin.Hue
         public HueError Error { get; private set; }
     }
 
+    /// <summary>What a light is capable of.</summary>
+    public enum LightKind { Switch, Dimming, White, Color }
+
     public sealed class HueLight
     {
         public string Id { get; set; } = "";
@@ -33,16 +36,47 @@ namespace User.DayNightCycleHuePlugin.Hue
         public bool On { get; set; }
         /// <summary>Null if the light cannot be dimmed (e.g. a smart plug); such devices never follow the daylight.</summary>
         public double? Brightness { get; set; }
+        /// <summary>Current color temperature; null while a color is shown that is not white.</summary>
         public int? Mirek { get; set; }
+        /// <summary>Supported color temperatures; null if the light has no white tones.</summary>
+        public int? MirekMin { get; set; }
+        public int? MirekMax { get; set; }
+        /// <summary>Current color; null if the light cannot show colors.</summary>
         public double? X { get; set; }
         public double? Y { get; set; }
-        /// <summary>Gradient lights show several colors; a single color must not be written to them.</summary>
-        public bool HasGradient { get; set; }
+        /// <summary>Colors of a gradient light; empty if it shows a single color or is no gradient light.</summary>
+        public List<Xy> Gradient { get; set; } = new List<Xy>();
+        public string GradientMode { get; set; } = "";
 
         /// <summary>The light supports flashing for a given duration.</summary>
         public bool CanSignal { get; set; }
 
         [JsonIgnore] public bool CanDim { get { return Brightness.HasValue; } }
+        [JsonIgnore] public bool CanWhite { get { return MirekMin.HasValue && MirekMax.HasValue; } }
+        [JsonIgnore] public bool CanColor { get { return X.HasValue && Y.HasValue; } }
+
+        [JsonIgnore]
+        public LightKind Kind
+        {
+            get
+            {
+                if (!CanDim) { return LightKind.Switch; }
+                if (CanColor) { return LightKind.Color; }
+                return CanWhite ? LightKind.White : LightKind.Dimming;
+            }
+        }
+
+        /// <summary>Takes over what the light shows, but not its capabilities.</summary>
+        public void CopyState(HueLight other)
+        {
+            On = other.On;
+            Brightness = other.Brightness;
+            Mirek = other.Mirek;
+            X = other.X;
+            Y = other.Y;
+            Gradient = other.Gradient;
+            GradientMode = other.GradientMode;
+        }
     }
 
     /// <summary>In the order of the selection list.</summary>
@@ -298,6 +332,7 @@ namespace User.DayNightCycleHuePlugin.Hue
 
         private static HueLight ParseLight(JObject o)
         {
+            var white = o["color_temperature"] as JObject;
             return new HueLight
             {
                 Id = (string)o["id"] ?? "",
@@ -310,7 +345,10 @@ namespace User.DayNightCycleHuePlugin.Hue
                 Mirek = (int?)o.SelectToken("color_temperature.mirek"),
                 X = (double?)o.SelectToken("color.xy.x"),
                 Y = (double?)o.SelectToken("color.xy.y"),
-                HasGradient = o["gradient"] is JObject,
+                MirekMin = white != null ? (int?)white.SelectToken("mirek_schema.mirek_minimum") ?? 153 : (int?)null,
+                MirekMax = white != null ? (int?)white.SelectToken("mirek_schema.mirek_maximum") ?? 500 : (int?)null,
+                Gradient = o.SelectTokens("gradient.points[*].color.xy").Select(p => new Xy((double)p["x"], (double)p["y"])).ToList(),
+                GradientMode = (string)o.SelectToken("gradient.mode") ?? "",
                 CanSignal = (o.SelectToken("signaling.signal_values") as JArray ?? new JArray()).Any(v => (string)v == "on_off")
             };
         }

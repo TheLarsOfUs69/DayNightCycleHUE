@@ -27,7 +27,8 @@ not provide it.
 
 ## Setup
 
-1. Install the plugin (see [Build](#build)) and enable **Day-Night Cycle HUE** in SimHub.
+1. Close SimHub, extract the ZIP of the latest [release](https://github.com/TheLarsOfUs69/DayNightCycleHUE/releases) into the SimHub
+   folder (or see [Build](#build)), start SimHub and enable **Day-Night Cycle HUE** in SimHub.
 2. Tab **Hue Bridge & Lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
@@ -189,6 +190,7 @@ Requirements: .NET SDK and an installed SimHub.
 | `tools\build.ps1` | builds the plugin |
 | `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed |
 | `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
+| `tools\release.ps1` | tests the pushed state and publishes it as a GitHub release with a ZIP |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 

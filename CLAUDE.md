@@ -11,6 +11,8 @@
   must stay: SimHub, the saved settings and assigned buttons depend on it.
 - The version is maintained only in `DayNightCycleHUE.csproj` (shown on the tab "About"). Raise it once per push that changes the
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
+- Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
+  and run `tools/release.ps1`. No release if only notes, tests or tools have changed. Never change a published version or tag.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
   A running sim is no reason to wait (decided by the user).

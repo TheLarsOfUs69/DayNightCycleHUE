@@ -39,6 +39,8 @@ not provide it.
 | --- | --- |
 | Active (per simulation) | off |
 | Sunrise / sunset (per simulation) | 05:00 / 20:00 |
+| Glow start / end at sunrise (per simulation) | 30 minutes before / 60 minutes after sunrise |
+| Glow start / end at sunset (per simulation) | 60 minutes before / 30 minutes after sunset |
 | Ramp-Up / Ramp-Down (per simulation) | 1 / 1 (0 to 2) |
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
 | Lowest visible brightness | 5 % |
@@ -51,6 +53,8 @@ not provide it.
 | Color control / Color (per simulation) | off / on |
 | White tones day / sunrise and sunset / night / idle | 5500 K / 2200 K / 2000 K / 4000 K |
 | Sunrise glow / sunset glow / menu glow | off / off / off |
+| Colors of the sunrise glow, start / end | `#6E9BFF` (cool blue) / `#FF8C69` (soft orange) |
+| Colors of the sunset glow, start / end | `#FFA820` (gold) / `#FF4A14` (red) |
 | Light Boost (per glow) | off, 2.0 (1.0 to 10.0) |
 
 A simulation is added with the default times as soon as it is selected in SimHub for the first time.
@@ -74,7 +78,7 @@ If lights or plugs sometimes do not go on or off, **Repeat switching commands** 
 2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
 closes, only a few seconds remain for them. Dimming commands are not repeated.
 
-In the list, the arrow keys up and down change a time by 30 minutes and a ramp by 0.1; this applies immediately. Typed values
+In the list, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
 apply with Enter or when leaving the field.
 
 ### Course of the day
@@ -105,18 +109,23 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 | Dimming only | brightness only |
 
 - The white tone follows the height of the sun: night at -6 degrees, sunrise and sunset at 0, day from 20 degrees on. The ramps
-  only change the brightness.
-- The optional **sunrise and sunset glow** starts at -6 degrees, is strongest at the horizon and ends at 10 degrees, with the default
-  times at about 04:15, 05:00 and 06:00. While its color is being chosen, the selected color lights show it, unless a game is running.
+  only change the brightness. While a sunrise or sunset glow is switched on, the white of sunrise and sunset applies for its whole
+  duration: the way to the white of the day begins at the end of the sunrise glow and the way back ends at the start of the
+  sunset glow. The white of the night only has an effect if the brightness at night is above 0 %.
+- The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the simulation and has two colors.
+  It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
+  during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
+  sunset. The glow does not switch lights on: if they are off at night, the part in the dark is not visible.
+- While a color is being chosen, the selected color lights show it steadily and at once, even during a game or a color test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
-  with the glow, applies fully at the horizon and never exceeds the brightness of the day. The other lights and the times at which
+  with the glow and never exceeds the brightness of the day. The other lights and the times at which
   the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
-- **Test** next to a color lets the selected color lights dim up and down with it, 10 seconds each, without switching them off; for the
-  menu glow, it shows the color steadily with the brightness for menu, pause and replay. It
-  runs until it is cancelled, the settings page is left, or a game or the day-night cycle test starts.
+- **Test** lets the selected color lights change from the start color to the end color and back, 10 seconds each, without switching
+  them off: at sunrise they get brighter towards the end color, at sunset darker. For the menu glow, it shows the color steadily
+  with the brightness for menu, pause and replay. It runs until it is cancelled or the settings page is left, even during a game.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
   restored. Dynamic effects such as a candle are not restored.
 
@@ -179,7 +188,7 @@ Requirements: .NET SDK and an installed SimHub.
 | --- | --- |
 | `tools\build.ps1` | builds the plugin |
 | `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed |
-| `tools\install.ps1` | installs the built plugin and restarts SimHub (only if no sim is running) |
+| `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 

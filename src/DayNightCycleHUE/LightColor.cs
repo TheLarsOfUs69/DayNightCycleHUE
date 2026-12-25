@@ -118,30 +118,38 @@ namespace User.DayNightCycleHuePlugin
 
     /// <summary>
     /// Color of the light by the height of the sun: warm at low sun, cooler as it rises. The glow is an
-    /// additional color around sunrise and sunset. The ramps of the simulation only change the brightness.
+    /// additional color between the times set for the simulation. The ramps of the simulation only change the brightness.
     /// </summary>
     public static class ColorCurve
     {
         /// <summary>From this height of the sun on, the white of the day applies.</summary>
         private const double DayElevation = 20;
-        /// <summary>Up to this height of the sun, the glow is visible; it is strongest at the horizon.</summary>
-        private const double GlowElevation = 10;
+        /// <summary>Minutes that always remain between a glow and noon or midnight for the white tone to change.</summary>
+        private const double MinWhiteChange = 60;
+        /// <summary>Share of the glow in which it fades in, and again in which it fades out.</summary>
+        private const double GlowFade = 0.25;
 
         /// <summary>Adds the color for the time of day (minutes) to the target.</summary>
         public static void Apply(ref LightTarget target, double time, SimSchedule schedule, PluginSettings settings)
         {
             var noDay = schedule.SunriseMinutes == schedule.SunsetMinutes;
-            var elevation = noDay ? DaylightCurve.DarkElevation : DaylightCurve.Elevation(time, schedule.SunriseMinutes, schedule.SunsetMinutes);
+            var elevation = noDay ? DaylightCurve.DarkElevation : WhiteElevation(time, schedule, settings);
             var twilight = Limit(1 - elevation / DaylightCurve.DarkElevation);
             var low = ColorMath.Mirek(settings.LowSunKelvin);
             target.Mirek = elevation < 0
-                ? Mix(ColorMath.Mirek(settings.NightKelvin), low, twilight)
+                ? Mix(settings.IsLitAtNight ? ColorMath.Mirek(settings.NightKelvin) : low, low, twilight)
                 : Mix(low, ColorMath.Mirek(settings.DayKelvin), Limit(elevation / DayElevation));
 
-            var morning = DaylightCurve.IsMorning(time, schedule);
-            if (morning ? !settings.SunriseGlow : !settings.SunsetGlow) { return; }
-            target.Glow = Smooth(elevation < 0 ? twilight : Limit(1 - elevation / GlowElevation));
-            target.GlowColor = ColorMath.FromHex(morning ? settings.SunriseGlowColor : settings.SunsetGlowColor);
+            if (noDay) { return; }
+            var sunrise = settings.SunriseGlow ? Glow(time, schedule.SunriseMinutes, schedule.SunriseGlowStartOffset, schedule.SunriseGlowEndOffset) : 0;
+            var sunset = settings.SunsetGlow ? Glow(time, schedule.SunsetMinutes, schedule.SunsetGlowStartOffset, schedule.SunsetGlowEndOffset) : 0;
+            // If both overlap, the stronger one is shown.
+            var morning = sunrise > sunset;
+            target.Glow = Math.Max(sunrise, sunset);
+            if (target.Glow <= 0) { return; }
+            target.GlowColor = morning
+                ? GlowColor(settings.SunriseGlowStartColor, settings.SunriseGlowColor, Passed(time, schedule.SunriseMinutes, schedule.SunriseGlowStartOffset, schedule.SunriseGlowEndOffset))
+                : GlowColor(settings.SunsetGlowStartColor, settings.SunsetGlowColor, Passed(time, schedule.SunsetMinutes, schedule.SunsetGlowStartOffset, schedule.SunsetGlowEndOffset));
 
             if (morning ? !settings.SunriseBoostEnabled : !settings.SunsetBoostEnabled) { return; }
             // The boost fades with the glow, so that nothing jumps, and never exceeds the brightness of the day.
@@ -149,6 +157,54 @@ namespace User.DayNightCycleHuePlugin
             target.BoostedBrightness = Math.Min(settings.DayBrightness, target.Brightness * factor);
         }
 
+        /// <summary>
+        /// Height of the sun for the white tone. While a glow is switched on, the white stays the one of the low sun for its
+        /// whole duration, so that the glow merges into a warm white; the way to noon and to midnight is shortened accordingly.
+        /// </summary>
+        private static double WhiteElevation(double time, SimSchedule schedule, PluginSettings settings)
+        {
+            const double midnight = ClockTime.MinutesPerDay / 2;
+            var dayLength = (schedule.SunsetMinutes - schedule.SunriseMinutes + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
+            // All values are distances to noon in minutes.
+            var sun = dayLength / 2.0;
+            var noon = schedule.SunriseMinutes + sun;
+            var distance = Math.Abs(((time - noon) % ClockTime.MinutesPerDay + ClockTime.MinutesPerDay + midnight) % ClockTime.MinutesPerDay - midnight);
+            double inner = sun, outer = sun;
+            if (DaylightCurve.IsMorning(time, schedule))
+            {
+                if (settings.SunriseGlow) { inner = sun - schedule.SunriseGlowEndOffset; outer = sun - schedule.SunriseGlowStartOffset; }
+            }
+            else if (settings.SunsetGlow) { inner = sun + schedule.SunsetGlowStartOffset; outer = sun + schedule.SunsetGlowEndOffset; }
+            // Sunrise and sunset themselves always have the white of the low sun; some time remains for the change.
+            inner = Math.Min(sun, Math.Max(MinWhiteChange, inner));
+            outer = Math.Max(sun, Math.Min(midnight - MinWhiteChange, outer));
+
+            double mapped;
+            if (distance < inner) { mapped = distance * sun / inner; }
+            else if (distance <= outer) { return 0; }
+            else { mapped = sun + (distance - outer) * (midnight - sun) / (midnight - outer); }
+            return DaylightCurve.Elevation(noon + mapped, schedule.SunriseMinutes, schedule.SunsetMinutes);
+        }
+
+        /// <summary>Elapsed share of the glow; 1 or more outside of it.</summary>
+        private static double Passed(double time, int sun, int start, int end)
+        {
+            var passed = ((time - sun - start) % ClockTime.MinutesPerDay + 2 * ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
+            return passed / (end - start);
+        }
+
+        /// <summary>Strength of the glow from 0 to 1: fades in, stays and fades out.</summary>
+        private static double Glow(double time, int sun, int start, int end)
+        {
+            var share = Passed(time, sun, start, end);
+            return share >= 1 ? 0 : Smooth(Limit(Math.Min(share, 1 - share) / GlowFade));
+        }
+
+        /// <summary>Both colors get half of the glow; they merge while it is at its full strength.</summary>
+        private static Xy GlowColor(string start, string end, double share)
+        {
+            return ColorMath.FromHex(start).Towards(ColorMath.FromHex(end), Smooth(Limit((share - GlowFade) / (1 - 2 * GlowFade))));
+        }
         private static double Mix(double from, double to, double share)
         {
             return from + (to - from) * share;

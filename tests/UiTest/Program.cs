@@ -177,6 +177,29 @@ namespace UiTest
             TypeText(ramp, "1.5");
             ramp.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Check(ramp.Text == "1,5" && active.RampUp == 1.5 && active.RampDown == 1, "ramp-up typed: " + ramp.Text);
+            Func<string, TextBox> cell = path => Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active) && t.GetBindingExpression(TextBox.TextProperty).ParentBinding.Path.Path == path);
+            var glowStart = cell("SunriseGlowStart");
+            Check(glowStart.Text == "06:00" && cell("SunriseGlowEnd").Text == "07:30" && !glowStart.IsEnabled && !cell("SunsetGlowEnd").IsEnabled, "glow times follow the sunrise, disabled without color control");
+            plugin.Settings.ColorEnabled = true;
+            Pump();
+            Check(glowStart.IsEnabled && cell("SunsetGlowEnd").IsEnabled, "glow times with color control");
+            active.UseColor = false;
+            Pump();
+            Check(!glowStart.IsEnabled && !cell("SunsetGlowEnd").IsEnabled, "simulation without color");
+            active.UseColor = true;
+            Pump();
+            Press(glowStart, Key.Up);
+            Check(glowStart.Text == "06:05" && active.SunriseGlowStart == "06:05", "arrow: 5 minutes: " + glowStart.Text);
+            glowStart.Select(0, 0);
+            TypeText(glowStart, "0900");
+            glowStart.GetBindingExpression(TextBox.TextProperty).UpdateSource();
+            Pump();
+            Check(glowStart.Text == "07:25", "start before the end: " + glowStart.Text);
+            for (var i = 0; i < 3; i++) { Press(glowStart, Key.Up); }
+            Check(glowStart.Text == "07:25", "arrow stops before the end: " + glowStart.Text);
+            active.SunriseGlowStart = "06:00";
+            plugin.Settings.ColorEnabled = false;
+            Pump();
             var slider = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.DayBrightness");
             slider.Value = 80;
             Check(plugin.Settings.DayBrightness == 80, "slider");
@@ -208,7 +231,7 @@ namespace UiTest
 
             // Color control
             var simColor = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active) && c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty).ParentBinding.Path.Path == "UseColor");
-            var sunrise = Find<Button>(control).First(b => b.Name == "SunriseField");
+            var sunrise = Find<Button>(control).First(b => b.Name == "SunriseEndField");
             Check(!simColor.IsEnabled && simColor.IsChecked == true && !sunrise.IsEnabled, "color control is off at first");
             Check(string.Join("|", control.ColorLights.Select(l => l.Light.Id + l.IsSelected + l.CanSelect)) == "l1TrueTrue|l5FalseFalse", "only the controlled lights; dimming only cannot be selected");
             control.WholeRoom = true;
@@ -225,6 +248,14 @@ namespace UiTest
             control.ColorLights[0].IsSelected = false;
             Check(string.Join(",", plugin.Settings.ColorExcludedIds) == "l2", "light only dimmed");
             var kelvin = Find<Slider>(control).First(x => x.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty).ParentBinding.Path.Path == "Settings.NightKelvin");
+            var nightBrightness = plugin.Settings.NightBrightness;
+            plugin.Settings.NightBrightness = 0;
+            Pump();
+            Check(!kelvin.IsEnabled, "no white tone for the night while the lights are off");
+            Save(control, folder, "2-de-night-off");
+            plugin.Settings.NightBrightness = nightBrightness;
+            Pump();
+            Check(kelvin.IsEnabled, "white tone for the night");
             kelvin.Value = 2700;
             Check(plugin.Settings.NightKelvin == 2700, "white tone");
             sunrise.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -240,6 +271,23 @@ namespace UiTest
             wheel.Pick(new Point(20, 125));
             Pump();
             Check(((SolidColorBrush)sunrise.Background).Color == (Color)ColorConverter.ConvertFromString(plugin.Settings.SunriseGlowColor), "color field shows the color");
+            popup.IsOpen = false;
+            Pump();
+
+            // The other color of the glow
+            var sunriseStart = Find<Button>(control).First(b => b.Name == "SunriseStartField");
+            var endColor = plugin.Settings.SunriseGlowColor;
+            sunriseStart.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Pump();
+            Check(popup.IsOpen && wheel.SelectedColor == "#6E9BFF", "color wheel shows the start color: " + wheel.SelectedColor);
+            wheel.Pick(new Point(20, 125));
+            Pump();
+            Check(plugin.Settings.SunriseGlowStartColor != "#6E9BFF" && plugin.Settings.SunriseGlowColor == endColor, "only the start color is changed");
+            Check(((SolidColorBrush)sunriseStart.Background).Color == (Color)ColorConverter.ConvertFromString(plugin.Settings.SunriseGlowStartColor), "field of the start color");
+            var strip = Find<Border>(control).Select(b => b.Background).OfType<LinearGradientBrush>().Where(b => b.GradientStops.Count == 2)
+                .Any(b => b.GradientStops[0].Color == ((SolidColorBrush)sunriseStart.Background).Color && b.GradientStops[1].Color == ((SolidColorBrush)sunrise.Background).Color);
+            Check(strip, "transition between the fields");
+            plugin.Settings.SunriseGlowStartColor = "#6E9BFF";
             popup.IsOpen = false;
             Pump();
 
@@ -290,11 +338,12 @@ namespace UiTest
             Check(controller.Preview != null && controller.Preview.Dims && (string)sunriseTest.Content == "Abbrechen" && (string)sunsetTest.Content == "Test", "color test started");
             click(sunrise);
             wheel.Pick(new Point(1000, 125));
-            Check(controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex("#FF0000"), 1e-6), "new color during the test");
+            Check(!controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex("#FF0000"), 1e-6) && (string)sunriseTest.Content == "Abbrechen", "chosen color is steady during the test");
             popup.IsOpen = false;
             Pump();
+            Check(controller.Preview.Dims && !controller.Preview.StartsBright && !controller.Preview.EndColor.Differs(ColorMath.FromHex("#FF0000"), 1e-6) && !controller.Preview.Color.Differs(ColorMath.FromHex("#6E9BFF"), 1e-6), "test continues with both colors");
             click(sunsetTest);
-            Check((string)sunriseTest.Content == "Test" && (string)sunsetTest.Content == "Abbrechen" && !controller.Preview.Color.Differs(ColorMath.FromHex(plugin.Settings.SunsetGlowColor), 1e-6), "continues with the other color");
+            Check((string)sunriseTest.Content == "Test" && (string)sunsetTest.Content == "Abbrechen" && controller.Preview.StartsBright && !controller.Preview.EndColor.Differs(ColorMath.FromHex(plugin.Settings.SunsetGlowColor), 1e-6), "changes to the other glow");
             Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
             Pump();
             Save(control, folder, "2-de-color-test");

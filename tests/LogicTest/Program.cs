@@ -169,16 +169,51 @@ namespace LogicTest
             Check(Enumerable.Range(0, 1440).All(t => at(t).Glow == 0), "no glow by default");
 
             s.SunriseGlow = true;
-            Near(1, at(300).Glow, "strongest at sunrise");
-            Check(at(250).Glow == 0 && at(280).Glow > 0.3 && at(330).Glow > 0.2 && at(370).Glow == 0, "glow around sunrise");
+            Near(1, at(300).Glow, "full at sunrise");
+            Check(at(269).Glow == 0 && at(280).Glow > 0.3 && at(280).Glow < 0.6 && at(330).Glow == 1 && at(350).Glow < 0.6 && at(360).Glow == 0, "glow from 04:30 to 06:00");
+            schedule.SunriseGlowEnd = "08:00";
+            schedule.SunriseGlowStart = "07:00";
+            Check(at(300).Glow == 0 && at(450).Glow == 1 && at(480).Glow == 0, "glow at other times");
+            schedule.Reset();
             Check(Enumerable.Range(750, 690).All(t => at(t).Glow == 0), "no sunset glow");
-            Check(!at(300).Color.Differs(ColorMath.FromHex(s.SunriseGlowColor), 1e-6), "color of the sunrise");
+            Xy blue = ColorMath.FromHex(s.SunriseGlowStartColor), orange = ColorMath.FromHex(s.SunriseGlowColor);
+            Check(!at(292.5).Color.Differs(blue, 1e-6) && !at(337.5).Color.Differs(orange, 1e-6), "start and end color of the sunrise");
+            Check(!at(315).Color.Differs(blue.Towards(orange, 0.5), 1e-6), "both colors get half of the glow");
+            Check(!at(280).GlowColor.Differs(blue, 1e-6) && !at(350).GlowColor.Differs(orange, 1e-6), "fades in with the start color and out with the end color");
             s.SunsetGlow = true;
-            Check(!at(1200).Color.Differs(ColorMath.FromHex(s.SunsetGlowColor), 1e-6), "color of the sunset");
+            Check(!at(1162.5).Color.Differs(ColorMath.FromHex(s.SunsetGlowStartColor), 1e-6) && !at(1207.5).Color.Differs(ColorMath.FromHex(s.SunsetGlowColor), 1e-6), "start and end color of the sunset");
             for (var t = 0; t < 1440; t++)
             {
-                if (at(t).Color.Differs(at((t + 1) % 1440).Color, 0.02)) { Check(false, "color jumps at " + t); }
+                if (at(t).Color.Differs(at((t + 1) % 1440).Color, 0.03)) { Check(false, "color jumps at " + t); }
             }
+            // The white waits for the end of the sunrise glow and is back at the beginning of the sunset glow
+            Check(Enumerable.Range(270, 91).Concat(Enumerable.Range(1140, 91)).All(t => Math.Abs(kelvin(t) - 2200) < 0.01), "warm white during both glows");
+            Check(kelvin(375) > 2250 && kelvin(375) < 2800 && kelvin(1125) > 2250 && kelvin(1125) < 2800, "changes only outside of the glow: " + kelvin(375) + ", " + kelvin(1125));
+            Near(5500, kelvin(750), "white at noon with glow");
+            Near(2000, kelvin(30), "white at night with glow");
+            var ace = new SimSchedule { Sunrise = "04:45", Sunset = "19:20", SunriseGlowStart = "03:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:20", SunsetGlowEnd = "20:30" };
+            var early = new SimSchedule { SunriseGlowStart = "03:00", SunriseGlowEnd = "04:00" };
+            var extreme = new SimSchedule { SunriseGlowEnd = "16:00", SunsetGlowStart = "09:00", SunsetGlowEnd = "07:00" };
+            Func<SimSchedule, double, double> mirek = (sim, t) =>
+            {
+                var target = new LightTarget { Brightness = 50 };
+                ColorCurve.Apply(ref target, t, sim, s);
+                return target.Mirek;
+            };
+            Check(Math.Abs(mirek(ace, 420) - 1e6 / 2200) < 0.01 && Math.Abs(mirek(ace, 1100) - 1e6 / 2200) < 0.01, "long glow: warm at its end and start");
+            Check(Math.Abs(mirek(ace, 510) - 1e6 / 5500) < 0.01 && mirek(ace, 480) > 1e6 / 5400, "long glow: day white after about 85 minutes");
+            Check(Math.Abs(mirek(early, 300) - 1e6 / 2200) < 0.01 && mirek(early, 330) < 440, "glow before sunrise: white as usual");
+            foreach (var sim in new[] { schedule, ace, early })
+            {
+                for (var t = 0; t < 1440; t++) { if (Math.Abs(mirek(sim, t) - mirek(sim, (t + 1) % 1440)) > 7) { Check(false, "white jumps at " + t); } }
+            }
+            for (var t = 0; t < 1440; t++) { if (Math.Abs(mirek(extreme, t) - mirek(extreme, (t + 1) % 1440)) > 30) { Check(false, "extreme glow: white jumps at " + t); } }
+            s.SunriseGlow = s.SunsetGlow = false;
+            s.NightBrightness = 0;
+            Check(!s.IsLitAtNight && Math.Abs(kelvin(280) - 2200) < 0.01 && Math.Abs(kelvin(1220) - 2200) < 0.01, "lights off at night: its white has no effect in the twilight");
+            s.NightBrightness = 10;
+            Check(s.IsLitAtNight && kelvin(280) < 2190, "lights on at night: its white is mixed in");
+            s.SunriseGlow = s.SunsetGlow = true;
             // Boost: full at the horizon, fades with the glow, limited to the brightness of the day
             Check(Enumerable.Range(0, 1440).All(t => at(t).ColorBrightness == 50), "no boost by default");
             s.SunsetBoostEnabled = true;
@@ -196,7 +231,7 @@ namespace LogicTest
             s.DayBrightness = 100;
             s.SunsetBoost = 1;
             Near(50, at(1200).ColorBrightness, "1 changes nothing");
-            s.SunsetBoost = 10;
+            s.SunsetBoost = 2;
             Func<double, LightTarget> real = t =>
             {
                 var target = DaylightCurve.Target(t, schedule, 0, 100, 5);
@@ -212,6 +247,17 @@ namespace LogicTest
             Near(50, at(1200).ColorBrightness, "no boost while the glow is switched off");
             schedule.RampUp = 2;
             Near(2200, kelvin(300), "ramps do not change the color");
+            // Overlapping glows: the stronger one; glow over midnight
+            s.SunriseGlow = s.SunsetGlow = true;
+            var midnight = new SimSchedule { Sunrise = "10:00", Sunset = "00:15" };
+            var night = new LightTarget { Brightness = 50 };
+            ColorCurve.Apply(ref night, 22.5, midnight, s);
+            Check(night.Glow == 1 && !night.Color.Differs(ColorMath.FromHex(s.SunsetGlowColor), 1e-6), "glow after midnight");
+            midnight.SunsetGlowEnd = "11:59";
+            var both = new LightTarget { Brightness = 50 };
+            ColorCurve.Apply(ref both, 11 * 60 + 30, midnight, s);
+            Check(both.Glow > 0 && !both.GlowColor.Differs(ColorMath.FromHex(s.SunsetGlowColor), 1e-6), "overlapping glows");
+            s.SunsetGlow = false;
             schedule.Sunset = schedule.Sunrise;
             Check(Enumerable.Range(0, 1440).All(t => Math.Abs(kelvin(t) - 2000) < 0.01 && at(t).Glow == 0), "no day: always night");
         }
@@ -338,6 +384,30 @@ namespace LogicTest
             var ramps = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(sim));
             Check(ramps.RampUp == 2 && ramps.RampDown == 0, "ramps saved and loaded");
             Check(sim.UseColor && JsonConvert.DeserializeObject<SimSchedule>("{}").UseColor, "simulations use the color by default, also after an update");
+            // Glow times: the end is always after the start
+            var g = new SimSchedule();
+            Check(g.SunriseGlowStart == "04:30" && g.SunriseGlowEnd == "06:00" && g.SunsetGlowStart == "19:00" && g.SunsetGlowEnd == "20:30", "default glow times");
+            g.Sunrise = "06:00";
+            g.Sunset = "23:45";
+            Check(g.SunriseGlowStart == "05:30" && g.SunriseGlowEnd == "07:00" && g.SunsetGlowStart == "22:45" && g.SunsetGlowEnd == "00:15", "glow times move along, over midnight");
+            g.SunriseGlowStart = "09:00";
+            Check(g.SunriseGlowStart == "06:55", "start not after the end: " + g.SunriseGlowStart);
+            g.SunriseGlowEnd = "05:00";
+            Check(g.SunriseGlowEnd == "07:00", "end not before the start: " + g.SunriseGlowEnd);
+            g.SunsetGlowStart = "00:30";
+            Check(g.SunsetGlowStart == "00:10", "order over midnight: " + g.SunsetGlowStart);
+            g.SunsetGlowStart = "21:00";
+            g.SunsetGlowEnd = "22:00";
+            Check(g.SunsetGlowStart == "21:00" && g.SunsetGlowEnd == "22:00", "glow completely before sunset");
+            g.SunsetGlowEnd = "nonsense";
+            Check(g.SunsetGlowEnd == "22:00", "invalid glow time is ignored");
+            var glows = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(g));
+            Check(glows.SunsetGlowStart == "21:00" && glows.SunsetGlowEnd == "22:00" && glows.SunriseGlowStart == "06:55", "glow times saved and loaded");
+            var wrongGlow = JsonConvert.DeserializeObject<PluginSettings>("{\"Simulations\":[{\"Simulation\":\"X\",\"SunriseGlowStartOffset\":50,\"SunriseGlowEndOffset\":-9000}]}");
+            wrongGlow.Normalize();
+            Check(wrongGlow.Simulations[0].SunriseGlowEndOffset == 55, "wrong order in the file is repaired");
+            g.Reset();
+            Check(g.SunriseGlowStart == "04:30" && g.SunsetGlowEnd == "20:30", "glow times reset");
             sim.UseColor = false;
             sim.Reset();
             Check(sim.Sunrise == "05:00" && sim.RampUp == 1 && sim.RampDown == 1 && sim.Enabled && !sim.UseColor, "reset keeps the switches");
@@ -348,6 +418,13 @@ namespace LogicTest
             var glow = s.SunsetGlowColor;
             foreach (var wrong in new[] { null, "", "red", "#12345", "#GG0000", "#1234567" }) { s.SunsetGlowColor = wrong; }
             Check(s.SunsetGlowColor == glow, "invalid color is ignored");
+            var startColor = s.SunriseGlowStartColor;
+            s.SunriseGlowStartColor = "blue";
+            Check(s.SunriseGlowStartColor == startColor, "invalid start color is ignored");
+            s.SunriseGlowStartColor = "#445566";
+            Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunriseGlowStartColor == "#445566", "start color saved and loaded");
+            var single = JsonConvert.DeserializeObject<PluginSettings>("{\"SunriseGlowColor\":\"#123456\"}");
+            Check(single.SunriseGlowColor == "#123456" && single.SunriseGlowStartColor == startColor, "color of 0.3 becomes the end color");
             s.SunsetGlowColor = "#112233";
             s.ColorEnabled = s.SunsetGlow = true;
             Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunsetGlowColor == "#112233", "color saved and loaded");
@@ -362,7 +439,7 @@ namespace LogicTest
             Check(s.SunsetBoost == 10, "at most 10");
             s.ResetColors();
             Check(s.SunsetBoost == 2, "default boost");
-            Check(s.SunsetGlowColor == glow && s.DayKelvin == 5500 && s.NightKelvin == 2000 && s.ColorEnabled && s.SunsetGlow, "default colors, switches are kept");
+            Check(s.SunsetGlowColor == glow && s.SunriseGlowStartColor == startColor && s.DayKelvin == 5500 && s.NightKelvin == 2000 && s.ColorEnabled && s.SunsetGlow, "default colors, switches are kept");
             var broken = JsonConvert.DeserializeObject<PluginSettings>("{\"LightIds\":null,\"Simulations\":null}");
             broken.Normalize();
             Check(!broken.IsConfigured && broken.Simulations.Count == 0 && broken.TurnOnLights, "missing values");
@@ -710,7 +787,9 @@ namespace LogicTest
             await r.Run(3, true, true, 750);
             Check(new[] { "color", "colorwhite", "white", "gradient", "off" }.All(id => r.Bridge.Light(id).Mirek == 182 && r.Bridge.Light(id).Brightness == 100), "noon: 5500 K");
             await r.Run(6, true, true, 1200);
-            var glow = ColorMath.FromHex(r.Settings.SunsetGlowColor);
+            var expected = new LightTarget { Brightness = 50 };
+            ColorCurve.Apply(ref expected, 1200, new SimSchedule(), r.Settings);
+            var glow = expected.GlowColor;
             foreach (var id in new[] { "color", "gradient", "off" })
             {
                 var light = r.Bridge.Light(id);
@@ -902,8 +981,10 @@ namespace LogicTest
             await r.Run(2, false, false, null);
             r.Settings.Enabled = true;
             await r.Run(4, true, true, 750);
-            Check(r.Bridge.Light("color").Brightness == 100 && r.Bridge.Light("color").X == 0.2, "the game takes over without color");
+            Check(Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001 && r.Bridge.Light("strip").Brightness == 100 && r.Bridge.Light("color").Brightness == 60, "preview has priority, the other lights follow the game");
             r.Controller.Preview = null;
+            await r.Run(1.5, true, true, 750);
+            Check(r.Bridge.Light("color").Brightness == 100 && r.Bridge.Light("color").X == 0.2, "then the game takes over without color");
             await r.Run(7, false, false, null);
             Check(r.State() == before, "original state after preview and game");
 
@@ -927,10 +1008,31 @@ namespace LogicTest
             var sent = r.Bridge.Commands.Count;
             r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#0000FF"), true);
             await r.Run(0.5, false, false, null);
-            Check(r.Bridge.Light("color").X < 0.2 && r.Bridge.Commands.Skip(sent).All(c => !c.Contains("dimming")), "new color without interrupting the fade");
+            Check(r.Bridge.Light("color").X < 0.2 && r.Bridge.Light("color").Brightness == 0 && r.Bridge.Commands.Count > sent, "starts again with a new color");
+            // Both colors: from the start to the end and back, at sunset from bright to dark
+            var blue = ColorMath.FromHex("#0000FF");
+            foreach (var evening in new[] { false, true })
+            {
+                r.Controller.Preview = new ColorPreview(blue, red, evening);
+                await r.Run(0.5, false, false, null);
+                Check(r.Bridge.Light("color").X < 0.2 && r.Bridge.Light("color").Brightness == (evening ? 100 : 0), "test begins with the start color, evening: " + evening);
+                await r.Run(1.5, false, false, null);
+                Check(r.Bridge.Light("color").X > 0.69 && r.Bridge.Light("color").Brightness == (evening ? 0 : 100) && r.Bridge.Light("color").On, "changes to the end color, evening: " + evening);
+                await r.Run(10, false, false, null);
+                Check(r.Bridge.Light("color").X < 0.2 && r.Bridge.Light("color").Brightness == (evening ? 100 : 0), "and back, evening: " + evening);
+            }
+            r.Controller.Preview = new ColorPreview(red, false);
+            await r.Run(0.5, false, false, null);
+            sent = r.Bridge.Commands.Count;
+            Check(r.Bridge.Light("color").X > 0.69 && r.Bridge.Light("color").Brightness == 60, "steady while a color is being chosen");
+            await r.Run(15, false, false, null);
+            Check(r.Bridge.Commands.Count == sent, "test waits");
+            r.Controller.Preview = new ColorPreview(blue, red, false);
+            await r.Run(0.5, false, false, null);
+            Check(r.Bridge.Light("color").X < 0.2, "test continues");
             r.Settings.ColorExcludedIds = new List<string> { "gradient" };
             await r.Run(2, false, false, null);
-            Check(r.Bridge.Light("gradient").Gradient.Count == 2 && r.Bridge.Light("gradient").Brightness == 40 && r.Bridge.Light("color").X < 0.2, "deselected light is restored");
+            Check(r.Bridge.Light("gradient").Gradient.Count == 2 && r.Bridge.Light("gradient").Brightness == 40 && r.Bridge.Light("color").X > 0.69, "deselected light is restored");
             r.Controller.Preview = null;
             await r.Run(0.25, false, false, null);
             Check(r.State() == before, "restored after the color test: " + r.State());
@@ -939,14 +1041,38 @@ namespace LogicTest
             await r.Run(5, false, false, null);
             r.Settings.Enabled = true;
             await r.Run(4, true, true, 750);
-            Check(r.Controller.Preview == null && r.Bridge.Light("color").Mirek == 182, "a game ends the color test");
+            Check(r.Controller.Preview != null && Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001 && r.Bridge.Light("white").Mirek == 182, "color test continues during a game");
+            var driving = r.Bridge.Commands.Count;
+            await r.Run(25, true, true, 750);
+            Check(r.Bridge.Commands.Skip(driving).Count(c => c.StartsWith("light color ")) >= 2 && r.Bridge.Commands.Skip(driving).All(c => !c.Contains("mirek") && !c.StartsWith("group")), "only dimming commands meanwhile");
+            await r.Run(3, true, false, null);
+            Check(r.Bridge.Light("white").Brightness == 60 && r.Bridge.Light("color").X > 0.69, "pause during the color test");
+            r.Controller.Preview = null;
+            await r.Run(1.5, true, true, 750);
+            await r.Run(1.5, true, true, 750);
+            Check(r.Bridge.Light("color").Mirek == 182 && r.Bridge.Light("color").Brightness == 100 && !r.Bridge.Light("off").On, "all follow the game again; lights that were off are off");
+            // Choosing a color while driving, at night with the lights off
+            r.Settings.TurnOnLights = true;
+            r.Settings.NightBrightness = 0;
+            await r.Run(8, true, true, 0);
+            r.Controller.Preview = new ColorPreview(red, false);
+            driving = r.Bridge.Commands.Count;
+            await r.Run(0.25, true, true, 0);
+            Check(r.Bridge.Light("color").On && r.Bridge.Light("color").X > 0.69 && !r.Bridge.Light("strip").On, "color at once, even at night");
+            Check(r.Bridge.Commands.Skip(driving).All(c => c.Contains("\"duration\":0")), "without a fade");
+            r.Controller.Preview = null;
+            await r.Run(2, true, true, 0);
+            Check(r.Bridge.Lights.All(l => !l.On), "off again");
+            r.Settings.NightBrightness = 10;
+            r.Settings.TurnOnLights = false;
             await r.Run(10, false, false, null);
             Check(r.State() == before, "original state after color test and game");
             r.Controller.Preview = new ColorPreview(red, true);
             await r.Run(5, false, false, null);
             r.Controller.StartTest(new SimSchedule());
             await r.Run(2, false, false, null);
-            Check(r.Controller.Preview == null && r.Bridge.Light("color").Mirek == 250, "the day/night test ends the color test");
+            Check(r.Bridge.Light("color").X > 0.69 && r.Bridge.Light("white").Mirek == 250, "color test during the day/night test");
+            r.Controller.Preview = null;
             r.Controller.Test.Cancel();
             await r.Run(1, false, false, null);
             Check(r.State() == before, "original state after both tests");
@@ -980,7 +1106,8 @@ namespace LogicTest
             Check(r.Bridge.Light("color").Brightness == 70, "and back");
             r.Settings.Enabled = true;
             await r.Run(4, true, true, 750);
-            Check(r.Controller.Preview == null, "a game ends the test of the menu glow");
+            Check(r.Bridge.Light("color").Brightness == 70 && r.Bridge.Light("white").Brightness == 100, "test of the menu glow while driving");
+            r.Controller.Preview = null;
             await r.Run(10, false, false, null);
             Check(r.State() == before, "restored after the menu glow test");
 

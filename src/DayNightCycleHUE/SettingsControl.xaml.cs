@@ -90,9 +90,9 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _nextCheckUtc;
         private List<HueLight> _allLights = new List<HueLight>();
         private RoomItem _selectedRoom;
-        /// <summary>Glow whose color is being tested or chosen, as in the Tag of its buttons; null if there is none.</summary>
+        /// <summary>Glow being tested and color being chosen, as in the Tag of their buttons; null if there is none.</summary>
         private string _colorTest;
-        private string _chosenGlow;
+        private string _chosenColor;
         private Func<string> _bridgeMessage = () => "";
         private CancellationTokenSource _cancel = new CancellationTokenSource();
 
@@ -189,7 +189,7 @@ namespace User.DayNightCycleHuePlugin
         public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
 
         private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.Light.CanColor); } }
-        public bool CanTestColor { get { return _colorTest != null || (HasColorLight && _plugin.Controller != null && _plugin.Controller.CanStartTest); } }
+        public bool CanTestColor { get { return _colorTest != null || (HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
         public string SunriseTestText { get { return ColorTestText("Sunrise"); } }
         public string SunsetTestText { get { return ColorTestText("Sunset"); } }
         public string MenuTestText { get { return ColorTestText("Menu"); } }
@@ -311,6 +311,8 @@ namespace User.DayNightCycleHuePlugin
                     if (!Settings.ColorEnabled) { _colorTest = null; }
                     UpdatePreview();
                     break;
+                case nameof(PluginSettings.SunriseGlowStartColor):
+                case nameof(PluginSettings.SunsetGlowStartColor):
                 case nameof(PluginSettings.SunriseGlowColor):
                 case nameof(PluginSettings.SunsetGlowColor):
                 case nameof(PluginSettings.MenuGlowColor):
@@ -361,7 +363,7 @@ namespace User.DayNightCycleHuePlugin
 
         private void Refresh()
         {
-            // A game or the day-night cycle test has ended the color test.
+            // The color test was ended by the plugin, e.g. because the bridge was removed.
             if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _colorTest = null; }
             _statusText = BuildStatus();
             _errorText = BuildError();
@@ -609,8 +611,8 @@ namespace User.DayNightCycleHuePlugin
         private void ColorField_Click(object sender, RoutedEventArgs e)
         {
             ColorPopup.PlacementTarget = (UIElement)sender;
-            _chosenGlow = (string)((FrameworkElement)sender).Tag;
-            Wheel.SelectedColor = GlowColor(_chosenGlow);
+            _chosenColor = (string)((FrameworkElement)sender).Tag;
+            Wheel.SelectedColor = GlowColor(_chosenColor);
             ColorPopup.IsOpen = true;
             UpdatePreview();
         }
@@ -618,21 +620,25 @@ namespace User.DayNightCycleHuePlugin
         private void Wheel_ColorPicked(object sender, EventArgs e)
         {
             var color = Wheel.SelectedColor;
-            switch (_chosenGlow)
+            switch (_chosenColor)
             {
-                case "Sunrise": Settings.SunriseGlowColor = color; break;
-                case "Sunset": Settings.SunsetGlowColor = color; break;
+                case "SunriseStart": Settings.SunriseGlowStartColor = color; break;
+                case "SunriseEnd": Settings.SunriseGlowColor = color; break;
+                case "SunsetStart": Settings.SunsetGlowStartColor = color; break;
+                case "SunsetEnd": Settings.SunsetGlowColor = color; break;
                 case "Menu": Settings.MenuGlowColor = color; break;
             }
             UpdatePreview();
         }
 
-        private string GlowColor(string glow)
+        private string GlowColor(string field)
         {
-            switch (glow)
+            switch (field)
             {
-                case "Sunrise": return Settings.SunriseGlowColor;
-                case "Sunset": return Settings.SunsetGlowColor;
+                case "SunriseStart": return Settings.SunriseGlowStartColor;
+                case "SunriseEnd": return Settings.SunriseGlowColor;
+                case "SunsetStart": return Settings.SunsetGlowStartColor;
+                case "SunsetEnd": return Settings.SunsetGlowColor;
                 case "Menu": return Settings.MenuGlowColor;
                 default: return null;
             }
@@ -643,7 +649,7 @@ namespace User.DayNightCycleHuePlugin
             UpdatePreview();
         }
 
-        /// <summary>Starts or ends the color test; the other button continues it with its own color.</summary>
+        /// <summary>Starts or ends the color test; the button of another glow changes to its test.</summary>
         private void ColorTest_Click(object sender, RoutedEventArgs e)
         {
             var glow = (string)((FrameworkElement)sender).Tag;
@@ -653,20 +659,29 @@ namespace User.DayNightCycleHuePlugin
         }
 
         /// <summary>
-        /// Shows the color of the open color wheel or of the running color test on the selected color lights;
-        /// without both, they are restored.
+        /// Shows the color of the open color wheel or else the running color test on the selected color lights;
+        /// without both, they are restored. A test continues when the color wheel is closed.
         /// </summary>
         private void UpdatePreview()
         {
             var controller = _plugin.Controller;
             if (controller == null) { return; }
             if (!HasColorLight) { _colorTest = null; }
-            var color = ColorPopup.IsOpen ? Wheel.SelectedColor : GlowColor(_colorTest);
-            // A running test keeps its brightness while another color is being chosen.
-            var isMenu = (_colorTest ?? _chosenGlow) == "Menu";
-            controller.Preview = color != null && HasColorLight ? new ColorPreview(ColorMath.FromHex(color), _colorTest != null, isMenu) : null;
+            controller.Preview = HasColorLight ? BuildPreview() : null;
         }
 
+        private ColorPreview BuildPreview()
+        {
+            // The color being chosen is shown steadily, so that it can be judged.
+            if (ColorPopup.IsOpen) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), false, _chosenColor == "Menu"); }
+            switch (_colorTest)
+            {
+                case "Sunrise": return new ColorPreview(ColorMath.FromHex(Settings.SunriseGlowStartColor), ColorMath.FromHex(Settings.SunriseGlowColor), false);
+                case "Sunset": return new ColorPreview(ColorMath.FromHex(Settings.SunsetGlowStartColor), ColorMath.FromHex(Settings.SunsetGlowColor), true);
+                case "Menu": return new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true, true);
+                default: return null;
+            }
+        }
         private void ResetColors_Click(object sender, RoutedEventArgs e)
         {
             Settings.ResetColors();

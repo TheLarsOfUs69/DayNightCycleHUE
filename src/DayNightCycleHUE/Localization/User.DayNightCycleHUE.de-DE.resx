@@ -95,10 +95,19 @@
     <value>Simulation</value>
   </data>
   <data name="UI_Column_Sunrise" xml:space="preserve">
-    <value>Sonnenaufgang</value>
+    <value>Aufgang</value>
   </data>
   <data name="UI_Column_Sunset" xml:space="preserve">
-    <value>Sonnenuntergang</value>
+    <value>Untergang</value>
+  </data>
+  <data name="UI_Column_GlowStart" xml:space="preserve">
+    <value>Röte ab</value>
+  </data>
+  <data name="UI_Column_GlowEnd" xml:space="preserve">
+    <value>Röte bis</value>
+  </data>
+  <data name="UI_Glow_Tooltip" xml:space="preserve">
+    <value>Zwischen diesen Zeiten zeigen die Farblichter die Röte, wenn sie unter Farbsteuerung eingeschaltet ist. Das Ende muss nach dem Anfang liegen. Beide wandern mit Sonnenaufgang oder Sonnenuntergang mit. Pfeiltasten hoch und runter: 5 Minuten später oder früher.</value>
   </data>
   <data name="UI_Column_RampUp" xml:space="preserve">
     <value>Anstieg</value>
@@ -187,6 +196,9 @@
   <data name="UI_Color_LowSun" xml:space="preserve">
     <value>Sonnenauf- und -untergang</value>
   </data>
+  <data name="UI_Color_Night_Tooltip" xml:space="preserve">
+    <value>Weißton, wenn die Lichter nachts anbleiben. Wirkt nur, wenn die Helligkeit für die Nacht über 0 % liegt.</value>
+  </data>
   <data name="UI_Color_Glow" xml:space="preserve">
     <value>Leuchtfarbe</value>
   </data>
@@ -206,7 +218,19 @@
     <value>Multipliziert während der Röte die berechnete Helligkeit der Farblichter (1 bis 10). 1 ändert nichts, 2 ist doppelt so hell. Nie heller als die Helligkeit für den Tag. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Nur für Lichter, die Farben zeigen können. Die Röte ist am stärksten, wenn die Sonne am Horizont steht, und geht dann allmählich in die Weißtöne über. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
+    <value>Nur für Lichter, die Farben zeigen können. Die Röte erscheint zwischen den Zeiten in der Liste der Simulationen. Sie blendet mit der Anfangsfarbe ein, geht allmählich in die Endfarbe über und blendet aus; jede Farbe bekommt die Hälfte der Zeit. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
+  </data>
+  <data name="UI_Color_Start" xml:space="preserve">
+    <value>Anfang</value>
+  </data>
+  <data name="UI_Color_End" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="UI_Color_ChooseStart" xml:space="preserve">
+    <value>Farbe am Anfang der Röte auswählen</value>
+  </data>
+  <data name="UI_Color_ChooseEnd" xml:space="preserve">
+    <value>Farbe am Ende der Röte auswählen</value>
   </data>
   <data name="UI_Color_Choose" xml:space="preserve">
     <value>Farbe auswählen</value>
@@ -215,13 +239,13 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>Die ausgewählten Farblichter zeigen diese Farbe und werden je 10 Sekunden lang heller und dunkler, bis du abbrichst. Nicht verfügbar, während ein Spiel oder der Tag-Nacht-Zyklus-Test läuft.</value>
+    <value>Die ausgewählten Farblichter wechseln in je 10 Sekunden von der Anfangsfarbe zur Endfarbe und zurück: Morgens werden sie dabei heller, abends dunkler. Der Test läuft, bis du abbrichst, auch während ein Spiel läuft.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
-    <value>Die ausgewählten Farblichter zeigen die Menüfarbe mit der Helligkeit für Menü, Pause und Replay, bis du abbrichst. Nicht verfügbar, während ein Spiel oder der Tag-Nacht-Zyklus-Test läuft.</value>
+    <value>Die ausgewählten Farblichter zeigen die Menüfarbe mit der Helligkeit für Menü, Pause und Replay, bis du abbrichst. Das geht auch, während ein Spiel läuft.</value>
   </data>
   <data name="UI_Color_Preview" xml:space="preserve">
-    <value>Solange dieses Fenster offen ist und kein Spiel läuft, zeigen die ausgewählten Farblichter die Farbe an.</value>
+    <value>Solange dieses Fenster offen ist, zeigen die ausgewählten Farblichter die Farbe an, auch während ein Spiel oder ein Test läuft.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
     <value>Passt Philips-Hue-Lichter an die Tageszeit in der Simulation an.</value>

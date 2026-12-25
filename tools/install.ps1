@@ -11,11 +11,6 @@ $root = Split-Path $PSScriptRoot
 $bin = "$root\src\DayNightCycleHUE\bin\Release"
 if (-not (Test-Path "$bin\User.DayNightCycleHUE.dll")) { throw 'Plugin not built yet. Run tools\test.ps1 first.' }
 
-# Never restart SimHub while a sim is running.
-$running = '0'
-try { $running = (Invoke-WebRequest 'http://localhost:8888/api/GetProperty/DataCorePlugin.GameRunning' -UseBasicParsing -TimeoutSec 5).Content.Trim() } catch { }
-if ($running -ne '0') { throw 'A sim is running. Close it and try again.' }
-
 $simHub = Get-Process SimHubWPF -ErrorAction SilentlyContinue
 if ($simHub) {
     # Close normally (without /F), so that SimHub saves its settings. Needs administrator rights.

@@ -68,10 +68,17 @@ namespace User.DayNightCycleHuePlugin
         public const int DefaultSunset = 20 * 60;
         public const double DefaultRamp = 1;
         public const double MaxRamp = 2;
+        /// <summary>The glow ends at least this many minutes after its start.</summary>
+        public const int MinGlowMinutes = 5;
+        private const int HalfDay = ClockTime.MinutesPerDay / 2;
 
         private string _name = "";
         private int _sunriseMinutes = DefaultSunrise;
         private int _sunsetMinutes = DefaultSunset;
+        private int _sunriseGlowStart = -30;
+        private int _sunriseGlowEnd = 60;
+        private int _sunsetGlowStart = -60;
+        private int _sunsetGlowEnd = 30;
         private double _rampUp = DefaultRamp;
         private double _rampDown = DefaultRamp;
         private bool _enabled;
@@ -93,14 +100,79 @@ namespace User.DayNightCycleHuePlugin
         public string Sunrise
         {
             get { return ClockTime.Format(_sunriseMinutes); }
-            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); }
+            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); RaiseGlow(); }
         }
 
         /// <summary>Sunset as "HH:mm"; invalid input is ignored.</summary>
         public string Sunset
         {
             get { return ClockTime.Format(_sunsetMinutes); }
-            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); }
+            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); RaiseGlow(); }
+        }
+
+        /// <summary>
+        /// Beginning and end of the glow in minutes relative to sunrise or sunset, negative before it. This way, they
+        /// move along, and times after midnight are in the right order.
+        /// </summary>
+        public int SunriseGlowStartOffset { get { return _sunriseGlowStart; } set { _sunriseGlowStart = value; } }
+        public int SunriseGlowEndOffset { get { return _sunriseGlowEnd; } set { _sunriseGlowEnd = value; } }
+        public int SunsetGlowStartOffset { get { return _sunsetGlowStart; } set { _sunsetGlowStart = value; } }
+        public int SunsetGlowEndOffset { get { return _sunsetGlowEnd; } set { _sunsetGlowEnd = value; } }
+
+        /// <summary>As "HH:mm"; invalid input is ignored, and a time in the wrong order is replaced by the nearest possible one.</summary>
+        [JsonIgnore]
+        public string SunriseGlowStart
+        {
+            get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowStart); }
+            set { Set(ref _sunriseGlowStart, Math.Min(Offset(value, _sunriseMinutes, _sunriseGlowStart), _sunriseGlowEnd - MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunriseGlowEnd
+        {
+            get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowEnd); }
+            set { Set(ref _sunriseGlowEnd, Math.Max(Offset(value, _sunriseMinutes, _sunriseGlowEnd), _sunriseGlowStart + MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunsetGlowStart
+        {
+            get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowStart); }
+            set { Set(ref _sunsetGlowStart, Math.Min(Offset(value, _sunsetMinutes, _sunsetGlowStart), _sunsetGlowEnd - MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunsetGlowEnd
+        {
+            get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowEnd); }
+            set { Set(ref _sunsetGlowEnd, Math.Max(Offset(value, _sunsetMinutes, _sunsetGlowEnd), _sunsetGlowStart + MinGlowMinutes)); }
+        }
+
+        private static int Offset(string time, int sun, int current)
+        {
+            int minutes;
+            return ClockTime.TryParse(time, out minutes) ? (minutes - sun + HalfDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay - HalfDay : current;
+        }
+
+        private void RaiseGlow()
+        {
+            Raise(nameof(SunriseGlowStart));
+            Raise(nameof(SunriseGlowEnd));
+            Raise(nameof(SunsetGlowStart));
+            Raise(nameof(SunsetGlowEnd));
+        }
+
+        /// <summary>Repairs values from a file edited by hand.</summary>
+        internal void Normalize()
+        {
+            Order(ref _sunriseGlowStart, ref _sunriseGlowEnd);
+            Order(ref _sunsetGlowStart, ref _sunsetGlowEnd);
+        }
+
+        private static void Order(ref int start, ref int end)
+        {
+            start = Math.Max(-HalfDay, Math.Min(HalfDay - 1 - MinGlowMinutes, start));
+            end = Math.Max(start + MinGlowMinutes, Math.Min(HalfDay - 1, end));
         }
 
         /// <summary>How quickly it gets bright in the morning: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
@@ -157,6 +229,12 @@ namespace User.DayNightCycleHuePlugin
         {
             Sunrise = ClockTime.Format(DefaultSunrise);
             Sunset = ClockTime.Format(DefaultSunset);
+            var normal = new SimSchedule();
+            _sunriseGlowStart = normal._sunriseGlowStart;
+            _sunriseGlowEnd = normal._sunriseGlowEnd;
+            _sunsetGlowStart = normal._sunsetGlowStart;
+            _sunsetGlowEnd = normal._sunsetGlowEnd;
+            RaiseGlow();
             RampUp = DefaultRamp;
             RampDown = DefaultRamp;
         }
@@ -175,7 +253,9 @@ namespace User.DayNightCycleHuePlugin
         public const double MinBoost = 1;
         public const double MaxBoost = 10;
         private const double DefaultBoost = 2;
+        private const string DefaultSunriseStartColor = "#6E9BFF";
         private const string DefaultSunriseColor = "#FF8C69";
+        private const string DefaultSunsetStartColor = "#FFA820";
         private const string DefaultSunsetColor = "#FF4A14";
         private const string DefaultMenuColor = "#3C6EFF";
 
@@ -201,7 +281,9 @@ namespace User.DayNightCycleHuePlugin
         private int _idleKelvin = DefaultIdleKelvin;
         private bool _sunriseGlow;
         private bool _sunsetGlow;
+        private string _sunriseGlowStartColor = DefaultSunriseStartColor;
         private string _sunriseGlowColor = DefaultSunriseColor;
+        private string _sunsetGlowStartColor = DefaultSunsetStartColor;
         private string _sunsetGlowColor = DefaultSunsetColor;
         private bool _menuGlow;
         private string _menuGlowColor = DefaultMenuColor;
@@ -233,7 +315,9 @@ namespace User.DayNightCycleHuePlugin
         public List<string> PlugIds { get; set; } = new List<string>();
 
         public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
-        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); } }
+        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); } }
+        /// <summary>Otherwise the lights are off at night and its white tone has no effect.</summary>
+        [JsonIgnore] public bool IsLitAtNight { get { return _nightBrightness > 0; } }
         public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
         /// <summary>Below this value the lamps no longer get visibly darker.</summary>
         public int MinimumBrightness { get { return _minimumBrightness; } set { Set(ref _minimumBrightness, Clamp(value, 1, 20)); } }
@@ -287,7 +371,12 @@ namespace User.DayNightCycleHuePlugin
         public int IdleKelvin { get { return _idleKelvin; } set { Set(ref _idleKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
         public bool SunriseGlow { get { return _sunriseGlow; } set { Set(ref _sunriseGlow, value); } }
         public bool SunsetGlow { get { return _sunsetGlow; } set { Set(ref _sunsetGlow, value); } }
-        /// <summary>As "#RRGGBB"; invalid values are ignored.</summary>
+        /// <summary>
+        /// The glow changes from the start color to the other one, which is the only color of version 0.3 and keeps its name.
+        /// As "#RRGGBB"; invalid values are ignored.
+        /// </summary>
+        public string SunriseGlowStartColor { get { return _sunriseGlowStartColor; } set { Set(ref _sunriseGlowStartColor, ValidColor(value, _sunriseGlowStartColor)); } }
+        public string SunsetGlowStartColor { get { return _sunsetGlowStartColor; } set { Set(ref _sunsetGlowStartColor, ValidColor(value, _sunsetGlowStartColor)); } }
         public string SunriseGlowColor { get { return _sunriseGlowColor; } set { Set(ref _sunriseGlowColor, ValidColor(value, _sunriseGlowColor)); } }
         public string SunsetGlowColor { get { return _sunsetGlowColor; } set { Set(ref _sunsetGlowColor, ValidColor(value, _sunsetGlowColor)); } }
 
@@ -332,7 +421,9 @@ namespace User.DayNightCycleHuePlugin
             LowSunKelvin = DefaultLowSunKelvin;
             NightKelvin = DefaultNightKelvin;
             IdleKelvin = DefaultIdleKelvin;
+            SunriseGlowStartColor = DefaultSunriseStartColor;
             SunriseGlowColor = DefaultSunriseColor;
+            SunsetGlowStartColor = DefaultSunsetStartColor;
             SunsetGlowColor = DefaultSunsetColor;
             MenuGlowColor = DefaultMenuColor;
             SunriseBoost = DefaultBoost;
@@ -361,6 +452,7 @@ namespace User.DayNightCycleHuePlugin
                 .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First());
             Simulations = new ObservableCollection<SimSchedule>(valid);
+            foreach (var s in Simulations) { s.Normalize(); }
         }
 
         /// <summary>Another room or bridge: the selection no longer applies.</summary>

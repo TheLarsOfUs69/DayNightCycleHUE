@@ -13,6 +13,7 @@
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
 - Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
+  A running sim is no reason to wait (decided by the user).
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
   the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.
 - Never log or commit the application key of the bridge or its address. Paths of the old API contain the key: always pass a
@@ -29,6 +30,14 @@
   no color command may be sent, so that the lights keep their own color.
 - Lights that can only be dimmed never get a color command. Lights with white tones do not take part in the glow
   and its boost (decided by the user).
+- An open color picker and the color tests always override the control, also during a game or the day-night cycle test, and show
+  a new color without a fade. Only the color lights are affected (decided by the user, needed for fine-tuning).
+- Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
+  before sunrise and after sunset.
+- Sunrise and sunset glow have a start and an end color with equal shares of the time (decided by the user). `SunriseGlowColor` and
+  `SunsetGlowColor` are the end colors: they were the only ones in 0.3 and keep their stored names.
+- During a glow, the white tone stays the one of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise
+  glow look hard). Lights without colors follow the same white.
 - The color wheel uses the gamut of the lights, not sRGB: with sRGB, the colors looked much paler than in the Hue app (confirmed).
 - Brightness and color are sent in one command per light; a room command is only used if it is the same for all lights.
 - After a restore, the saved state counts for a few seconds instead of the bridge's answer, which may still contain the plugin's color.

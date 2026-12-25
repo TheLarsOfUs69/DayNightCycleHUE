@@ -100,6 +100,15 @@
   <data name="UI_Column_Sunset" xml:space="preserve">
     <value>Sunset</value>
   </data>
+  <data name="UI_Column_GlowStart" xml:space="preserve">
+    <value>Glow Start</value>
+  </data>
+  <data name="UI_Column_GlowEnd" xml:space="preserve">
+    <value>Glow End</value>
+  </data>
+  <data name="UI_Glow_Tooltip" xml:space="preserve">
+    <value>The color lights show the glow between these times if it is switched on under Color Control. The end must be after the start. Both move along with sunrise or sunset. Arrow keys up and down: 5 minutes later or earlier.</value>
+  </data>
   <data name="UI_Column_RampUp" xml:space="preserve">
     <value>Ramp-Up</value>
   </data>
@@ -187,6 +196,9 @@
   <data name="UI_Color_LowSun" xml:space="preserve">
     <value>Sunrise and sunset</value>
   </data>
+  <data name="UI_Color_Night_Tooltip" xml:space="preserve">
+    <value>White tone while the lights stay on at night. Only has an effect if the brightness for the night is above 0 %.</value>
+  </data>
   <data name="UI_Color_Glow" xml:space="preserve">
     <value>Glow</value>
   </data>
@@ -206,7 +218,19 @@
     <value>Multiplies the calculated brightness of the color lights during the glow (1 to 10). 1 changes nothing, 2 is twice as bright. Never brighter than the brightness set for the day. Arrow keys up and down: 0.1 more or less.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Only for lights that can show colors. Sunrise and sunset glow are strongest while the sun is at the horizon and then change gradually into the white tones. The menu glow is shown in the menu, during a pause and in a replay.</value>
+    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the list of simulations. They fade in with the start color, change gradually into the end color and fade out; each color gets half of the time. The menu glow is shown in the menu, during a pause and in a replay.</value>
+  </data>
+  <data name="UI_Color_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="UI_Color_End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="UI_Color_ChooseStart" xml:space="preserve">
+    <value>Choose the color at the beginning of the glow</value>
+  </data>
+  <data name="UI_Color_ChooseEnd" xml:space="preserve">
+    <value>Choose the color at the end of the glow</value>
   </data>
   <data name="UI_Color_Choose" xml:space="preserve">
     <value>Choose color</value>
@@ -215,13 +239,13 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>The selected color lights show this color and dim up and down, 10 seconds each, until you cancel. Not available while a game or the day-night cycle test is running.</value>
+    <value>The selected color lights change from the start color to the end color and back, 10 seconds each: at sunrise they get brighter, at sunset darker. Runs until you cancel, even while a game is running.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
-    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel. Not available while a game or the day-night cycle test is running.</value>
+    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel, even while a game is running.</value>
   </data>
   <data name="UI_Color_Preview" xml:space="preserve">
-    <value>The selected color lights show the color while this window is open, unless a game is running.</value>
+    <value>The selected color lights show the color while this window is open, even while a game or a test is running.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
     <value>Adjusts Philips Hue lights to the time of day in the simulation.</value>

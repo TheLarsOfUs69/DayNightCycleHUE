@@ -438,6 +438,24 @@ namespace UiTest
             return pixels;
         }
 
+        /// <summary>
+        /// The page has an opaque background, so transparent pixels mean that Windows has delivered an empty picture.
+        /// It is reported and taken again; a picture without the marker is not repeated.
+        /// </summary>
+        private static byte[] PagePixels(FrameworkElement control)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var pixels = Pixels(control);
+                if (pixels[3] == 255) { return pixels; }
+                Console.WriteLine("  empty picture, attempt " + attempt);
+                if (attempt == 5) { throw new InvalidOperationException("Windows only delivers empty pictures"); }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Pump();
+            }
+        }
+
         /// <summary>The line stands out from its background at any time, above and below the curve.</summary>
         private static void CheckMarker(DayNightCycleHUE plugin, SettingsControl control, string folder, string theme)
         {
@@ -451,7 +469,7 @@ namespace UiTest
                     marker.Time = hour * 60;
                     control.UpdateLayout();
                     Pump();
-                    var pixels = Pixels(control);
+                    var pixels = PagePixels(control);
                     Func<int, int, double> luminance = (px, py) =>
                     {
                         var i = (py * width + px) * 4;
@@ -467,7 +485,7 @@ namespace UiTest
                             var line = luminance((int)p.X + dx, (int)p.Y);
                             best = Math.Max(best, (Math.Max(line, background) + 0.05) / (Math.Min(line, background) + 0.05));
                         }
-                        Check(best >= 3, theme + ", color " + color + ", " + hour + " h, height " + y + ": contrast " + best);
+                        Check(best >= 3, theme + ", color " + color + ", " + hour + " h, height " + y + ": contrast " + best + ", marker at " + marker.Time);
                     }
                     if (hour == 0.5 || hour == 6.5 || hour == 12.5 || hour == 19.5) { Save((FrameworkElement)marker.Parent, folder, "marker-" + theme + (color ? "-color-" : "-plain-") + (int)hour); }
                 }

@@ -47,15 +47,16 @@ namespace User.DayNightCycleHuePlugin
     }
 
     /// <summary>
-    /// Runs through sunrise or sunset including the times of the glow, again and again until it is cancelled.
-    /// While the lights are off, the time is cut short.
+    /// Runs through sunrise or sunset including the times of the glow and a moment of night, again and again until it is cancelled.
     /// </summary>
     public sealed class GlowTest : LightTest
     {
-        /// <summary>Minutes shown before and after sunrise or sunset and the glow.</summary>
+        /// <summary>Minutes of daylight shown beyond sunrise or sunset and the glow.</summary>
         public const int Margin = 30;
-        /// <summary>After this time without light, the clock jumps.</summary>
-        public const double DarkSeconds = 2;
+        /// <summary>The lights stay dark for this time.</summary>
+        public const double NightSeconds = 3;
+        /// <summary>At sunset, the last command may come a second late and then still has to fade.</summary>
+        public const double FadeOutSeconds = 2;
 
         private readonly PluginSettings _settings;
         private DateTime? _lastUtc;
@@ -63,7 +64,6 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _holdUntilUtc;
         /// <summary>Minutes of the simulation since the beginning of the range.</summary>
         private double _travelled;
-        private double _darkSeconds;
 
         public GlowTest(SimSchedule schedule, PluginSettings settings, bool isSunset) : base(schedule)
         {
@@ -75,8 +75,33 @@ namespace User.DayNightCycleHuePlugin
 
         public bool IsSunset { get; private set; }
 
-        private int Start { get { return Math.Min(0, IsSunset ? Schedule.SunsetGlowStartOffset : Schedule.SunriseGlowStartOffset) - Margin; } }
-        private int End { get { return Math.Max(0, IsSunset ? Schedule.SunsetGlowEndOffset : Schedule.SunriseGlowEndOffset) + Margin; } }
+        /// <summary>Minutes relative to sunrise or sunset. At sunrise, the range begins with the night before the first light.</summary>
+        private double Start
+        {
+            get { return IsSunset ? Math.Min(0, Schedule.SunsetGlowStartOffset) - Margin : NightOffset() - NightSeconds * Speed; }
+        }
+
+        /// <summary>At sunset, the range ends with the night after the last light.</summary>
+        private double End
+        {
+            get { return IsSunset ? NightOffset() + (FadeOutSeconds + NightSeconds) * Speed : Math.Max(0, Schedule.SunriseGlowEndOffset) + Margin; }
+        }
+
+        /// <summary>Last minute of the night before sunrise or first one after sunset.</summary>
+        private int NightOffset()
+        {
+            var step = IsSunset ? 1 : -1;
+            var offset = 0;
+            while (Math.Abs(offset) < ClockTime.MinutesPerDay / 2 && !IsNight(offset)) { offset += step; }
+            return offset;
+        }
+
+        /// <summary>Nothing changes any more. If the lights are on at night, a glow is also visible in the dark.</summary>
+        private bool IsNight(int offset)
+        {
+            if (!IsDark(ToTime(offset))) { return false; }
+            return !_settings.IsLitAtNight || (IsSunset ? offset >= Schedule.SunsetGlowEndOffset : offset <= Schedule.SunriseGlowStartOffset);
+        }
 
         public override GameSnapshot Next(DateTime utcNow)
         {
@@ -87,7 +112,6 @@ namespace User.DayNightCycleHuePlugin
             }
             var seconds = (utcNow - _lastUtc.Value).TotalSeconds;
             _lastUtc = utcNow;
-            _darkSeconds = IsOff(_travelled) ? _darkSeconds + seconds : 0;
             if (utcNow > _holdUntilUtc) { Advance(Math.Min(seconds, (utcNow - _holdUntilUtc).TotalSeconds), utcNow); }
             var time = Time(_travelled);
             TimeOfDay = (int)time;
@@ -97,13 +121,8 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>The times are read on every step, as they may be changed during the test.</summary>
         private void Advance(double seconds, DateTime utcNow)
         {
-            var length = End - Start;
             _travelled += seconds * Speed;
-            if (_darkSeconds >= DarkSeconds)
-            {
-                while (_travelled < length && IsOff(_travelled)) { _travelled++; }
-            }
-            if (_travelled < length) { return; }
+            if (_travelled < End - Start) { return; }
             Pass++;
             Restart(utcNow);
         }
@@ -111,19 +130,22 @@ namespace User.DayNightCycleHuePlugin
         private void Restart(DateTime utcNow)
         {
             _travelled = 0;
-            _darkSeconds = 0;
             _holdUntilUtc = utcNow.AddSeconds(_settings.TransitionSeconds);
-        }
-
-        private bool IsOff(double travelled)
-        {
-            return !_settings.IsLitAtNight && IsDark(Time(travelled));
         }
 
         private double Time(double travelled)
         {
+            var offset = Start + travelled;
+            // A night may be shorter than the time shown: the clock waits instead of running into the other day.
+            var night = NightOffset();
+            if ((IsSunset ? offset > night : offset < night) && !IsNight((int)Math.Floor(offset))) { offset = night; }
+            return ToTime(offset);
+        }
+
+        private double ToTime(double offset)
+        {
             var sun = IsSunset ? Schedule.SunsetMinutes : Schedule.SunriseMinutes;
-            return ((sun + Start + travelled) % ClockTime.MinutesPerDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
+            return ((sun + offset) % ClockTime.MinutesPerDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
         }
     }
 }

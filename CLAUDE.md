@@ -46,7 +46,8 @@
   and its boost (decided by the user).
 - An open color picker and the test of the menu glow always override the control, also during a game or a test, and show
   a new color without a fade. Only the color lights are affected (decided by the user, needed for fine-tuning).
-- The sunrise and sunset tests run through the real course of all controlled lights in a loop, also during a game (decided by the user).
+- The sunrise and sunset tests run through the real course of all controlled lights in a loop, also during a game, with 3 seconds
+  of real night after the fade (decided by the user: with less, they seemed to break off).
 - The boost never exceeds the brightness of the day; its flat top in the chart is correct (confirmed by the user).
 - Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
   before sunrise and after sunset.

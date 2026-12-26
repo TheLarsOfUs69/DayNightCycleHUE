@@ -339,7 +339,7 @@ namespace UiTest
             control.SelectedSimulation = other;
             click(sunriseTest);
             var glowTest = controller.Test as GlowTest;
-            Check(ReferenceEquals(control.SelectedSimulation, active) && control.HeadTime == "05:30" && control.StatusText == "Der Sonnenaufgang-Test l\u00E4uft." && !control.IsTesting && control.TestText.StartsWith("--:--"), "sunrise of the active simulation: " + control.HeadTime + " " + control.StatusText);
+            Check(ReferenceEquals(control.SelectedSimulation, active) && string.CompareOrdinal(control.HeadTime, "05:00") >= 0 && string.CompareOrdinal(control.HeadTime, "05:40") < 0 && control.StatusText == "Der Sonnenaufgang-Test l\u00E4uft." && !control.IsTesting && control.TestText.StartsWith("--:--"), "sunrise of the active simulation: " + control.HeadTime + " " + control.StatusText);
             Check(glowTest != null && !glowTest.IsSunset && (string)sunriseTest.Content == "Abbrechen" && (string)sunsetTest.Content == "Test", "sunrise test started");
             click(sunrise);
             wheel.Pick(new Point(1000, 125));

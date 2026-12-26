@@ -9,6 +9,12 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.5.1] - 2026-12-26
+
+### Changed
+
+- The tests of the sunrise and sunset glow include about 3 seconds of night, so that they no longer seem to break off.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

@@ -1090,7 +1090,7 @@ namespace LogicTest
             Check(r.Bridge.Commands.Count == count && !r.Controller.LastError.HasValue && !r.Controller.IsControlling, "nothing to show");
         }
 
-        /// <summary>Both ranges are repeated completely, only the time without light is cut short.</summary>
+        /// <summary>Both ranges are repeated completely, with 3 seconds of night.</summary>
         private static void TestGlowClock()
         {
             foreach (var times in new[] { "05:00-20:00", "00:20-23:40", "07:00-17:00" })
@@ -1101,25 +1101,33 @@ namespace LogicTest
                 var schedule = new SimSchedule { Sunrise = times.Substring(0, 5), Sunset = times.Substring(6) };
                 var settings = new PluginSettings { NightBrightness = night };
                 var sun = sunset ? schedule.SunsetMinutes : schedule.SunriseMinutes;
-                int first = (sunset ? -60 : -30) - 30, last = (sunset ? 30 : 60) + 30;
+                // Range that has to be shown: the whole glow as far as it is visible, and daylight or night beyond it
+                Func<double, bool> isNight = m => DaylightCurve.Daylight(((sun + m) % 1440 + 1440) % 1440, schedule.SunriseMinutes, schedule.SunsetMinutes) <= 0
+                    && (night == 0 || (sunset ? m >= 30 : m <= -30));
+                int first = sunset ? -90 : -150, last = sunset ? 150 : 90;
                 var test = new GlowTest(schedule, settings, sunset);
                 var now = new DateTime(2026, 1, 1);
-                double dark = 0, longest = 0;
+                double dark = 0;
+                var nights = new List<double>();
                 var seen = new HashSet<int>();
-                for (var i = 0; i < 400; i++, now = now.AddSeconds(0.25))
+                for (var i = 0; i < 600; i++, now = now.AddSeconds(0.25))
                 {
                     var time = test.Next(now).TimeOfDay.Value;
                     var offset = ((time - sun + 720) % 1440 + 1440) % 1440 - 720;
                     if (offset < first - 0.01 || offset > last + 0.01) { Check(false, name + ": outside of the range: " + offset); break; }
-                    var off = night == 0 && DaylightCurve.Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes) <= 0;
-                    dark = off ? dark + 0.25 : 0;
-                    longest = Math.Max(longest, dark);
-                    if (!off) { seen.Add((int)Math.Floor(offset / 10)); }
+                    if (isNight(offset)) { dark += 0.25; }
+                    else
+                    {
+                        if (dark > 0) { nights.Add(dark); }
+                        dark = 0;
+                        seen.Add((int)Math.Floor(offset / 10));
+                    }
                 }
-                var bright = Enumerable.Range(first, last - first).Where(m => night > 0 || DaylightCurve.Daylight(sun + m, schedule.SunriseMinutes, schedule.SunsetMinutes) > 0).Select(m => (int)Math.Floor(m / 10.0)).Distinct().Count();
+                var bright = Enumerable.Range(0, 720).TakeWhile(m => !isNight(sunset ? m : -m)).Select(m => sunset ? m : -m).Concat(Enumerable.Range(0, 90).Select(m => sunset ? -m : m)).Select(m => (int)Math.Floor(m / 10.0)).Distinct().Count();
                 Check(seen.Count >= bright, name + ": whole range is shown: " + seen.Count + "/" + bright);
+                // Both contain 2 seconds for fading out.
+                Check(nights.Count >= 4 && nights.All(n => n >= 4.5 && n <= 5.75), name + ": nights of " + string.Join(", ", nights) + " s");
                 Check(test.Pass >= 4, name + ": repeated: " + test.Pass);
-                Check(longest <= 4.5, name + ": dark for " + longest + " s");
             }
         }
 
@@ -1135,17 +1143,38 @@ namespace LogicTest
             Check(r.Controller.StartGlowTest(schedule, false), "sunrise test starts without the main switch");
             var glow = false;
             var off = false;
-            for (var i = 0; i < 100; i++)
+            // Time in which all lights are off, including the fade
+            double darkness = 0, shortest = 99;
+            Action measure = () =>
             {
-                await r.Run(0.5, false, false, null);
+                if (r.Bridge.Lights.Where(l => l.CanDim).All(l => !l.On)) { darkness += 0.25; }
+                else
+                {
+                    if (darkness > 0) { shortest = Math.Min(shortest, darkness); }
+                    darkness = 0;
+                }
+            };
+            for (var i = 0; i < 200; i++)
+            {
+                await r.Run(0.25, false, false, null);
+                measure();
                 glow |= !r.Bridge.Light("color").Mirek.HasValue && r.Bridge.Light("color").On;
                 off |= r.Bridge.Lights.Where(l => l.CanDim).All(l => !l.On);
             }
             Check(glow && off, "from night to day with the glow");
+            Check(shortest >= 4.75 && shortest <= 7, "sunrise: fade and 3 seconds of night: " + shortest);
             Check(r.Controller.Test is GlowTest && r.Controller.Test.Pass >= 2 && r.Controller.TestResult == CycleTestResult.None, "runs until it is cancelled");
             Check(r.Bridge.Commands.Count(c => (c.StartsWith("light strip ") || c.StartsWith("group ")) && c.Contains("\"duration\":2000")) >= 3, "fades back to the beginning");
             Check(r.Controller.StartGlowTest(schedule, true) && ((GlowTest)r.Controller.Test).IsSunset, "changes to sunset");
-            await r.Run(5, false, false, null);
+            await r.Run(10, false, false, null);
+            darkness = 0;
+            shortest = 99;
+            for (var i = 0; i < 200; i++)
+            {
+                await r.Run(0.25, false, false, null);
+                measure();
+            }
+            Check(shortest >= 4 && shortest <= 6, "sunset: fade and 3 seconds of night: " + shortest);
             r.Controller.Test.Cancel();
             await r.Run(1, false, false, null);
             Check(r.State() == before && r.Controller.Test == null && r.Controller.TestResult == CycleTestResult.None, "restored");

@@ -135,8 +135,8 @@ The bridge reports what a light is capable of; it is shown in the list of lights
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
   the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
 - **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active simulation in fast
-  motion (8 minutes per second), with the set brightness, colors and boost. The range begins 30 minutes before and ends 30 minutes after
-  sunrise or sunset including the glow; while the lights are off, it is cut short to about 2 seconds. It starts again and again until it is
+  motion (8 minutes per second), with the set brightness, colors and boost. The range covers 30 minutes of
+  daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is
   cancelled or the settings page is left, also during a game. If a glow is switched off, the course is shown without it.
 - **Test** beside the menu glow shows its color steadily on the selected color lights, with the brightness for menu, pause and replay.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is

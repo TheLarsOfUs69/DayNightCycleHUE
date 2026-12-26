@@ -506,6 +506,18 @@ namespace UiTest
                 Pump();
                 return Pixels(chart);
             };
+            plugin.Settings.SunsetGlow = true;
+            var lowest = plugin.Settings.NightBrightness;
+            foreach (var night in new[] { 0, 10 })
+            {
+                plugin.Settings.NightBrightness = night;
+                plugin.Settings.NightKelvin = 6500;
+                render(true, true);
+                Save((FrameworkElement)chart.Parent, folder, "glow-night-" + night);
+            }
+            plugin.Settings.NightBrightness = lowest;
+            plugin.Settings.NightKelvin = 2000;
+            plugin.Settings.SunsetGlow = false;
             Check(!render(true, true).SequenceEqual(render(true, false)), "boost is shown with the color control");
             Check(render(false, true).SequenceEqual(render(false, false)), "no boost without the color control");
             render(true, true);

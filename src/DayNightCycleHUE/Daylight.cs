@@ -65,6 +65,23 @@ namespace User.DayNightCycleHuePlugin
             return Math.Max(0, (Perceived(Elevation(time, sunrise, sunset)) - dark) / (Perceived(NoonElevation) - dark));
         }
 
+        private static readonly int[] Twilights = new int[ClockTime.MinutesPerDay];
+
+        /// <summary>Full minutes from sunset to darkness; the same from darkness to sunrise.</summary>
+        public static int TwilightMinutes(SimSchedule schedule)
+        {
+            var dayLength = (int)Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
+            if (dayLength <= 0) { return 0; }
+            // Always at least 1, so 0 means that it has not been calculated yet.
+            if (Twilights[dayLength] == 0)
+            {
+                var minutes = 1;
+                while (minutes < (ClockTime.MinutesPerDay - dayLength) / 2 && Daylight(dayLength + minutes, 0, dayLength) > 0) { minutes++; }
+                Twilights[dayLength] = minutes;
+            }
+            return Twilights[dayLength];
+        }
+
         /// <summary>
         /// Applies the ramps of the simulation. Darkness and noon stay as they are, so the lights go on and off
         /// at the same time as without them and nothing jumps at noon.

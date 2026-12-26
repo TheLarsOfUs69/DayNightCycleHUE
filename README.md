@@ -120,13 +120,15 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 | Dimming only | brightness only |
 
 - The white tone follows the height of the sun: night at -6 degrees, sunrise and sunset at 0, day from 20 degrees on. The ramps
-  only change the brightness. While a sunrise or sunset glow is switched on, the white of sunrise and sunset applies for its whole
-  duration: the way to the white of the day begins at the end of the sunrise glow and the way back ends at the start of the
-  sunset glow. The white of the night only has an effect if the brightness at night is above 0 %.
+  only change the brightness. While a sunrise or sunset glow is switched on, the way to the white of the day begins at the end of the
+  sunrise glow and the way back ends at the start of the sunset glow. On its other side, the glow merges directly into the white of
+  the night; the white tone changes in the middle of the glow, hidden behind the color. The white of the night only has an effect if the brightness at night is above 0 %.
 - The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the simulation and has two colors.
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
   during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
-  sunset. The glow does not switch lights on: if they are off at night, the part in the dark is not visible.
+  sunset. The glow does not switch lights on: if they are off at night, a glow around sunrise begins when they go on, directly with
+  the start color, and one around sunset ends when they go off, with the end color. **Glow Start** in the morning and **Glow End** in the
+  evening then have no effect, unless the glow begins after sunrise or ends before sunset.
 - While a color is being chosen, the selected color lights show it steadily and at once, even during a game or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.

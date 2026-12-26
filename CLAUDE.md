@@ -53,8 +53,10 @@
   before sunrise and after sunset.
 - Sunrise and sunset glow have a start and an end color with equal shares of the time (decided by the user). `SunriseGlowColor` and
   `SunsetGlowColor` are the end colors: they were the only ones in 0.3 and keep their stored names.
-- During a glow, the white tone stays the one of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise
-  glow look hard). Lights without colors follow the same white.
+- Towards the day, a glow merges into the white of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise
+  glow look hard), towards the night into the white of the night. The white changes in the middle of the glow, for lights without colors, too.
+- Night at 0 %: the lights go on directly with the start color and off with the end color, without any white (decided by the user). The
+  first command of the dawn has no fade, as the lamp would otherwise fade from its last color. The boost still fades.
 - The color wheel uses the gamut of the lights, not sRGB: with sRGB, the colors looked much paler than in the Hue app (confirmed).
 - Brightness and color are sent in one command per light; a room command is only used if it is the same for all lights.
 - After a restore, the saved state counts for a few seconds instead of the bridge's answer, which may still contain the plugin's color.

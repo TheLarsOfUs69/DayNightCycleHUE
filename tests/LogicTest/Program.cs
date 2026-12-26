@@ -194,7 +194,17 @@ namespace LogicTest
                 if (at(t).Color.Differs(at((t + 1) % 1440).Color, 0.03)) { Check(false, "color jumps at " + t); }
             }
             // The white waits for the end of the sunrise glow and is back at the beginning of the sunset glow
-            Check(Enumerable.Range(270, 91).Concat(Enumerable.Range(1140, 91)).All(t => Math.Abs(kelvin(t) - 2200) < 0.01), "warm white during both glows");
+            Check(Enumerable.Range(338, 23).Concat(Enumerable.Range(1140, 23)).All(t => Math.Abs(kelvin(t) - 2200) < 0.01), "warm white on the side of the day");
+            Check(Enumerable.Range(240, 53).Concat(Enumerable.Range(1208, 53)).All(t => Math.Abs(kelvin(t) - 2000) < 0.01), "white of the night on the side of the night");
+            foreach (var tone in new[] { 2000, 6500 })
+            {
+                s.NightKelvin = tone;
+                Check(!at(270).Color.Differs(ColorMath.FromKelvin(tone), 1e-6) && !at(1230).Color.Differs(ColorMath.FromKelvin(tone), 1e-6), "glow merges into the white of the night: " + tone);
+                // Between the white of the night and the color, there is no other white.
+                Xy last = ColorMath.FromHex(s.SunsetGlowColor), toned = ColorMath.FromKelvin(tone);
+                Check(Enumerable.Range(1208, 22).All(t => !at(t).Color.Differs(last.Towards(toned, 1 - at(t).Glow), 1e-6)), "directly from the color to the white of the night: " + tone);
+            }
+            s.NightKelvin = 2000;
             Check(kelvin(375) > 2250 && kelvin(375) < 2800 && kelvin(1125) > 2250 && kelvin(1125) < 2800, "changes only outside of the glow: " + kelvin(375) + ", " + kelvin(1125));
             Near(5500, kelvin(750), "white at noon with glow");
             Near(2000, kelvin(30), "white at night with glow");
@@ -215,6 +225,27 @@ namespace LogicTest
                 for (var t = 0; t < 1440; t++) { if (Math.Abs(mirek(sim, t) - mirek(sim, (t + 1) % 1440)) > 7) { Check(false, "white jumps at " + t); } }
             }
             for (var t = 0; t < 1440; t++) { if (Math.Abs(mirek(extreme, t) - mirek(extreme, (t + 1) % 1440)) > 30) { Check(false, "extreme glow: white jumps at " + t); } }
+            // Lights off at night: they go on with the start color and off with the end color, whatever the times are
+            s.NightBrightness = 0;
+            s.SunriseBoostEnabled = s.SunsetBoostEnabled = true;
+            s.SunriseBoost = s.SunsetBoost = 4;
+            foreach (var sim in new[] { schedule, ace, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "05:10", SunsetGlowStart = "19:50", SunsetGlowEnd = "23:00" }, new SimSchedule { Sunrise = "10:00", Sunset = "00:15" } })
+            {
+                var lit = Enumerable.Range(0, 1440).Select(t => (sim.SunriseMinutes + 720 - 1440 / 2 - 200 + t + 1440) % 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).Where(x => !x.IsOff).ToList();
+                LightTarget begin = lit.First(), finish = lit.Last();
+                var name = sim.Sunrise + "-" + sim.Sunset + " " + sim.SunriseGlowStart + ": ";
+                Check(begin.Glow == 1 && !begin.Color.Differs(blue, 0.002), name + "goes on with the start color, " + begin.Glow);
+                Check(finish.Glow == 1 && !finish.Color.Differs(ColorMath.FromHex(s.SunsetGlowColor), 0.002), name + "goes off with the end color, " + finish.Glow);
+                Check(begin.ColorBrightness < 8 && finish.ColorBrightness < 8, name + "boost fades: " + begin.ColorBrightness + ", " + finish.ColorBrightness);
+                for (var i = 1; i < lit.Count; i++)
+                {
+                    if (lit[i].Color.Differs(lit[i - 1].Color, 0.04)) { Check(false, name + "color jumps after " + i + " minutes of light"); }
+                }
+            }
+            var late = new SimSchedule { SunriseGlowStart = "05:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:00", SunsetGlowEnd = "19:30" };
+            Check(ColorCurve.TargetAt(320, late, s).Glow == 0 && ColorCurve.TargetAt(375, late, s).Glow == 1 && ColorCurve.TargetAt(1180, late, s).Glow == 0, "glow by day keeps its times");
+            Check(ColorCurve.TargetAt(300, early, s).Glow == 0, "glow in the dark is not extended");
+            s.SunriseBoostEnabled = s.SunsetBoostEnabled = false;
             s.SunriseGlow = s.SunsetGlow = false;
             s.NightBrightness = 0;
             Check(!s.IsLitAtNight && Math.Abs(kelvin(280) - 2200) < 0.01 && Math.Abs(kelvin(1220) - 2200) < 0.01, "lights off at night: its white has no effect in the twilight");
@@ -252,8 +283,9 @@ namespace LogicTest
             }
             s.SunsetGlow = false;
             Near(50, at(1200).ColorBrightness, "no boost while the glow is switched off");
+            var tones = Enumerable.Range(0, 1440).Select(m => kelvin(m)).ToList();
             schedule.RampUp = 2;
-            Near(2200, kelvin(300), "ramps do not change the color");
+            Check(Enumerable.Range(0, 1440).All(m => Math.Abs(kelvin(m) - tones[m]) < 1e-6), "ramps do not change the color");
             // Overlapping glows: the stronger one; glow over midnight
             s.SunriseGlow = s.SunsetGlow = true;
             var midnight = new SimSchedule { Sunrise = "10:00", Sunset = "00:15" };
@@ -1162,6 +1194,11 @@ namespace LogicTest
                 off |= r.Bridge.Lights.Where(l => l.CanDim).All(l => !l.On);
             }
             Check(glow && off, "from night to day with the glow");
+            var ons = r.Bridge.Commands.Where(c => c.StartsWith("light color ") && c.Contains("\"on\":true")).Select(c => JObject.Parse(c.Substring(12))).ToList();
+            var startColor = ColorMath.FromHex(r.Settings.SunriseGlowStartColor);
+            Check(ons.Count >= 2 && ons.All(c => (int)c.SelectToken("dynamics.duration") == 0 && (double)c.SelectToken("dimming.brightness") < 10
+                && !new Xy((double)c.SelectToken("color.xy.x"), (double)c.SelectToken("color.xy.y")).Differs(startColor, 0.005)), "color light goes on with the start color at once: " + string.Join(" ", ons));
+            Check(r.Bridge.Commands.Where(c => c.StartsWith("light white ") && c.Contains("\"on\":true")).All(c => !c.Contains("\"duration\":0}")), "white light still fades in");
             Check(shortest >= 4.75 && shortest <= 7, "sunrise: fade and 3 seconds of night: " + shortest);
             Check(r.Controller.Test is GlowTest && r.Controller.Test.Pass >= 2 && r.Controller.TestResult == CycleTestResult.None, "runs until it is cancelled");
             Check(r.Bridge.Commands.Count(c => (c.StartsWith("light strip ") || c.StartsWith("group ")) && c.Contains("\"duration\":2000")) >= 3, "fades back to the beginning");

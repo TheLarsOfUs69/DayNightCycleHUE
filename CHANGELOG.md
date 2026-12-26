@@ -9,6 +9,14 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.5.2] - 2026-12-26
+
+### Changed
+
+- Lights off at night: they go on directly with the start color of the sunrise glow and off with the end color of the sunset glow,
+  without a white tone in between. The glow begins and ends together with the light.
+- Lights on at night: the glow merges directly into the white tone of the night.
+
 ## [0.5.1] - 2026-12-26
 
 ### Changed

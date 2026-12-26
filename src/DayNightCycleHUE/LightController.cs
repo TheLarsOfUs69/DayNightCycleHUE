@@ -549,7 +549,7 @@ namespace User.DayNightCycleHuePlugin
 
             // "On" is only sent to lights that are off: some devices of other manufacturers change their
             // brightness for a moment with every "on", which looks like pumping while dimming.
-            var bodies = lights.Select(l => TargetBody(target, l, colorIds, off.Contains(l.Id), fadeMs)).ToList();
+            var bodies = lights.Select(l => TargetBody(target, l, colorIds, off.Contains(l.Id), BeginsWithGlow(target, l, colorIds) ? 0 : fadeMs)).ToList();
             // Before sending: after an error in between, some of them already show the new color.
             if (!target.IsOff) { _colored.UnionWith(lights.Select(l => l.Id).Where(colorIds.Contains)); }
             if (_settings.TurnOnLights && _plan.GroupId.Length > 0 && _shown == null && bodies.All(b => JToken.DeepEquals(b, bodies[0])))
@@ -584,6 +584,16 @@ namespace User.DayNightCycleHuePlugin
 
             if (target.IsOff) { _switchedOff.UnionWith(lights.Select(l => l.Id)); }
             else { _switchedOff.Clear(); }
+        }
+
+        /// <summary>
+        /// A color light goes on in the glow of the dawn. It would fade from its last color, e.g. a white; at the lowest brightness,
+        /// it can start with the right one at once.
+        /// </summary>
+        private bool BeginsWithGlow(LightTarget target, HueLight light, HashSet<string> colorIds)
+        {
+            return _switchedOff.Contains(light.Id) && light.CanColor && colorIds.Contains(light.Id)
+                && target.Glow > 0 && !target.IsOff && target.ColorBrightness <= _settings.MinimumBrightness + 10;
         }
 
         private JObject TargetBody(LightTarget target, HueLight light, HashSet<string> colorIds, bool switchOn, int fadeMs)

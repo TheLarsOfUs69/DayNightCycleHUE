@@ -122,7 +122,7 @@
     <value>Glow End</value>
   </data>
   <data name="UI_Glow_Tooltip" xml:space="preserve">
-    <value>The color lights show the glow between these times if it is switched on under Color Control. The end must be after the start. Both move along with sunrise or sunset. Arrow keys up and down: 5 minutes later or earlier.</value>
+    <value>The color lights show the glow between these times if it is switched on under Color Control. The end must be after the start. Both move along with sunrise or sunset. If the lights are off at night, a glow around sunrise begins when they go on and one around sunset ends when they go off. Arrow keys up and down: 5 minutes later or earlier.</value>
   </data>
   <data name="UI_Column_RampUp" xml:space="preserve">
     <value>Ramp-Up</value>

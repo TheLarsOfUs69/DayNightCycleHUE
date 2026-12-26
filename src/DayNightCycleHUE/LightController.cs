@@ -19,39 +19,18 @@ namespace User.DayNightCycleHuePlugin
         public List<HueLight> Lights { get; set; } = new List<HueLight>();
     }
 
-    /// <summary>Color shown by the color lights while it is being chosen or tested.</summary>
+    /// <summary>Color shown steadily by the color lights while it is being chosen or tested.</summary>
     public sealed class ColorPreview
     {
-        public ColorPreview(Xy color, bool isTest, bool isMenu = false)
+        /// <param name="isMenu">Shown exactly as in the menu, with its brightness.</param>
+        public ColorPreview(Xy color, bool isMenu = false)
         {
             Color = color;
-            EndColor = color;
-            IsTest = isTest;
             IsMenu = isMenu;
         }
 
-        /// <summary>Test of a glow with its course: from the start color to the end color and back.</summary>
-        /// <param name="startsBright">It gets dark towards the end, as at sunset; otherwise bright.</param>
-        public ColorPreview(Xy startColor, Xy endColor, bool startsBright) : this(startColor, true)
-        {
-            EndColor = endColor;
-            StartsBright = startsBright;
-        }
-
         public Xy Color { get; private set; }
-        public Xy EndColor { get; private set; }
-        public bool StartsBright { get; private set; }        /// <summary>Started with a button; runs until it is cancelled.</summary>
-        public bool IsTest { get; private set; }
-        /// <summary>Shown exactly as in the menu, with its brightness.</summary>
         public bool IsMenu { get; private set; }
-        /// <summary>The lights keep dimming up and down.</summary>
-        public bool Dims { get { return IsTest && !IsMenu; } }
-
-        /// <summary>The lights show something else and the test has to start again.</summary>
-        public bool Differs(ColorPreview other)
-        {
-            return Dims != other.Dims || StartsBright != other.StartsBright || Color.Differs(other.Color, 0.0005) || EndColor.Differs(other.EndColor, 0.0005);
-        }
     }
 
     /// <summary>
@@ -69,8 +48,6 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>The preview only concerns a few lights and should follow the mouse.</summary>
         private static readonly TimeSpan PreviewDistance = TimeSpan.FromMilliseconds(400);
         private const int MinPreviewBrightness = 30;
-        /// <summary>Duration of dimming up or down in the color test.</summary>
-        private static readonly TimeSpan PulseDuration = TimeSpan.FromSeconds(10);
         /// <summary>Unchanged values are repeated so that lights switched by hand follow again.</summary>
         private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(60);
         /// <summary>Distance of the additional switching commands.</summary>
@@ -93,9 +70,6 @@ namespace User.DayNightCycleHuePlugin
             public List<string> WereOff;
             public ColorPreview Preview;
             public double Brightness;
-            /// <summary>The color test is on its way to the end color.</summary>
-            public bool ToEnd;
-            public DateTime NextUtc;
             public DateTime SentUtc;
         }
 
@@ -126,7 +100,7 @@ namespace User.DayNightCycleHuePlugin
         private volatile bool _wake;
         private volatile object _target;
         private volatile object _error;
-        private volatile CycleTest _test;
+        private volatile LightTest _test;
         private volatile int _testResult;
         private volatile ColorPreview _preview;
 
@@ -139,6 +113,8 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _lastCheckUtc = DateTime.MinValue;
         private ControlMode _lastMode;
         private bool _lastWasTransition;
+        private LightTest _lastTest;
+        private int _lastPass;
         private DateTime _lastSentUtc = DateTime.MinValue;
         private DateTime _fadeEndUtc = DateTime.MinValue;
         private DateTime _retryUtc = DateTime.MinValue;
@@ -180,15 +156,15 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Error of the last access to the bridge; null if it was successful.</summary>
         public HueError? LastError { get { return (HueError?)_error; } }
 
-        /// <summary>The running day/night test; null if there is none.</summary>
-        public CycleTest Test { get { return _test; } }
+        /// <summary>The running test (day-night cycle or glow); null if there is none.</summary>
+        public LightTest Test { get { return _test; } }
 
-        /// <summary>How the last test ended; None while one is running.</summary>
+        /// <summary>How the last day-night cycle test ended; None while one is running.</summary>
         public CycleTestResult TestResult { get { return (CycleTestResult)_testResult; } }
 
         public bool CanStartTest
         {
-            get { return _test == null && _settings.IsConfigured && Mode == ControlMode.NoGame && !_game.GameActive; }
+            get { return !(_test is CycleTest) && _settings.IsConfigured && Mode == ControlMode.NoGame && !_game.GameActive; }
         }
 
         /// <summary>Starts the day/night test with the real lights; independent of the main switch.</summary>
@@ -202,13 +178,27 @@ namespace User.DayNightCycleHuePlugin
             return true;
         }
 
+        /// <summary>
+        /// Sunrise or sunset in a loop. Like the preview, it has priority over a running game, so that the settings can be
+        /// adjusted while driving; it replaces another test.
+        /// </summary>
+        public bool StartGlowTest(SimSchedule schedule, bool sunset)
+        {
+            if (schedule == null || !_settings.IsConfigured) { return false; }
+            if (_test is CycleTest) { _testResult = (int)CycleTestResult.Cancelled; }
+            _test = new GlowTest(schedule, _settings, sunset);
+            Log.Info((sunset ? "Sunset" : "Sunrise") + " test started: " + schedule.Name);
+            Wake();
+            return true;
+        }
+
         private void EndTest(CycleTestResult result)
         {
-            _testResult = (int)result;
+            if (_test is CycleTest) { _testResult = (int)result; }
             _test = null;
             // If a game takes over, its value applies without waiting for the interval.
             _lastSent = null;
-            Log.Info("Day/night test ended: " + result);
+            Log.Info("Test ended: " + result);
         }
 
         /// <summary>
@@ -295,7 +285,7 @@ namespace User.DayNightCycleHuePlugin
             if (test != null)
             {
                 var simulated = test.Next(utcNow);
-                if (mode != ControlMode.NoGame) { EndTest(CycleTestResult.GameStarted); }
+                if (mode != ControlMode.NoGame && test is CycleTest) { EndTest(CycleTestResult.GameStarted); }
                 else if (test.IsCancelled || !_settings.IsConfigured) { EndTest(CycleTestResult.Cancelled); }
                 else if (simulated == null) { EndTest(CycleTestResult.Completed); }
                 else
@@ -455,8 +445,9 @@ namespace User.DayNightCycleHuePlugin
             }
 
             var elapsed = utcNow - _lastSentUtc;
-            // Switching the color control also applies immediately.
-            var modeChanged = !_lastSent.HasValue || mode != _lastMode || !colorIds.SetEquals(_lastColorIds);
+            // Switching the color control and a new pass of the glow test also apply immediately.
+            var restarted = !ReferenceEquals(_test, _lastTest) || (_test != null && _test.Pass != _lastPass);
+            var modeChanged = !_lastSent.HasValue || mode != _lastMode || restarted || !colorIds.SetEquals(_lastColorIds);
             // Menu and back apply at once, replacing a running fade; only commands for the whole room need the distance.
             var single = !_settings.TurnOnLights || _plan.GroupId.Length == 0 || (colorIds.Count > 0 && colorIds.Count < _plan.Lights.Count);
             var switched = _lastSent.HasValue && mode != _lastMode && single;
@@ -479,20 +470,18 @@ namespace User.DayNightCycleHuePlugin
             _lastSentUtc = utcNow;
             _fadeEndUtc = utcNow.AddMilliseconds(fadeMs);
             _lastMode = mode;
+            _lastTest = _test;
+            _lastPass = _test != null ? _test.Pass : 0;
             _lastWasTransition = modeChanged;
             _target = target.IsOff ? 0 : target.Brightness;
             Succeeded();
         }
 
-        /// <summary>
-        /// Shows the color without a fade. In the color test, the lights go through the glow and back without being switched
-        /// off: they get one command per direction with color and brightness and fade by themselves.
-        /// </summary>
+        /// <summary>Shows the color without a fade.</summary>
         private async Task PreviewAsync(ColorPreview preview, List<HueLight> lights, DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
-            var brightness = preview.Dims ? (preview.StartsBright ? 100 : 0)
-                : preview.IsMenu ? _settings.IdleBrightness : Math.Max(MinPreviewBrightness, _settings.IdleBrightness);
+            var brightness = preview.IsMenu ? _settings.IdleBrightness : Math.Max(MinPreviewBrightness, _settings.IdleBrightness);
             var off = new HashSet<string>();
             if (_shown == null)
             {
@@ -506,37 +495,20 @@ namespace User.DayNightCycleHuePlugin
                 // A repeated switching command would replace the preview.
                 foreach (var light in lights) { _repeats.Remove(light.Id); }
             }
-            else if (preview.Differs(_shown.Preview) || brightness != _shown.Brightness)
-            {
-                if (utcNow - _shown.SentUtc < PreviewDistance) { return; }
-            }
-            else
-            {
-                if (!preview.Dims || utcNow < _shown.NextUtc) { return; }
-                var toEnd = !_shown.ToEnd;
-                foreach (var light in lights)
-                {
-                    var body = PreviewBody(toEnd ? preview.EndColor : preview.Color, toEnd != preview.StartsBright ? 100 : 0, false, (int)PulseDuration.TotalMilliseconds);
-                    await PutLightAsync(bridge, light.Id, body, token).ConfigureAwait(false);
-                }
-                _shown.ToEnd = toEnd;
-                _shown.NextUtc = utcNow + PulseDuration;
-                Succeeded();
-                return;
-            }
+            else if (!preview.Color.Differs(_shown.Preview.Color, 0.0005) && brightness == _shown.Brightness) { return; }
+            else if (utcNow - _shown.SentUtc < PreviewDistance) { return; }
 
-            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview.Color, brightness, off.Contains(light.Id), 0), token).ConfigureAwait(false); }
+            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview.Color, brightness, off.Contains(light.Id)), token).ConfigureAwait(false); }
             _shown.Preview = preview;
             _shown.Brightness = brightness;
-            _shown.ToEnd = false;
-            _shown.NextUtc = utcNow + MinCommandDistance;
             _shown.SentUtc = utcNow;
             Succeeded();
         }
+
         /// <summary>The bridge replaces 0 % by the lowest brightness of the light; it stays on.</summary>
-        private static JObject PreviewBody(Xy color, double brightness, bool switchOn, int fadeMs)
+        private static JObject PreviewBody(Xy color, double brightness, bool switchOn)
         {
-            var body = Fade(fadeMs);
+            var body = Fade(0);
             if (switchOn) { body["on"] = OnState(true); }
             body["dimming"] = Dimming(brightness);
             body["color"] = Color(color);
@@ -556,7 +528,7 @@ namespace User.DayNightCycleHuePlugin
         {
             // With color, lights with different capabilities need different commands.
             var single = withColor || !_settings.TurnOnLights || _plan.GroupId.Length == 0;
-            return single ? Math.Max(CycleTest.IntervalSeconds, _plan.Lights.Count * 0.15) : CycleTest.IntervalSeconds;
+            return single ? Math.Max(LightTest.IntervalSeconds, _plan.Lights.Count * 0.15) : LightTest.IntervalSeconds;
         }
 
         private async Task SendAsync(LightTarget target, HashSet<string> colorIds, int fadeMs, DateTime utcNow, CancellationToken token)

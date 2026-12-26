@@ -12,6 +12,11 @@ namespace User.DayNightCycleHuePlugin
         private const double Border = 12;
         private const double MarkerRadius = 10;
 
+        private static readonly Lazy<ImageSource> SmallPicture = new Lazy<ImageSource>(() => CreateImage(64));
+
+        /// <summary>Small color wheel as a symbol.</summary>
+        public static ImageSource Picture { get { return SmallPicture.Value; } }
+
         private BitmapSource _image;
         private double _hue;
         private double _saturation;

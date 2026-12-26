@@ -72,6 +72,20 @@ namespace User.DayNightCycleHuePlugin
             return FromRgb(r, g, b);
         }
 
+        /// <summary>Brightest screen color for a color of the light; the reverse of FromRgb.</summary>
+        public static void ToRgb(Xy color, out byte red, out byte green, out byte blue)
+        {
+            double[] x = { 0.6915, 0.17, 0.1532 }, y = { 0.3083, 0.7, 0.0475 };
+            var d = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2]);
+            var r = ((y[1] - y[2]) * (color.X - x[2]) + (x[2] - x[1]) * (color.Y - y[2])) / d;
+            var g = ((y[2] - y[0]) * (color.X - x[2]) + (x[0] - x[2]) * (color.Y - y[2])) / d;
+            double lr = Math.Max(0, r / 0.2864), lg = Math.Max(0, g / 0.3169), lb = Math.Max(0, (1 - r - g) / 0.3967);
+            var max = Math.Max(lr, Math.Max(lg, lb));
+            red = Gamma(lr / max);
+            green = Gamma(lg / max);
+            blue = Gamma(lb / max);
+        }
+
         public static bool TryParseHex(string hex, out byte red, out byte green, out byte blue)
         {
             int value;
@@ -109,6 +123,11 @@ namespace User.DayNightCycleHuePlugin
             return (byte)Math.Round(255 * (1 - saturation * Math.Max(0, Math.Min(1, Math.Min(k, 4 - k)))));
         }
 
+        private static byte Gamma(double linear)
+        {
+            return (byte)Math.Round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.Pow(linear, 1 / 2.4) - 0.055));
+        }
+
         private static double Linear(byte channel)
         {
             var c = channel / 255.0;
@@ -128,6 +147,14 @@ namespace User.DayNightCycleHuePlugin
         private const double MinWhiteChange = 60;
         /// <summary>Share of the glow in which it fades in, and again in which it fades out.</summary>
         private const double GlowFade = 0.25;
+
+        /// <summary>Brightness and color for the time of day (minutes).</summary>
+        public static LightTarget TargetAt(double time, SimSchedule schedule, PluginSettings settings)
+        {
+            var target = DaylightCurve.Target(time, schedule, settings.NightBrightness, settings.DayBrightness, settings.MinimumBrightness);
+            Apply(ref target, time, schedule, settings);
+            return target;
+        }
 
         /// <summary>Adds the color for the time of day (minutes) to the target.</summary>
         public static void Apply(ref LightTarget target, double time, SimSchedule schedule, PluginSettings settings)

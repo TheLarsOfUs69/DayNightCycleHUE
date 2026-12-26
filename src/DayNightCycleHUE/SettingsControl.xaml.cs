@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using SimHub.Plugins.UI;
 using User.DayNightCycleHuePlugin.Hue;
@@ -75,6 +77,13 @@ namespace User.DayNightCycleHuePlugin
         private const string GitHubUser = "TheLarsOfUs69";
         private const string GitHubProject = "github.com/" + GitHubUser + "/DayNightCycleHUE";
 
+        private const string NoValue = "--";
+        private const string NoTime = "--:--";
+        /// <summary>A little longer than the distance of two steps of the test, so that the marker does not stop in between.</summary>
+        private static readonly Duration MarkerDuration = new Duration(TimeSpan.FromSeconds(1.2));
+        /// <summary>Minutes; the test advances 8 per second.</summary>
+        private const double MaxMarkerStep = 30;
+
         private readonly DayNightCycleHUE _plugin;
         private readonly DispatcherTimer _timer;
         private readonly HashSet<SimSchedule> _hooked = new HashSet<SimSchedule>();
@@ -82,7 +91,6 @@ namespace User.DayNightCycleHuePlugin
         private string _address;
         private string _statusText = "";
         private string _errorText = "";
-        private string _liveText = "";
         private bool _isBusy;
         private bool _roomsLoaded;
         private bool _connectionFailed;
@@ -90,8 +98,14 @@ namespace User.DayNightCycleHuePlugin
         private DateTime _nextCheckUtc;
         private List<HueLight> _allLights = new List<HueLight>();
         private RoomItem _selectedRoom;
-        /// <summary>Glow being tested and color being chosen, as in the Tag of their buttons; null if there is none.</summary>
-        private string _colorTest;
+        private SimSchedule _selectedSimulation;
+        private SimSchedule _lastActive;
+        /// <summary>Time the marker in the chart is moving to; negative if it is hidden.</summary>
+        private double _markerTime = -1;
+        private SimSchedule _markerSchedule;
+        /// <summary>The menu glow is being tested.</summary>
+        private bool _menuTest;
+        /// <summary>Color being chosen, as in the Tag of its button.</summary>
         private string _chosenColor;
         private Func<string> _bridgeMessage = () => "";
         private CancellationTokenSource _cancel = new CancellationTokenSource();
@@ -160,7 +174,147 @@ namespace User.DayNightCycleHuePlugin
         public string BridgeMessage { get { return _bridgeMessage(); } }
         public string StatusText { get { return _statusText; } }
         public string ErrorText { get { return _errorText; } }
-        public string LiveText { get { return _liveText; } }
+
+        // ---------- Overview at the top ----------
+
+        public string HeadBridge
+        {
+            get
+            {
+                if (!Settings.IsPaired) { return Loc.T("Head_NotPaired"); }
+                return Loc.T(HasBridgeError ? "Head_BridgeError" : IsBridgeOk ? "Head_Connected" : "Head_Connecting");
+            }
+        }
+
+        public string HeadSimulation { get { return _plugin.ActiveSimulation != null ? _plugin.ActiveSimulation.Name : NoValue; } }
+        public string HeadTime { get { return CurrentTime.HasValue ? ClockTime.Format(CurrentTime.Value) : NoTime; } }
+        public string HeadPercent { get; private set; } = NoValue;
+        /// <summary>Color of the color lights; null if there is none.</summary>
+        public Brush HeadColor { get; private set; }
+        public bool HasHeadColor { get { return HeadColor != null; } }
+
+        /// <summary>Time in the running test or else in the simulation.</summary>
+        private double? CurrentTime
+        {
+            get
+            {
+                var test = Test;
+                if (test != null) { return test.TimeOfDay; }
+                return _plugin.Controller != null && _plugin.ActiveSimulation != null ? _plugin.Controller.Game.TimeOfDay : null;
+            }
+        }
+
+        /// <summary>What the lights show at the moment.</summary>
+        private void UpdateHead()
+        {
+            var controller = _plugin.Controller;
+            var brightness = controller != null && controller.IsControlling ? controller.TargetBrightness : null;
+            var test = Test;
+            var schedule = test != null ? test.Schedule : _plugin.ActiveSimulation;
+            if (!brightness.HasValue || schedule == null)
+            {
+                HeadPercent = NoValue;
+                HeadColor = null;
+                return;
+            }
+            var usesColor = Settings.ColorEnabled && schedule.UseColor;
+            var time = CurrentTime;
+            Xy color;
+            if (time.HasValue && (test != null ? test.IsDriving : controller.Mode == ControlMode.Driving))
+            {
+                var target = ColorCurve.TargetAt(time.Value, schedule, Settings);
+                brightness = target.IsOff ? 0 : usesColor ? target.ColorBrightness : target.Brightness;
+                color = target.Color;
+            }
+            else { color = Settings.MenuGlow ? ColorMath.FromHex(Settings.MenuGlowColor) : ColorMath.FromKelvin(Settings.IdleKelvin); }
+            HeadPercent = Math.Round(brightness.Value) + " %";
+            HeadColor = usesColor && brightness > 0 ? new SolidColorBrush(DayLayer.ScreenColor(color)) : null;
+        }
+
+        // ---------- Simulations ----------
+
+        /// <summary>The simulation whose times are shown; independent of the active one.</summary>
+        public SimSchedule SelectedSimulation
+        {
+            get { return _selectedSimulation; }
+            set
+            {
+                // The list reports null while an entry is being removed.
+                if (value == null || ReferenceEquals(value, _selectedSimulation)) { return; }
+                _selectedSimulation = value;
+                Raise();
+                Raise(nameof(HasSimulation));
+                UpdateMarker();
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ShowSelection));
+            }
+        }
+
+        public bool HasSimulation { get { return _selectedSimulation != null; } }
+
+        /// <summary>Follows a change of the active simulation; otherwise, the selection of the user stays.</summary>
+        private void UpdateSelection()
+        {
+            var active = _plugin.ActiveSimulation;
+            var changed = !ReferenceEquals(active, _lastActive);
+            _lastActive = active;
+            if (!changed && _selectedSimulation != null && Settings.Simulations.Contains(_selectedSimulation)) { return; }
+            var next = active != null && Settings.Simulations.Contains(active) ? active : Settings.Simulations.FirstOrDefault();
+            if (next != null) { SelectedSimulation = next; }
+            else if (_selectedSimulation != null)
+            {
+                _selectedSimulation = null;
+                Raise(nameof(SelectedSimulation));
+                Raise(nameof(HasSimulation));
+            }
+        }
+
+        /// <summary>Moves the marker smoothly to the current time; it is only shown for the simulation the time belongs to.</summary>
+        private void UpdateMarker()
+        {
+            var test = Test;
+            var schedule = test != null ? test.Schedule : _plugin.ActiveSimulation;
+            var time = CurrentTime;
+            var next = time.HasValue && schedule != null && ReferenceEquals(schedule, _selectedSimulation) ? time.Value : -1;
+            var step = next - _markerTime;
+            if (Math.Abs(step) < 0.01 && ReferenceEquals(schedule, _markerSchedule)) { return; }
+            // Jumps (another simulation, midnight, the night that is cut short) are shown at once.
+            var smooth = next >= 0 && _markerTime >= 0 && step > 0 && step <= MaxMarkerStep && ReferenceEquals(schedule, _markerSchedule);
+            _markerTime = next;
+            _markerSchedule = schedule;
+            if (smooth) { Marker.BeginAnimation(DayMarker.TimeProperty, new DoubleAnimation(next, MarkerDuration)); }
+            else
+            {
+                Marker.BeginAnimation(DayMarker.TimeProperty, null);
+                Marker.Time = next;
+            }
+        }
+
+        /// <summary>Scrolls only the list to the selected entry; ScrollIntoView would move the whole page.</summary>
+        private void ShowSelection()
+        {
+            var item = _selectedSimulation != null ? SimulationList.ItemContainerGenerator.ContainerFromItem(_selectedSimulation) as FrameworkElement : null;
+            var viewer = ListViewer;
+            if (item == null || viewer == null || !viewer.IsAncestorOf(item)) { return; }
+            var top = item.TranslatePoint(new Point(), viewer).Y;
+            var bottom = top + item.ActualHeight - viewer.ViewportHeight;
+            if (top < 0) { viewer.ScrollToVerticalOffset(viewer.VerticalOffset + top); }
+            else if (bottom > 0) { viewer.ScrollToVerticalOffset(viewer.VerticalOffset + bottom); }
+        }
+
+        private ScrollViewer ListViewer
+        {
+            get { return VisualTreeHelper.GetChildrenCount(SimulationList) > 0 ? VisualTreeHelper.GetChild(SimulationList, 0) as ScrollViewer : null; }
+        }
+
+        /// <summary>The list only uses the mouse wheel while it can scroll; otherwise, the page scrolls.</summary>
+        private void SimulationList_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            var viewer = ListViewer;
+            var canScroll = viewer != null && (e.Delta > 0 ? viewer.VerticalOffset > 0 : viewer.VerticalOffset < viewer.ScrollableHeight);
+            if (canScroll) { return; }
+            e.Handled = true;
+            ((UIElement)SimulationList.Parent).RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+        }
 
         public string BridgeText
         {
@@ -183,38 +337,62 @@ namespace User.DayNightCycleHuePlugin
             }
         }
 
-        private CycleTest Test { get { return _plugin.Controller != null ? _plugin.Controller.Test : null; } }
-        public bool IsTesting { get { return Test != null; } }
+        /// <summary>The running test; null as soon as it is cancelled.</summary>
+        private LightTest Test
+        {
+            get
+            {
+                var test = _plugin.Controller != null ? _plugin.Controller.Test : null;
+                return test != null && !test.IsCancelled ? test : null;
+            }
+        }
+
+        /// <summary>The day-night cycle test is running.</summary>
+        public bool IsTesting { get { return Test is CycleTest; } }
         public bool CanUseTest { get { return IsTesting || _plugin.CanStartTest; } }
         public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
 
         private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.Light.CanColor); } }
-        public bool CanTestColor { get { return _colorTest != null || (HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
-        public string SunriseTestText { get { return ColorTestText("Sunrise"); } }
-        public string SunsetTestText { get { return ColorTestText("Sunset"); } }
-        public string MenuTestText { get { return ColorTestText("Menu"); } }
+        public bool CanTestMenu { get { return _menuTest || (HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
+        public bool CanTestGlow { get { return _plugin.Controller != null && Settings.IsConfigured && _plugin.ActiveSimulation != null; } }
+        public string SunriseTestText { get { return TestCaption(IsGlowTest(false)); } }
+        public string SunsetTestText { get { return TestCaption(IsGlowTest(true)); } }
+        public string MenuTestText { get { return TestCaption(_menuTest); } }
 
-        private string ColorTestText(string glow)
+        private static string TestCaption(bool isRunning)
         {
-            return Loc.T(_colorTest == glow ? "UI_Test_Cancel" : "UI_Color_Test");
+            return Loc.T(isRunning ? "UI_Test_Cancel" : "UI_Color_Test");
+        }
+
+        private bool IsGlowTest(bool sunset)
+        {
+            var test = Test as GlowTest;
+            return test != null && test.IsSunset == sunset;
+        }
+
+        private void CancelGlowTest()
+        {
+            if (Test is GlowTest) { _plugin.CancelTest(); }
         }
 
         public double TestProgress
         {
-            get { var test = Test; return test != null ? test.Progress : 0; }
+            get { var test = Test as CycleTest; return test != null ? test.Progress : 0; }
         }
 
+        /// <summary>Time and brightness of the test; placeholders before the start.</summary>
         public string TestText
+        {
+            get { return (IsTesting ? HeadTime : NoTime) + "  \u00B7  " + (IsTesting && HeadPercent != NoValue ? HeadPercent : NoValue + " %"); }
+        }
+
+        /// <summary>How the last test ended.</summary>
+        public string TestResultText
         {
             get
             {
                 var controller = _plugin.Controller;
                 if (controller == null) { return ""; }
-                var test = controller.Test;
-                if (test != null)
-                {
-                    return Loc.F("Live_Test", "time", ClockTime.Format(test.TimeOfDay), "percent", Math.Round(controller.TargetBrightness ?? 0));
-                }
                 switch (controller.TestResult)
                 {
                     case CycleTestResult.Completed: return Loc.T("UI_Test_Completed");
@@ -289,7 +467,8 @@ namespace User.DayNightCycleHuePlugin
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _timer.Stop();
-            _colorTest = null;
+            _menuTest = false;
+            CancelGlowTest();
             ColorPopup.IsOpen = false;
             UpdatePreview();
             _cancel.Cancel();
@@ -298,6 +477,9 @@ namespace User.DayNightCycleHuePlugin
             Settings.Simulations.CollectionChanged -= OnSimulationsChanged;
             foreach (var s in _hooked) { s.PropertyChanged -= OnSimulationChanged; }
             _hooked.Clear();
+            // A running animation would keep on drawing.
+            Marker.BeginAnimation(DayMarker.TimeProperty, null);
+            _markerTime = -1;
         }
 
         private void OnSettingChanged(object sender, PropertyChangedEventArgs e)
@@ -307,8 +489,12 @@ namespace User.DayNightCycleHuePlugin
             switch (e.PropertyName)
             {
                 case nameof(PluginSettings.ColorEnabled):
-                    // Its button can no longer be clicked.
-                    if (!Settings.ColorEnabled) { _colorTest = null; }
+                    // The buttons can no longer be clicked.
+                    if (!Settings.ColorEnabled)
+                    {
+                        _menuTest = false;
+                        CancelGlowTest();
+                    }
                     UpdatePreview();
                     break;
                 case nameof(PluginSettings.SunriseGlowStartColor):
@@ -364,10 +550,12 @@ namespace User.DayNightCycleHuePlugin
         private void Refresh()
         {
             // The color test was ended by the plugin, e.g. because the bridge was removed.
-            if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _colorTest = null; }
+            if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _menuTest = false; }
             _statusText = BuildStatus();
             _errorText = BuildError();
-            _liveText = BuildLive();
+            UpdateSelection();
+            UpdateHead();
+            UpdateMarker();
             RaiseAll();
         }
 
@@ -378,6 +566,8 @@ namespace User.DayNightCycleHuePlugin
             if (!Settings.IsConfigured) { return Loc.T("Status_NeedLights"); }
             var controller = _plugin.Controller;
             if (IsTesting) { return Loc.T("Status_Test"); }
+            if (IsGlowTest(false)) { return Loc.T("Status_TestSunrise"); }
+            if (IsGlowTest(true)) { return Loc.T("Status_TestSunset"); }
             if (controller != null && controller.Preview != null && controller.IsControlling && controller.Mode == ControlMode.NoGame) { return Loc.T("Status_Preview"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
             if (controller == null) { return ""; }
@@ -405,17 +595,6 @@ namespace User.DayNightCycleHuePlugin
         private static string ErrorMessage(HueError error)
         {
             return Loc.T("Error_" + error);
-        }
-
-        private string BuildLive()
-        {
-            var active = _plugin.ActiveSimulation;
-            if (active == null) { return Loc.T("Live_NoSimulation"); }
-            var controller = _plugin.Controller;
-            var time = controller != null ? controller.Game.TimeOfDay : null;
-            if (!time.HasValue) { return Loc.F("Live_NoTime", "name", active.Name); }
-            var target = DaylightCurve.Target(time.Value, active, Settings.NightBrightness, Settings.DayBrightness, Settings.MinimumBrightness);
-            return Loc.F("Live_Time", "name", active.Name, "time", ClockTime.Format(time.Value), "percent", Math.Round(target.Brightness));
         }
 
         private void ShowLights()
@@ -602,7 +781,11 @@ namespace User.DayNightCycleHuePlugin
         private void CycleTest_Click(object sender, RoutedEventArgs e)
         {
             if (IsTesting) { _plugin.CancelTest(); }
-            else { _plugin.StartTest(); }
+            else
+            {
+                _plugin.StartTest();
+                SelectedSimulation = _plugin.ActiveSimulation;
+            }
             Refresh();
         }
 
@@ -649,39 +832,49 @@ namespace User.DayNightCycleHuePlugin
             UpdatePreview();
         }
 
-        /// <summary>Starts or ends the color test; the button of another glow changes to its test.</summary>
+        /// <summary>Starts or ends the test of a glow; it replaces the one of another glow.</summary>
         private void ColorTest_Click(object sender, RoutedEventArgs e)
         {
             var glow = (string)((FrameworkElement)sender).Tag;
-            _colorTest = _colorTest == glow ? null : glow;
+            if (glow == "Menu")
+            {
+                _menuTest = !_menuTest;
+                if (_menuTest) { CancelGlowTest(); }
+            }
+            else
+            {
+                var sunset = glow == "Sunset";
+                _menuTest = false;
+                if (IsGlowTest(sunset)) { _plugin.CancelTest(); }
+                else
+                {
+                    _plugin.StartGlowTest(sunset);
+                    SelectedSimulation = _plugin.ActiveSimulation;
+                }
+            }
             UpdatePreview();
             Refresh();
         }
 
         /// <summary>
-        /// Shows the color of the open color wheel or else the running color test on the selected color lights;
+        /// Shows the color of the open color wheel or else the menu glow being tested on the selected color lights;
         /// without both, they are restored. A test continues when the color wheel is closed.
         /// </summary>
         private void UpdatePreview()
         {
             var controller = _plugin.Controller;
             if (controller == null) { return; }
-            if (!HasColorLight) { _colorTest = null; }
+            if (!HasColorLight) { _menuTest = false; }
             controller.Preview = HasColorLight ? BuildPreview() : null;
         }
 
         private ColorPreview BuildPreview()
         {
             // The color being chosen is shown steadily, so that it can be judged.
-            if (ColorPopup.IsOpen) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), false, _chosenColor == "Menu"); }
-            switch (_colorTest)
-            {
-                case "Sunrise": return new ColorPreview(ColorMath.FromHex(Settings.SunriseGlowStartColor), ColorMath.FromHex(Settings.SunriseGlowColor), false);
-                case "Sunset": return new ColorPreview(ColorMath.FromHex(Settings.SunsetGlowStartColor), ColorMath.FromHex(Settings.SunsetGlowColor), true);
-                case "Menu": return new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true, true);
-                default: return null;
-            }
+            if (ColorPopup.IsOpen) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
+            return _menuTest ? new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true) : null;
         }
+
         private void ResetColors_Click(object sender, RoutedEventArgs e)
         {
             Settings.ResetColors();
@@ -696,7 +889,10 @@ namespace User.DayNightCycleHuePlugin
         private void RemoveSimulation_Click(object sender, RoutedEventArgs e)
         {
             var entry = ((FrameworkElement)sender).DataContext as SimSchedule;
-            if (entry != null) { _plugin.RemoveSimulation(entry); }
+            if (entry == null) { return; }
+            _plugin.RemoveSimulation(entry);
+            // The active simulation is added again as a new entry.
+            UpdateSelection();
         }
 
         private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
@@ -726,9 +922,9 @@ namespace User.DayNightCycleHuePlugin
             {
                 nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
-                nameof(StatusText), nameof(ErrorText), nameof(LiveText), nameof(SelectedRoom), nameof(WholeRoom),
+                nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(HasHeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestColor), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
+                nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
             })
             {
                 Raise(name);

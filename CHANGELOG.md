@@ -9,6 +9,26 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- New look of the settings page: sections as cards, switches, filled sliders and symbols. All colors follow the theme and the
+  accent color selected in SimHub.
+- Chart with the brightness and the color of the lights over 24 hours for every simulation. It follows every change at once.
+- The current time moves through the chart while driving and during the day-night cycle test.
+- Overview at the top: bridge, simulation, time and what the lights show at the moment.
+
+### Changed
+
+- The simulations are a list on the left; the times of the selected one are shown beside it. A gamepad symbol marks the active one.
+- The tests of the sunrise and sunset glow run through the real sunrise or sunset of all controlled lights in fast motion and start again
+  until they are cancelled.
+- The color control of a simulation is switched with a round color button in the list.
+- "Repeat switching commands" is now called "Repeat on/off commands".
+- Most hints are behind info symbols.
+- The bar of the day-night cycle test is always visible.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

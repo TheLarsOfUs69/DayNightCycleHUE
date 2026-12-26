@@ -208,6 +208,12 @@ namespace User.DayNightCycleHuePlugin
             if (_controller != null) { _controller.StartTest(ActiveSimulation); }
         }
 
+        /// <summary>Sunrise or sunset of the active simulation in a loop, also while driving.</summary>
+        public void StartGlowTest(bool sunset)
+        {
+            if (_controller != null) { _controller.StartGlowTest(ActiveSimulation, sunset); }
+        }
+
         public void CancelTest()
         {
             var test = _controller != null ? _controller.Test : null;

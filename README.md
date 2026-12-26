@@ -3,6 +3,15 @@
 SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
 time of day in the running simulation.
 
+## Settings page
+
+The top shows the bridge, the active simulation, its time and what the lights show at the moment. The tab **Time Of Day & Behavior**
+lists the simulations; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
+reset and remove it appear when the mouse points at it. For the selected simulation, a chart shows brightness and color of the lights
+over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
+while driving and during the day-night cycle test. A screen can only approximate the colors of the lights. All colors of the page
+follow the theme and the accent color of SimHub. Hints are behind the info symbols.
+
 ## Behavior
 
 | Situation | Lights |
@@ -33,7 +42,8 @@ not provide it.
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
    lights. Groups are those created by other apps such as iConnectHue; the Hue app does not show them.
-4. Tab **Time Of Day & Behavior**: switch on your simulations and adjust their times.
+4. Tab **Time Of Day & Behavior**: switch on your simulations in the list on the left. A click on a simulation shows its times, which
+   you can adjust.
 5. Switch on **Control lights**.
 
 | Setting | Default |
@@ -50,7 +60,7 @@ not provide it.
 | Fade of the commands | 5 s (at most the interval) |
 | Menu transition | 2 s (0 to 10 s) |
 | Switch on lights that are off | on |
-| Repeat switching commands | off (2 additional commands, 1 to 10) |
+| Repeat on/off commands | off (2 repetitions, 1 to 10) |
 | Color control / Color (per simulation) | off / on |
 | White tones day / sunrise and sunset / night / idle | 5500 K / 2200 K / 2000 K / 4000 K |
 | Sunrise glow / sunset glow / menu glow | off / off / off |
@@ -75,11 +85,11 @@ room keep a distance of one second.
 
 ### Lights that miss a command
 
-If lights or plugs sometimes do not go on or off, **Repeat switching commands** sends every switching command again, about every
+If lights or plugs sometimes do not go on or off, **Repeat on/off commands** sends every switching command again, about every
 2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
 closes, only a few seconds remain for them. Dimming commands are not repeated.
 
-In the list, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
+In the fields of a simulation, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
 apply with Enter or when leaving the field.
 
 ### Course of the day
@@ -97,8 +107,8 @@ brightness**, and then the lamps are switched off together. The last step remain
 
 ### Color control
 
-With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all simulations; the column
-**Color** in the list determines which simulations use them. Without color control, no color commands are sent: the lights keep
+With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all simulations; the round color
+button of each simulation determines whether it uses them. Without color control, no color commands are sent: the lights keep
 the color they have.
 
 The bridge reports what a light is capable of; it is shown in the list of lights. Lights without a checkmark are only dimmed.
@@ -117,16 +127,18 @@ The bridge reports what a light is capable of; it is shown in the list of lights
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
   during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
   sunset. The glow does not switch lights on: if they are off at night, the part in the dark is not visible.
-- While a color is being chosen, the selected color lights show it steadily and at once, even during a game or a color test; the other lights keep following it.
+- While a color is being chosen, the selected color lights show it steadily and at once, even during a game or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
   the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
-- **Test** lets the selected color lights change from the start color to the end color and back, 10 seconds each, without switching
-  them off: at sunrise they get brighter towards the end color, at sunset darker. For the menu glow, it shows the color steadily
-  with the brightness for menu, pause and replay. It runs until it is cancelled or the settings page is left, even during a game.
+- **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active simulation in fast
+  motion (8 minutes per second), with the set brightness, colors and boost. The range begins 30 minutes before and ends 30 minutes after
+  sunrise or sunset including the glow; while the lights are off, it is cut short to about 2 seconds. It starts again and again until it is
+  cancelled or the settings page is left, also during a game. If a glow is switched off, the course is shown without it.
+- **Test** beside the menu glow shows its color steadily on the selected color lights, with the brightness for menu, pause and replay.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
   restored. Dynamic effects such as a candle are not restored.
 
@@ -155,7 +167,7 @@ Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHu
 | `SimulationEnabled` | the active simulation is switched on in the list |
 | `Controlling` | the lights are currently controlled |
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
-| `TestRunning` | the day-night cycle test is running |
+| `TestRunning` | the day-night cycle test or a sunrise or sunset test is running |
 | `BridgeOk` | paired and without an error |
 | `TargetBrightness` | brightness last sent in %, without Light Boost |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
@@ -199,8 +211,9 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
 | `LightColor.cs` | color of the light by the height of the sun, color conversions |
-| `CycleTest.cs` | simulated race for the day-night cycle test |
+| `LightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test and the day-night cycle test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
 | `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
+| `Theme.xaml`, `Card.cs`, `DayChart.cs` | look of the page, sections, chart over 24 hours with the marker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

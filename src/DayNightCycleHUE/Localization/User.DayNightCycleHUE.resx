@@ -7,6 +7,12 @@
   <data name="UI_Enabled" xml:space="preserve">
     <value>Control lights</value>
   </data>
+  <data name="UI_Head_Time" xml:space="preserve">
+    <value>Sim Time</value>
+  </data>
+  <data name="UI_Head_Lights" xml:space="preserve">
+    <value>Light Now</value>
+  </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
     <value>Hue Bridge &amp; Lights</value>
   </data>
@@ -82,9 +88,6 @@
   <data name="UI_Lights_Hint" xml:space="preserve">
     <value>The other lights are off as long as the light control is active, also in menus and during a pause. Afterwards they return to their previous state.</value>
   </data>
-  <data name="UI_Column_Active" xml:space="preserve">
-    <value>Active</value>
-  </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
     <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched. This does not depend on the switch for the other lights.</value>
   </data>
@@ -93,6 +96,18 @@
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
     <value>Simulation</value>
+  </data>
+  <data name="UI_Morning" xml:space="preserve">
+    <value>Morning</value>
+  </data>
+  <data name="UI_Evening" xml:space="preserve">
+    <value>Evening</value>
+  </data>
+  <data name="UI_Legend_Color" xml:space="preserve">
+    <value>Color lights</value>
+  </data>
+  <data name="UI_Legend_Others" xml:space="preserve">
+    <value>Other lights</value>
   </data>
   <data name="UI_Column_Sunrise" xml:space="preserve">
     <value>Sunrise</value>
@@ -115,9 +130,6 @@
   <data name="UI_Column_RampDown" xml:space="preserve">
     <value>Ramp-Down</value>
   </data>
-  <data name="UI_Column_Color" xml:space="preserve">
-    <value>Color</value>
-  </data>
   <data name="UI_Time_Tooltip" xml:space="preserve">
     <value>Arrow keys up and down: 30 minutes later or earlier.</value>
   </data>
@@ -128,7 +140,7 @@
     <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
   </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
-    <value>Adjust the color, too. If switched off, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
+    <value>Adjust the color in this simulation, too. If it is gray, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
@@ -136,8 +148,11 @@
   <data name="UI_Simulation_Remove" xml:space="preserve">
     <value>Remove entry</value>
   </data>
+  <data name="UI_Simulations_None" xml:space="preserve">
+    <value>No simulation yet. It is added as soon as it is selected in SimHub.</value>
+  </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>The lights are only controlled for simulations that are switched on here. A new simulation is added automatically as soon as it is selected in SimHub and is switched off at first. The frame marks the simulation currently selected in SimHub.</value>
+    <value>The lights are only controlled for simulations that are switched on here. A new simulation is added automatically as soon as it is selected in SimHub and is switched off at first. The gamepad symbol marks the simulation currently selected in SimHub. Click a simulation to see its times; point at it to reset or remove it.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Day</value>
@@ -182,7 +197,7 @@
     <value>Adjust the color to the time of day</value>
   </data>
   <data name="UI_Color_Hint" xml:space="preserve">
-    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all simulations; the list above determines which of them use the color control.</value>
+    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all simulations; the round color button in the list of simulations determines which of them use the color control.</value>
   </data>
   <data name="UI_Color_Lights" xml:space="preserve">
     <value>Lights</value>
@@ -239,7 +254,7 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>The selected color lights change from the start color to the end color and back, 10 seconds each: at sunrise they get brighter, at sunset darker. Runs until you cancel, even while a game is running.</value>
+    <value>All controlled lights run through the sunrise or sunset of the active simulation in fast motion, including the times of the glow, with the set brightness, colors and boost. It starts again and again until you cancel, even while a game is running. Changed settings apply immediately.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
     <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel, even while a game is running.</value>
@@ -260,13 +275,10 @@
     <value>Project</value>
   </data>
   <data name="UI_Repeat" xml:space="preserve">
-    <value>Repeat switching commands</value>
-  </data>
-  <data name="UI_Repeat_Count" xml:space="preserve">
-    <value>Additional commands</value>
+    <value>Repeat on/off commands</value>
   </data>
   <data name="UI_Repeat_Hint" xml:space="preserve">
-    <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
+    <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in fast motion, using the times of the active simulation. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
@@ -358,6 +370,12 @@
   <data name="Status_Test" xml:space="preserve">
     <value>The day-night cycle test is running.</value>
   </data>
+  <data name="Status_TestSunrise" xml:space="preserve">
+    <value>The sunrise test is running.</value>
+  </data>
+  <data name="Status_TestSunset" xml:space="preserve">
+    <value>The sunset test is running.</value>
+  </data>
   <data name="Status_Preview" xml:space="preserve">
     <value>The color lights show the selected color.</value>
   </data>
@@ -370,17 +388,17 @@
   <data name="Status_NoTime" xml:space="preserve">
     <value>This simulation does not provide a time of day: idle brightness ({percent} %).</value>
   </data>
-  <data name="Live_NoSimulation" xml:space="preserve">
-    <value>No simulation selected in SimHub.</value>
+  <data name="Head_NotPaired" xml:space="preserve">
+    <value>Not paired</value>
   </data>
-  <data name="Live_NoTime" xml:space="preserve">
-    <value>{name}: no time of day available at the moment.</value>
+  <data name="Head_Connected" xml:space="preserve">
+    <value>Connected</value>
   </data>
-  <data name="Live_Time" xml:space="preserve">
-    <value>{name}: {time}, brightness for this time: {percent} %</value>
+  <data name="Head_Connecting" xml:space="preserve">
+    <value>Connecting …</value>
   </data>
-  <data name="Live_Test" xml:space="preserve">
-    <value>{time}, brightness {percent} %</value>
+  <data name="Head_BridgeError" xml:space="preserve">
+    <value>Connection problem</value>
   </data>
   <data name="Error_Unreachable" xml:space="preserve">
     <value>The bridge cannot be reached. Trying again automatically.</value>

@@ -7,6 +7,12 @@
   <data name="UI_Enabled" xml:space="preserve">
     <value>Lichter steuern</value>
   </data>
+  <data name="UI_Head_Time" xml:space="preserve">
+    <value>Sim-Zeit</value>
+  </data>
+  <data name="UI_Head_Lights" xml:space="preserve">
+    <value>Licht jetzt</value>
+  </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
     <value>Hue Bridge &amp; Lichter</value>
   </data>
@@ -82,9 +88,6 @@
   <data name="UI_Lights_Hint" xml:space="preserve">
     <value>Die übrigen Lichter sind aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehren sie in ihren vorherigen Zustand zurück.</value>
   </data>
-  <data name="UI_Column_Active" xml:space="preserve">
-    <value>Aktiv</value>
-  </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
     <value>Ausgewählte Geräte gehen aus, sobald die Lichtsteuerung beginnt, und kehren an ihrem Ende in den vorherigen Zustand zurück. Nicht ausgewählte Geräte werden nie geschaltet. Das ist unabhängig vom Schalter für die übrigen Lichter.</value>
   </data>
@@ -93,6 +96,18 @@
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
     <value>Simulation</value>
+  </data>
+  <data name="UI_Morning" xml:space="preserve">
+    <value>Morgen</value>
+  </data>
+  <data name="UI_Evening" xml:space="preserve">
+    <value>Abend</value>
+  </data>
+  <data name="UI_Legend_Color" xml:space="preserve">
+    <value>Farblichter</value>
+  </data>
+  <data name="UI_Legend_Others" xml:space="preserve">
+    <value>Übrige Lichter</value>
   </data>
   <data name="UI_Column_Sunrise" xml:space="preserve">
     <value>Aufgang</value>
@@ -115,9 +130,6 @@
   <data name="UI_Column_RampDown" xml:space="preserve">
     <value>Abfall</value>
   </data>
-  <data name="UI_Column_Color" xml:space="preserve">
-    <value>Farbe</value>
-  </data>
   <data name="UI_Time_Tooltip" xml:space="preserve">
     <value>Pfeiltasten hoch und runter: 30 Minuten später oder früher.</value>
   </data>
@@ -128,7 +140,7 @@
     <value>Wie schnell es abends dunkel wird (0 bis 2). 1 ist der natürliche Verlauf, mit höheren Werten ist es früher dunkler. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
-    <value>Auch die Farbe anpassen. Ausgeschaltet behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Nur verfügbar, wenn die Farbsteuerung eingeschaltet ist.</value>
+    <value>Bei dieser Simulation auch die Farbe anpassen. Ist der Knopf grau, behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Nur verfügbar, wenn die Farbsteuerung eingeschaltet ist.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Auf Standardwerte zurücksetzen</value>
@@ -136,8 +148,11 @@
   <data name="UI_Simulation_Remove" xml:space="preserve">
     <value>Eintrag entfernen</value>
   </data>
+  <data name="UI_Simulations_None" xml:space="preserve">
+    <value>Noch keine Simulation vorhanden. Sie wird ergänzt, sobald sie in SimHub ausgewählt ist.</value>
+  </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>Die Lichter werden nur bei Simulationen gesteuert, die hier eingeschaltet sind. Eine neue Simulation wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist, und ist zunächst ausgeschaltet. Der Rahmen markiert die gerade in SimHub ausgewählte Simulation.</value>
+    <value>Die Lichter werden nur bei Simulationen gesteuert, die hier eingeschaltet sind. Eine neue Simulation wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist, und ist zunächst ausgeschaltet. Das Gamepad-Symbol markiert die gerade in SimHub ausgewählte Simulation. Klicke eine Simulation an, um ihre Zeiten zu sehen; zeige mit der Maus darauf, um sie zurückzusetzen oder zu entfernen.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Tag</value>
@@ -182,7 +197,7 @@
     <value>Farbe an die Tageszeit anpassen</value>
   </data>
   <data name="UI_Color_Hint" xml:space="preserve">
-    <value>Ausgeschaltet behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Die Farben gelten für alle Simulationen; in der Liste oben legst du fest, welche davon die Farbsteuerung nutzen.</value>
+    <value>Ausgeschaltet behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Die Farben gelten für alle Simulationen; mit dem runden Farbknopf in der Liste der Simulationen legst du fest, welche davon die Farbsteuerung nutzen.</value>
   </data>
   <data name="UI_Color_Lights" xml:space="preserve">
     <value>Lichter</value>
@@ -239,7 +254,7 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>Die ausgewählten Farblichter wechseln in je 10 Sekunden von der Anfangsfarbe zur Endfarbe und zurück: Morgens werden sie dabei heller, abends dunkler. Der Test läuft, bis du abbrichst, auch während ein Spiel läuft.</value>
+    <value>Alle gesteuerten Lichter durchlaufen im Zeitraffer den Sonnenaufgang oder Sonnenuntergang der aktiven Simulation samt den Zeiten der Röte, mit den eingestellten Helligkeiten, Farben und der Verstärkung. Der Test beginnt immer wieder von vorn, bis du abbrichst, auch während ein Spiel läuft. Geänderte Einstellungen wirken sofort.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
     <value>Die ausgewählten Farblichter zeigen die Menüfarbe mit der Helligkeit für Menü, Pause und Replay, bis du abbrichst. Das geht auch, während ein Spiel läuft.</value>
@@ -260,13 +275,10 @@
     <value>Projekt</value>
   </data>
   <data name="UI_Repeat" xml:space="preserve">
-    <value>Schaltbefehle wiederholen</value>
-  </data>
-  <data name="UI_Repeat_Count" xml:space="preserve">
-    <value>Zusätzliche Befehle</value>
+    <value>Ein-/Aus-Befehle wiederholen</value>
   </data>
   <data name="UI_Repeat_Hint" xml:space="preserve">
-    <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
+    <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt, so oft wie daneben eingestellt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Simulation im Zeitraffer durch 24 Stunden. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während ein Spiel läuft, ist der Test nicht verfügbar.</value>
@@ -358,6 +370,12 @@
   <data name="Status_Test" xml:space="preserve">
     <value>Der Tag-Nacht-Zyklus-Test läuft.</value>
   </data>
+  <data name="Status_TestSunrise" xml:space="preserve">
+    <value>Der Sonnenaufgang-Test läuft.</value>
+  </data>
+  <data name="Status_TestSunset" xml:space="preserve">
+    <value>Der Sonnenuntergang-Test läuft.</value>
+  </data>
   <data name="Status_Preview" xml:space="preserve">
     <value>Die Farblichter zeigen die ausgewählte Farbe.</value>
   </data>
@@ -370,17 +388,17 @@
   <data name="Status_NoTime" xml:space="preserve">
     <value>Diese Simulation liefert keine Uhrzeit: Ruhehelligkeit ({percent} %).</value>
   </data>
-  <data name="Live_NoSimulation" xml:space="preserve">
-    <value>In SimHub ist keine Simulation ausgewählt.</value>
+  <data name="Head_NotPaired" xml:space="preserve">
+    <value>Nicht gekoppelt</value>
   </data>
-  <data name="Live_NoTime" xml:space="preserve">
-    <value>{name}: Zurzeit ist keine Uhrzeit verfügbar.</value>
+  <data name="Head_Connected" xml:space="preserve">
+    <value>Verbunden</value>
   </data>
-  <data name="Live_Time" xml:space="preserve">
-    <value>{name}: {time} Uhr, Helligkeit für diese Uhrzeit: {percent} %</value>
+  <data name="Head_Connecting" xml:space="preserve">
+    <value>Verbindet …</value>
   </data>
-  <data name="Live_Test" xml:space="preserve">
-    <value>{time} Uhr, Helligkeit {percent} %</value>
+  <data name="Head_BridgeError" xml:space="preserve">
+    <value>Verbindungsproblem</value>
   </data>
   <data name="Error_Unreachable" xml:space="preserve">
     <value>Die Bridge ist nicht erreichbar. Es wird automatisch erneut versucht.</value>

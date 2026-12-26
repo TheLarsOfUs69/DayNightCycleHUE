@@ -23,8 +23,20 @@
 - Lights outside of the selected room must never be switched, nor devices without dimming (smart plugs) unless selected individually.
 - Only dimmable lights can follow the daylight.
 - Send "on" only to lights that are off: a Paulmann LED strip on the user's bridge pumped when every dimming step contained it (confirmed).
-  The only exception is the option "Repeat switching commands", which is off by default.
+  The only exception is the option "Repeat on/off commands", which is off by default.
 - The user decided: all lights switch together, no color effect to hide the last step before switching off.
+
+## Look of the settings page
+
+- All styles are in `Theme.xaml`. Colors come only from the theme of SimHub (`BlackBrush` = text, `WhiteBrush` = background,
+  `AccentColorBrush`), tints from the opacity. No fixed colors except status colors and those of the lights.
+- Decided by the user: active tab filled with the accent color and exactly as high as the bar, very subtle tint of the cards, sliders filled up
+  to the thumb, subtle gradient on buttons, version behind the title, list of simulations never higher than the details beside it.
+- The marker is only shown for the simulation the time belongs to. Its line is dark on bright and bright on dark backgrounds, separately above
+  and below the curve; the point keeps the color of the light and has a white and a dark ring (decided by the user). Bar and placeholders of the test are always visible.
+- Entries of the simulation list: switch and round color button always visible, reset and remove only while the mouse is over them.
+  No title above the chart; the list shows which simulation is selected.
+- Check the screenshots of `tools/test.ps1` in `tests/UiTest/bin/shots` after every change, also light theme and narrow window.
 
 ## Color control
 
@@ -32,8 +44,10 @@
   no color command may be sent, so that the lights keep their own color.
 - Lights that can only be dimmed never get a color command. Lights with white tones do not take part in the glow
   and its boost (decided by the user).
-- An open color picker and the color tests always override the control, also during a game or the day-night cycle test, and show
+- An open color picker and the test of the menu glow always override the control, also during a game or a test, and show
   a new color without a fade. Only the color lights are affected (decided by the user, needed for fine-tuning).
+- The sunrise and sunset tests run through the real course of all controlled lights in a loop, also during a game (decided by the user).
+- The boost never exceeds the brightness of the day; its flat top in the chart is correct (confirmed by the user).
 - Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
   before sunrise and after sunset.
 - Sunrise and sunset glow have a start and an end color with equal shares of the time (decided by the user). `SunriseGlowColor` and

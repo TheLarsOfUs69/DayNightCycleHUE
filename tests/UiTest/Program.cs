@@ -36,7 +36,7 @@ namespace UiTest
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
 
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            AddBrushes(app.Resources);
+            UseTheme(app, "BaseDark", "Blue");
             Loc.Initialize(Path.Combine(folder, "Languages"));
             Loc.Activate("de-DE");
 
@@ -45,14 +45,12 @@ namespace UiTest
             plugin.ActivateSimulation("LMU");
             plugin.ActivateSimulation("AssettoCorsaEVO");
 
-            var dark = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E));
-            var control = new SettingsControl(plugin) { Background = dark, Foreground = Brushes.White };
-            var window = new Window { Content = control, Width = 1000, Height = 1000, Background = dark, Foreground = Brushes.White, Left = 20, Top = 20 };
+            var control = new SettingsControl(plugin);
+            control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
+            var window = new Window { Content = control, Width = 1000, Height = 1000, Left = 20, Top = 20 };
             window.Show();
             Pump();
-            // The SimHub style has a white page without the SimHub theme.
-            foreach (var border in Find<Border>(control).Where(b => b.ActualWidth > 600 && b.Background is SolidColorBrush && ((SolidColorBrush)b.Background).Color == Colors.White)) { border.Background = dark; }
-
+            Check(control.HeadBridge == "Nicht gekoppelt" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && !control.HasHeadColor, "overview before the setup");
             Check(!control.CanSwitch, "cannot be switched on before the setup");
             Save(control, folder, "1-new");
 
@@ -114,6 +112,7 @@ namespace UiTest
             Check(plugin.Settings.Enabled, "main switch");
             var info = Find<TextBlock>(control).First(t => t.Name == "BridgeInfo");
             Check(control.IsBridgeOk && ((SolidColorBrush)info.Foreground).Color == Color.FromRgb(0x2E, 0xA0, 0x43), "bridge line is green");
+            Check(control.HeadBridge == "Verbunden", "bridge in the overview");
             Save(control, folder, "1-paired");
 
             var tabs = Find<TabControl>(control).First();
@@ -223,7 +222,9 @@ namespace UiTest
             repeat.SelectedItem = 3;
             Check(repeat.IsEnabled && plugin.Settings.RepeatSwitching && plugin.Settings.RepeatCount == 3, "repetitions selected");
             var repeatCheck = Find<CheckBox>(control).First(c => c.Name == "RepeatCheck");
-            Check(Math.Abs(repeat.TranslatePoint(new Point(0, repeat.ActualHeight / 2), repeatCheck).Y - repeatCheck.ActualHeight / 2) < 2, "number of commands is in the line of the switch");
+            var position = repeat.TranslatePoint(new Point(0, repeat.ActualHeight / 2), repeatCheck);
+            Check(Math.Abs(position.Y - repeatCheck.ActualHeight / 2) < 2 && position.X > repeatCheck.ActualWidth, "number of commands is beside the switch");
+            Check((string)combo.SelectionBoxItem.GetType().Name == "RoomItem" && control.SelectedRoom.Name == "Sim-Zimmer (Raum)", "room in the list");
             Save(control, folder, "2-de");
             repeat.BringIntoView();
             Pump();
@@ -266,7 +267,7 @@ namespace UiTest
             Save((FrameworkElement)popup.Child, folder, "2-de-wheel");
             wheel.Pick(new Point(1000, 125));
             Check(plugin.Settings.SunriseGlowColor == "#FF0000", "red at the right edge: " + plugin.Settings.SunriseGlowColor);
-            wheel.Pick(new Point(125, 125));
+            wheel.Pick(new Point(wheel.ActualWidth / 2, wheel.ActualHeight / 2));
             Check(plugin.Settings.SunriseGlowColor == "#FFFFFF", "white in the center: " + plugin.Settings.SunriseGlowColor);
             wheel.Pick(new Point(20, 125));
             Pump();
@@ -333,38 +334,43 @@ namespace UiTest
             plugin.Controller = controller;
             Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = false;
             for (var i = 0; i < 4; i++) { Pump(); }
-            Check(sunriseTest.IsEnabled && sunrise.IsEnabled && (string)sunriseTest.Content == "Test", "color test is possible without the glow");
+            Check(sunriseTest.IsEnabled && sunrise.IsEnabled && (string)sunriseTest.Content == "Test", "test is possible without the glow");
+            var other = plugin.Settings.Simulations.First(x => x.Simulation == "LMU");
+            control.SelectedSimulation = other;
             click(sunriseTest);
-            Check(controller.Preview != null && controller.Preview.Dims && (string)sunriseTest.Content == "Abbrechen" && (string)sunsetTest.Content == "Test", "color test started");
+            var glowTest = controller.Test as GlowTest;
+            Check(ReferenceEquals(control.SelectedSimulation, active) && control.HeadTime == "05:30" && control.StatusText == "Der Sonnenaufgang-Test l\u00E4uft." && !control.IsTesting && control.TestText.StartsWith("--:--"), "sunrise of the active simulation: " + control.HeadTime + " " + control.StatusText);
+            Check(glowTest != null && !glowTest.IsSunset && (string)sunriseTest.Content == "Abbrechen" && (string)sunsetTest.Content == "Test", "sunrise test started");
             click(sunrise);
             wheel.Pick(new Point(1000, 125));
-            Check(!controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex("#FF0000"), 1e-6) && (string)sunriseTest.Content == "Abbrechen", "chosen color is steady during the test");
+            Check(controller.Preview != null && !controller.Preview.Color.Differs(ColorMath.FromHex("#FF0000"), 1e-6) && (string)sunriseTest.Content == "Abbrechen", "chosen color is steady during the test");
             popup.IsOpen = false;
             Pump();
-            Check(controller.Preview.Dims && !controller.Preview.StartsBright && !controller.Preview.EndColor.Differs(ColorMath.FromHex("#FF0000"), 1e-6) && !controller.Preview.Color.Differs(ColorMath.FromHex("#6E9BFF"), 1e-6), "test continues with both colors");
+            Check(controller.Preview == null && ReferenceEquals(controller.Test, glowTest) && !glowTest.IsCancelled, "test continues with the new color");
             click(sunsetTest);
-            Check((string)sunriseTest.Content == "Test" && (string)sunsetTest.Content == "Abbrechen" && controller.Preview.StartsBright && !controller.Preview.EndColor.Differs(ColorMath.FromHex(plugin.Settings.SunsetGlowColor), 1e-6), "changes to the other glow");
+            Check((string)sunriseTest.Content == "Test" && (string)sunsetTest.Content == "Abbrechen" && ((GlowTest)controller.Test).IsSunset, "changes to the other glow");
             Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
             Pump();
             Save(control, folder, "2-de-color-test");
             control.ColorLights.First(l => l.Light.Id == "l1").IsSelected = false;
             Pump();
-            Check(controller.Preview == null && !sunsetTest.IsEnabled && (string)sunsetTest.Content == "Test", "no color light: test ended");
+            Check(sunsetTest.IsEnabled && !controller.Test.IsCancelled && !Find<Button>(control).First(b => b.Name == "MenuTest").IsEnabled, "no color light: only the menu glow cannot be tested");
             control.ColorLights.First(l => l.Light.Id == "l1").IsSelected = true;
             Pump();
             click(Find<Button>(control).First(b => b.Name == "MenuTest"));
-            Check(control.MenuTestText == "Abbrechen" && controller.Preview.IsTest && controller.Preview.IsMenu && !controller.Preview.Dims && !controller.Preview.Color.Differs(ColorMath.FromHex(plugin.Settings.MenuGlowColor), 1e-6), "test of the menu glow");
+            Check(control.MenuTestText == "Abbrechen" && controller.Test.IsCancelled && controller.Preview.IsMenu && !controller.Preview.Color.Differs(ColorMath.FromHex(plugin.Settings.MenuGlowColor), 1e-6), "test of the menu glow");
             click(Find<Button>(control).First(b => b.Name == "MenuField"));
-            wheel.Pick(new Point(125, 125));
+            wheel.Pick(new Point(wheel.ActualWidth / 2, wheel.ActualHeight / 2));
             Check(plugin.Settings.MenuGlowColor == "#FFFFFF" && controller.Preview.IsMenu, "color of the menu glow");
             popup.IsOpen = false;
             Pump();
             click(sunsetTest);
+            Check(controller.Preview == null && !controller.Test.IsCancelled && control.MenuTestText == "Test", "replaces the test of the menu glow");
             click(sunsetTest);
-            Check(controller.Preview == null && (string)sunsetTest.Content == "Test", "color test cancelled");
+            Check(controller.Test.IsCancelled && (string)sunsetTest.Content == "Test", "sunset test cancelled");
             click(sunsetTest);
             colorCheck.IsChecked = false;
-            Check(controller.Preview == null, "ends with the color control");
+            Check(controller.Test.IsCancelled, "ends with the color control");
             colorCheck.IsChecked = true;
             Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = true;
             Pump();
@@ -386,11 +392,27 @@ namespace UiTest
             Save(control, folder, "2-en-color-narrow");
             window.Width = 1000;
             Pump();
-            Find<ScrollViewer>(control).First(v => v.ScrollableHeight > 0).ScrollToTop();
+            Find<ScrollViewer>(control).First(v => v.ScrollableHeight > 0 && v.TemplatedParent == null).ScrollToTop();
             Check(ramp.Text == "1.5", "English separator: " + ramp.Text);
             Press(ramp, Key.Up);
             Check(ramp.Text == "1.6" && active.RampUp == 1.6, "arrow in English: " + ramp.Text);
             Save(control, folder, "2-en");
+            SavePage(control, folder, "2-en-page");
+            CheckBoost(plugin, control, folder);
+            foreach (var theme in new[] { "BaseLight", "BaseDark" })
+            {
+                UseTheme(app, theme, "Blue");
+                CheckMarker(plugin, control, folder, theme);
+            }
+            CheckSimulations(plugin, control, folder);
+            CheckTest(plugin, control, folder);
+            foreach (var look in new[] { "BaseLight|Blue", "BaseDark|Orange" })
+            {
+                UseTheme(app, look.Split('|')[0], look.Split('|')[1]);
+                Pump();
+                SavePage(control, folder, "2-en-" + look.Replace('|', '-'));
+            }
+            UseTheme(app, "BaseDark", "Blue");
             tabs.SelectedIndex = 0;
             Pump();
             Save(control, folder, "1-en");
@@ -405,6 +427,184 @@ namespace UiTest
             foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
             Console.WriteLine(_failures + " failures");
             return _failures == 0 ? 0 : 1;
+        }
+
+        private static byte[] Pixels(FrameworkElement element)
+        {
+            var bitmap = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(element);
+            var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+            bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+            return pixels;
+        }
+
+        /// <summary>The line stands out from its background at any time, above and below the curve.</summary>
+        private static void CheckMarker(DayNightCycleHUE plugin, SettingsControl control, string folder, string theme)
+        {
+            var marker = Find<DayMarker>(control).First();
+            var width = (int)control.ActualWidth;
+            foreach (var color in new[] { true, false })
+            {
+                plugin.Settings.ColorEnabled = color;
+                for (var hour = 0.5; hour < 24; hour++)
+                {
+                    marker.Time = hour * 60;
+                    control.UpdateLayout();
+                    Pump();
+                    var pixels = Pixels(control);
+                    Func<int, int, double> luminance = (px, py) =>
+                    {
+                        var i = (py * width + px) * 4;
+                        Func<byte, double> linear = b => b / 255.0 <= 0.04045 ? b / 255.0 / 12.92 : Math.Pow((b / 255.0 + 0.055) / 1.055, 2.4);
+                        return 0.2126 * linear(pixels[i + 2]) + 0.7152 * linear(pixels[i + 1]) + 0.0722 * linear(pixels[i]);
+                    };
+                    foreach (var y in new[] { 30.0, marker.ActualHeight - 26 })
+                    {
+                        var p = marker.TranslatePoint(new Point(marker.Time / 1440 * marker.ActualWidth, y), control);
+                        double background = luminance((int)p.X - 8, (int)p.Y), best = 0;
+                        for (var dx = -1; dx <= 1; dx++)
+                        {
+                            var line = luminance((int)p.X + dx, (int)p.Y);
+                            best = Math.Max(best, (Math.Max(line, background) + 0.05) / (Math.Min(line, background) + 0.05));
+                        }
+                        Check(best >= 3, theme + ", color " + color + ", " + hour + " h, height " + y + ": contrast " + best);
+                    }
+                    if (hour == 0.5 || hour == 6.5 || hour == 12.5 || hour == 19.5) { Save((FrameworkElement)marker.Parent, folder, "marker-" + theme + (color ? "-color-" : "-plain-") + (int)hour); }
+                }
+            }
+            plugin.Settings.ColorEnabled = true;
+            marker.Time = -1;
+            Pump();
+        }
+
+        /// <summary>The chart only contains the boost while the color control is used.</summary>
+        private static void CheckBoost(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            var chart = Find<DayChart>(control).First();
+            Func<bool, bool, byte[]> render = (color, boost) =>
+            {
+                plugin.Settings.ColorEnabled = color;
+                plugin.Settings.SunriseBoostEnabled = boost;
+                Pump();
+                return Pixels(chart);
+            };
+            Check(!render(true, true).SequenceEqual(render(true, false)), "boost is shown with the color control");
+            Check(render(false, true).SequenceEqual(render(false, false)), "no boost without the color control");
+            render(true, true);
+
+            // Reset and remove only appear while the mouse is over the entry
+            var list = Find<ListBox>(control).First(l => l.Name == "SimulationList");
+            var tools = Find<StackPanel>(list).Where(p => p.Name == "Tools").ToList();
+            Check(tools.Count == 3 && tools.All(p => !p.IsVisible), "tools are hidden at first");
+            foreach (var panel in tools) { panel.Visibility = Visibility.Visible; }
+            var dots = Find<CheckBox>(list).Where(c => c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty).ParentBinding.Path.Path == "UseColor").ToList();
+            dots[1].IsChecked = false;
+            Pump();
+            Check(dots.Count == 3 && !plugin.Settings.Simulations[1].UseColor, "color per simulation");
+            Save(list, folder, "2-en-list");
+            foreach (var panel in tools) { panel.ClearValue(UIElement.VisibilityProperty); }
+            Pump();
+            Check(tools.All(p => !p.IsVisible), "tools are hidden again");
+        }
+
+        /// <summary>List on the left and details with the chart on the right.</summary>
+        private static void CheckSimulations(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            var list = Find<ListBox>(control).First(l => l.Name == "SimulationList");
+            var chart = Find<DayChart>(control).First();
+            var marker = Find<DayMarker>(control).First();
+            var active = plugin.ActiveSimulation;
+            Check(list.Items.Count == 3 && ReferenceEquals(list.SelectedItem, active) && ReferenceEquals(chart.Schedule, active), "the active simulation is selected at first");
+            foreach (var code in new[] { "AssettoCorsaCompetizione", "IRacing", "Automobilista2", "RRRE", "F12025", "GranTurismo7", "RFactor2", "BeamNgDrive", "PCars2", "EAWRC23" }) { plugin.ActivateSimulation(code); }
+            plugin.ActivateSimulation(active.Simulation);
+            Pump();
+            var viewer = Find<ScrollViewer>(list).First();
+            var details = (FrameworkElement)control.FindName("Details");
+            Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(list.ActualHeight - details.ActualHeight) < 1, "list scrolls and is as high as the details: " + list.ActualHeight + "/" + details.ActualHeight);
+
+            var controller = plugin.Controller;
+            controller.Schedule = active;
+            controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 372, Utc = DateTime.UtcNow };
+            for (var i = 0; i < 4; i++) { Pump(); }
+            Check(marker.Time == 372 && control.HeadTime == "06:12", "marker at the time of the simulation: " + marker.Time);
+            controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 380, Utc = DateTime.UtcNow };
+            Pump(); Pump(); Pump();
+            Check(marker.Time > 372 && marker.Time < 380, "marker moves smoothly: " + marker.Time);
+            for (var i = 0; i < 6; i++) { Pump(); }
+            Check(marker.Time == 380, "marker has arrived: " + marker.Time);
+            var other = plugin.Settings.Simulations.First(s => s.Simulation == "LMU");
+            list.SelectedItem = other;
+            Pump();
+            Check(ReferenceEquals(control.SelectedSimulation, other) && ReferenceEquals(chart.Schedule, other) && marker.Time < 0, "another simulation is shown without the marker");
+            for (var i = 0; i < 4; i++) { Pump(); }
+            Check(ReferenceEquals(list.SelectedItem, other), "selection of the user stays");
+            list.ScrollIntoView(other);
+            Pump();
+            SavePage(control, folder, "2-en-many");
+            Action click = () =>
+            {
+                var remove = Find<Button>(list).First(b => ReferenceEquals(b.DataContext, control.SelectedSimulation) && b.ToolTip as string == "Remove entry");
+                remove.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Pump();
+            };
+            click();
+            Check(!plugin.Settings.Simulations.Contains(other) && ReferenceEquals(list.SelectedItem, active) && marker.Time == 380, "removed, the active one is selected");
+            click();
+            Check(plugin.Settings.Simulations.Count == 12 && !ReferenceEquals(plugin.ActiveSimulation, active) && ReferenceEquals(list.SelectedItem, plugin.ActiveSimulation) && plugin.ActiveSimulation.Sunrise == "05:00", "active entry is created again and selected");
+            controller.Game = GameSnapshot.None;
+            for (var i = 0; i < 4; i++) { Pump(); }
+            Check(marker.Time < 0 && control.HeadTime == "--:--", "no marker without a game");
+        }
+
+        /// <summary>Overview, progress and marker while the day-night cycle test is running.</summary>
+        private static void CheckTest(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            var controller = plugin.Controller;
+            var bar = Find<ProgressBar>(control).First();
+            var button = Find<Button>(control).First(b => b.Name == "TestButton");
+            var marker = Find<DayMarker>(control).First();
+            // Bridge in memory, so that the lights are really controlled
+            var bridge = new LogicTest.FakeBridge();
+            bridge.Rooms.AddRange(control.Rooms.Select(r => r.Room));
+            bridge.Lights.AddRange(control.Lights.Concat(control.Plugs).Select(l => l.Light));
+            controller = new LightController(plugin.Settings, () => bridge, Path.Combine(folder, "test.json"), null, (time, token) => System.Threading.Tasks.Task.FromResult(0)) { Schedule = plugin.ActiveSimulation };
+            plugin.Controller = controller;
+            var now = DateTime.UtcNow;
+            Action<GameSnapshot, int> run = (game, seconds) =>
+            {
+                for (var i = 0; i < seconds; i++)
+                {
+                    now = now.AddSeconds(1);
+                    if (game != null) { controller.Game = new GameSnapshot { GameActive = game.GameActive, OnTrack = game.OnTrack, TimeOfDay = game.TimeOfDay, Utc = now }; }
+                    controller.StepAsync(now, System.Threading.CancellationToken.None).Wait();
+                }
+                for (var i = 0; i < 6; i++) { Pump(); }
+            };
+            plugin.ActiveSimulation.Enabled = true;
+            run(new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750 }, 5);
+            Check(control.HeadTime == "12:30" && control.HeadPercent == "80 %" && control.HasHeadColor, "light at noon: " + control.HeadTime + " " + control.HeadPercent);
+            run(new GameSnapshot { GameActive = true, OnTrack = false, TimeOfDay = 750 }, 5);
+            Check(control.HeadPercent == "60 %" && control.HasHeadColor, "light in the menu: " + control.HeadPercent);
+            run(new GameSnapshot(), 60);
+            Check(control.HeadPercent == "--" && !control.HasHeadColor && !controller.IsControlling, "lights are not controlled: " + control.HeadPercent);
+            Check(bar.IsVisible && control.TestText == "--:--  \u00B7  -- %" && button.IsEnabled, "bar and placeholders before the start: " + control.TestText);
+            control.SelectedSimulation = plugin.Settings.Simulations.Last();
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(controller.Test != null && ReferenceEquals(control.SelectedSimulation, plugin.ActiveSimulation), "test shows the tested simulation");
+            Pump();
+            var list = Find<ListBox>(control).First(l => l.Name == "SimulationList");
+            var entry = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(plugin.ActiveSimulation);
+            var top = entry.TranslatePoint(new Point(), list).Y;
+            Check(top > -1 && top + entry.ActualHeight < list.ActualHeight + 1, "list scrolls to the tested simulation: " + top);
+            run(null, 24);
+            Check(marker.Time > 1080 && bar.Value > 0 && control.TestText.StartsWith(ClockTime.Format(controller.Test.TimeOfDay)) && !control.TestText.Contains("--") && control.HasHeadColor && (string)button.Content == "Cancel", "test is running: " + marker.Time + " " + control.TestText);
+            SavePage(control, folder, "2-en-test");
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            run(null, 5);
+            Check(controller.Test == null && control.TestText.StartsWith("--:--") && control.TestResultText == "Test cancelled." && bar.Value == 0, "test cancelled: " + control.TestResultText);
+            // The page adds SimHub's editor itself only within SimHub.
+            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "DayNightCycleHUE.ToggleActive", FriendlyName = "Switch light control on/off" };
+            SavePage(control, folder, "2-en-editor");
         }
 
         private static void Check(bool condition, string message)
@@ -453,6 +653,26 @@ namespace UiTest
             using (var file = File.Create(Path.Combine(folder, name + ".png"))) { encoder.Save(file); }
         }
 
+        /// <summary>The whole content of the tab, also the part that would have to be scrolled to.</summary>
+        private static void SavePage(FrameworkElement control, string folder, string name)
+        {
+            var window = Window.GetWindow(control);
+            var height = window.Height;
+            // Windows are limited to the size of the screen; the page alone is not.
+            window.Content = null;
+            var host = new Grid { Width = control.ActualWidth, Height = 1500 };
+            var viewer = new ScrollViewer { Content = host };
+            host.Children.Add(control);
+            window.Content = viewer;
+            Pump();
+            Save(control, folder, name);
+            viewer.Content = null;
+            host.Children.Clear();
+            window.Content = control;
+            window.Height = height;
+            Pump();
+        }
+
         private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -463,22 +683,14 @@ namespace UiTest
             }
         }
 
-        /// <summary>Approximation of the dark SimHub theme.</summary>
-        private static void AddBrushes(ResourceDictionary r)
+        /// <summary>The theme of SimHub, as it can be selected in its settings.</summary>
+        private static void UseTheme(Application app, string theme, string accent)
         {
-            Action<string, byte, byte, byte> add = (key, red, green, blue) => r[key] = new SolidColorBrush(Color.FromRgb(red, green, blue));
-            r["WhiteBrush"] = Brushes.White;
-            r["BlackBrush"] = Brushes.Black;
-            foreach (var key in new[] { "AccentColorBrush", "AccentColorBrush2", "AccentColorBrush3", "AccentColorBrush4", "AccentBaseColorBrush" }) { add(key, 0xE8, 0x8A, 0x1A); }
-            foreach (var key in new[] { "GrayBrush5", "GrayBrush7", "GrayBrush8", "GrayBrush10" }) { add(key, 0x88, 0x88, 0x88); }
-            add("IconBrush", 0xDD, 0xDD, 0xDD);
-            add("SeparatorBrush", 0x3C, 0x3C, 0x3C);
-            add("ControlBackgroundBrush", 0x28, 0x28, 0x28);
-            add("ControlBorderBrush", 0x44, 0x44, 0x44);
-            add("TextBoxBorderBrush", 0x55, 0x55, 0x55);
-            add("ButtonMouseOverBorderBrush", 0x66, 0x66, 0x66);
-            add("TitleBarBackgroundBrush", 0x20, 0x20, 0x20);
-            add("ControlsDisabledBrush", 0x55, 0x55, 0x55);
+            app.Resources.MergedDictionaries.Clear();
+            foreach (var name in new[] { accent, theme })
+            {
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/MahApps.Metro;component/Styles/Accents/" + name + ".xaml") });
+            }
         }
     }
 }

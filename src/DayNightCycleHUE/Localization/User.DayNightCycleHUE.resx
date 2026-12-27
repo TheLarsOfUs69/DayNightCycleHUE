@@ -440,7 +440,7 @@
     <value>The color lights show the selected color.</value>
   </data>
   <data name="Status_Driving" xml:space="preserve">
-    <value>On track: the lights follow the daylight ({percent} %).</value>
+    <value>On track: the lights follow the daylight.</value>
   </data>
   <data name="Status_Idle" xml:space="preserve">
     <value>Menu, pause or replay: idle brightness ({percent} %).</value>

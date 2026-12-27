@@ -9,6 +9,13 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.4] - 2026-12-27
+
+### Changed
+
+- **Brightness** at the top always shows the highest value of the lights that are controlled at the moment, also while a color is being chosen or tested.
+- The line below no longer repeats a percentage while driving: with Light Boost, it differed from the one above.
+
 ## [0.7.3] - 2026-12-27
 
 ### Changed

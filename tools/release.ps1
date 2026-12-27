@@ -22,6 +22,10 @@ $changelog = [IO.File]::ReadAllText("$root\CHANGELOG.md")
 $section = [regex]::Match($changelog, '(?ms)^## \[' + [regex]::Escape($version) + '\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)')
 if (-not $section.Success) { throw "CHANGELOG.md has no section for $version." }
 
+# The README shows the released version
+$pictures = Get-Content "$root\docs\screenshots\version.txt" -ErrorAction SilentlyContinue
+if ("$pictures".Trim() -ne $version) { throw "The screenshots do not belong to $version. Run tools\screenshots.ps1, look at the pictures and commit them." }
+
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\test.ps1" -SimHubPath $SimHubPath
 if ($LASTEXITCODE) { throw 'Tests failed. Nothing was released.' }
 

@@ -191,6 +191,7 @@ namespace User.DayNightCycleHuePlugin
 
         public string HeadSimulation { get { return _plugin.ActiveSimulation != null ? _plugin.ActiveSimulation.Name : NoValue; } }
         public string HeadTime { get { return CurrentTime.HasValue ? ClockTime.Format(CurrentTime.Value) : NoTime; } }
+        /// <summary>Highest brightness of the controlled lights.</summary>
         public string HeadPercent { get; private set; } = NoValue;
         /// <summary>Color shown by the color lights; null if the plugin does not control it.</summary>
         public Brush HeadColor { get; private set; }
@@ -210,30 +211,24 @@ namespace User.DayNightCycleHuePlugin
         private void UpdateHead()
         {
             var controller = _plugin.Controller;
-            var brightness = controller != null && controller.IsControlling ? controller.TargetBrightness : null;
+            var isControlling = controller != null && controller.IsControlling;
+            var brightness = isControlling ? controller.HighestBrightness : null;
+            HeadPercent = brightness.HasValue ? Math.Round(brightness.Value) + " %" : NoValue;
+
+            // An open color picker and the test of the menu glow override the control.
+            var preview = isControlling ? controller.Preview : null;
             var test = Test;
             var schedule = test != null ? test.Schedule : _plugin.ActiveSimulation;
-            // An open color picker and the test of the menu glow override the control.
-            var preview = controller != null && controller.IsControlling ? controller.Preview : null;
-            var previewColor = preview != null ? new SolidColorBrush(DayLayer.ScreenColor(preview.Color)) : null;
-            if (!brightness.HasValue || schedule == null)
+            Xy? color = null;
+            if (preview != null) { color = preview.Color; }
+            else if (brightness > 0 && schedule != null && Settings.ColorEnabled && schedule.UseColor)
             {
-                HeadPercent = NoValue;
-                HeadColor = previewColor;
-                return;
+                var time = CurrentTime;
+                var isDriving = time.HasValue && (test != null ? test.IsDriving : controller.Mode == ControlMode.Driving);
+                color = isDriving ? ColorCurve.TargetAt(time.Value, schedule, Settings).Color
+                    : Settings.MenuGlow ? ColorMath.FromHex(Settings.MenuGlowColor) : ColorMath.FromKelvin(Settings.IdleKelvin);
             }
-            var usesColor = Settings.ColorEnabled && schedule.UseColor;
-            var time = CurrentTime;
-            Xy color;
-            if (time.HasValue && (test != null ? test.IsDriving : controller.Mode == ControlMode.Driving))
-            {
-                var target = ColorCurve.TargetAt(time.Value, schedule, Settings);
-                brightness = target.IsOff ? 0 : usesColor ? target.ColorBrightness : target.Brightness;
-                color = target.Color;
-            }
-            else { color = Settings.MenuGlow ? ColorMath.FromHex(Settings.MenuGlowColor) : ColorMath.FromKelvin(Settings.IdleKelvin); }
-            HeadPercent = Math.Round(brightness.Value) + " %";
-            HeadColor = previewColor != null ? previewColor : usesColor && brightness > 0 ? new SolidColorBrush(DayLayer.ScreenColor(color)) : null;
+            HeadColor = color.HasValue ? new SolidColorBrush(DayLayer.ScreenColor(color.Value)) : null;
         }
 
         // ---------- Simulations ----------
@@ -625,7 +620,7 @@ namespace User.DayNightCycleHuePlugin
             var percent = Math.Round(controller.TargetBrightness ?? 0);
             switch (controller.Mode)
             {
-                case ControlMode.Driving: return Loc.F("Status_Driving", "percent", percent);
+                case ControlMode.Driving: return Loc.T("Status_Driving");
                 case ControlMode.Idle: return Loc.F("Status_Idle", "percent", percent);
                 case ControlMode.NoTime: return Loc.F("Status_NoTime", "percent", percent);
                 default: return Loc.T(controller.IsControlling ? "Status_Restoring" : "Status_NoGame");

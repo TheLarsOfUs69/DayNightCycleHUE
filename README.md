@@ -3,9 +3,24 @@
 SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
 time of day in the running sim.
 
+<table>
+  <tr>
+    <td width="25%"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="List of sims and course of the day"></a></td>
+    <td width="25%"><a href="docs/screenshots/color.png"><img src="docs/screenshots/color.png" alt="Color control and test"></a></td>
+    <td width="25%"><a href="docs/screenshots/bridge.png"><img src="docs/screenshots/bridge.png" alt="Bridge, room and lights"></a></td>
+    <td width="25%"><a href="docs/screenshots/about.png"><img src="docs/screenshots/about.png" alt="Version and release notes"></a></td>
+  </tr>
+  <tr>
+    <td align="center">Sims and course of the day</td>
+    <td align="center">Color control and test</td>
+    <td align="center">Bridge, room and lights</td>
+    <td align="center">Version and release notes</td>
+  </tr>
+</table>
+
 ## Settings page
 
-The top shows the bridge, the active sim, its time and the current brightness and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
+The top shows the bridge, the active sim, its time and the current brightness (the highest one of the controlled lights) and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
 lists the sims; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
 reset and remove it appear when the mouse points at it. For the selected sim, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
@@ -221,6 +236,7 @@ Requirements: .NET SDK and an installed SimHub.
 | `tools\build.ps1` | builds the plugin |
 | `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed |
 | `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
+| `tools\screenshots.ps1` | replaces the pictures at the top of this page, with the settings of this PC and a simulated drive |
 | `tools\release.ps1` | tests the pushed state and publishes it as a GitHub release with a ZIP |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`

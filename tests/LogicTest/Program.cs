@@ -43,6 +43,7 @@ namespace LogicTest
                 Run("Selection and lights that are off", () => TestSelection().Wait());
                 Run("Color control", () => TestColorControl().Wait());
                 Run("Color preview", () => TestPreview().Wait());
+                Run("Highest brightness", () => TestHighest().Wait());
                 Run("Sunrise and sunset test", () => TestGlow().Wait());
                 Run("Repeated switching commands", () => TestRepeat().Wait());
                 Run("Restore", TestRestoreBodies);
@@ -995,6 +996,31 @@ namespace LogicTest
             Check(next.State() == before, "colors restored after a crash");
         }
 
+        /// <summary>The value at the top belongs to a light that is really controlled.</summary>
+        private static async Task TestHighest()
+        {
+            foreach (var withColor in new[] { false, true })
+            {
+                var r = ColorRig();
+                r.Settings.Enabled = true;
+                r.Settings.ColorEnabled = true;
+                r.Settings.SunsetGlow = true;
+                r.Settings.SunsetBoostEnabled = true;
+                r.Settings.SunsetBoost = 3;
+                r.Settings.NightBrightness = 0;
+                r.Settings.WholeRoom = false;
+                r.Settings.LightIds = withColor ? new List<string> { "strip", "color" } : new List<string> { "strip" };
+                await r.Run(5, true, true, 1185);
+                double strip = r.Bridge.Light("strip").Brightness ?? -1, color = r.Bridge.Light("color").Brightness ?? -1, highest = r.Controller.HighestBrightness ?? -1;
+                Check(Math.Abs(highest - (withColor ? color : strip)) < 0.01, "value of the brightest controlled light: " + highest + " of " + strip + " and " + color);
+                Check(!withColor || color > strip + 5, "color light is boosted: " + color + " > " + strip);
+                await r.Run(70, true, true, 60);
+                Check(r.Controller.HighestBrightness == 0, "0 % at night: " + r.Controller.HighestBrightness);
+                await r.Run(7, false, false, null);
+                Check(r.Controller.HighestBrightness == null, "no value after the end");
+            }
+        }
+
         private static async Task TestPreview()
         {
             var r = ColorRig();
@@ -1008,6 +1034,7 @@ namespace LogicTest
             r.Controller.Preview = new ColorPreview(red);
             await r.Run(0.5, false, false, null);
             Check(Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001, "color light shows the color");
+            Check(r.Controller.HighestBrightness == 60 && r.Controller.TargetBrightness == null, "brightness of the preview: " + r.Controller.HighestBrightness);
             Check(r.Bridge.Commands.All(c => c.StartsWith("light color ")) && r.Bridge.Light("colorwhite").On, "nothing else is changed");
             r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#0000FF"));
             await r.Run(0.5, false, false, null);
@@ -1016,6 +1043,7 @@ namespace LogicTest
             r.Controller.Preview = null;
             await r.Run(0.25, false, false, null);
             Check(r.State() == before && !r.Controller.IsControlling, "restored after the preview");
+            Check(r.Controller.HighestBrightness == null, "no brightness without control");
 
             // A game starts during the preview: its original state counts
             r.Controller.Preview = new ColorPreview(red);
@@ -1023,6 +1051,7 @@ namespace LogicTest
             r.Settings.Enabled = true;
             await r.Run(4, true, true, 750);
             Check(Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001 && r.Bridge.Light("strip").Brightness == 100 && r.Bridge.Light("color").Brightness == 60, "preview has priority, the other lights follow the game");
+            Check(Math.Abs((r.Controller.HighestBrightness ?? 0) - 100) < 0.01, "highest value of preview and daylight: " + r.Controller.HighestBrightness);
             r.Controller.Preview = null;
             await r.Run(1.5, true, true, 750);
             Check(r.Bridge.Light("color").Brightness == 100 && r.Bridge.Light("color").X == 0.2, "then the game takes over without color");

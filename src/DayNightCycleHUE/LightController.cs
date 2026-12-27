@@ -99,11 +99,14 @@ namespace User.DayNightCycleHuePlugin
         private volatile LightSnapshot _snapshot;
         private volatile bool _wake;
         private volatile object _target;
+        private volatile object _highest;
         private volatile object _error;
         private volatile LightTest _test;
         private volatile int _testResult;
         private volatile ColorPreview _preview;
 
+        /// <summary>Brightness last sent to each light that follows the daylight; lights that stay off are missing.</summary>
+        private readonly Dictionary<string, double> _sent = new Dictionary<string, double>();
         private Plan _plan;
         private Shown _shown;
         private LightTarget? _lastSent;
@@ -152,6 +155,9 @@ namespace User.DayNightCycleHuePlugin
 
         /// <summary>Brightness last requested; null while the lights are not controlled.</summary>
         public double? TargetBrightness { get { return (double?)_target; } }
+
+        /// <summary>Highest brightness of the controlled lights, with Light Boost and preview; null while none is controlled.</summary>
+        public double? HighestBrightness { get { return (double?)_highest; } }
 
         /// <summary>Error of the last access to the bridge; null if it was successful.</summary>
         public HueError? LastError { get { return (HueError?)_error; } }
@@ -312,6 +318,7 @@ namespace User.DayNightCycleHuePlugin
                 if (!control)
                 {
                     _target = null;
+                    _highest = null;
                     _error = null;
                     await RepeatAsync(utcNow, token).ConfigureAwait(false);
                     return;
@@ -322,6 +329,7 @@ namespace User.DayNightCycleHuePlugin
                 if (_shown != null && !_shown.Ids.SetEquals(shown.Select(l => l.Id))) { await EndPreviewAsync(token).ConfigureAwait(false); }
                 if (shown.Count > 0) { await PreviewAsync(preview, shown, utcNow, token).ConfigureAwait(false); }
                 if (active) { await ApplyAsync(mode, game.TimeOfDay, schedule, testing, utcNow, token).ConfigureAwait(false); }
+                UpdateHighest();
                 await RepeatAsync(utcNow, token).ConfigureAwait(false);
             }
             catch (HueException ex)
@@ -329,6 +337,14 @@ namespace User.DayNightCycleHuePlugin
                 if (testing) { EndTest(CycleTestResult.Failed); }
                 await FailedAsync(ex, utcNow, token).ConfigureAwait(false);
             }
+        }
+
+        private void UpdateHighest()
+        {
+            var values = _sent.Where(s => _shown == null || !_shown.Ids.Contains(s.Key)).Select(s => s.Value).ToList();
+            if (_shown != null) { values.Add(_shown.Brightness); }
+            // Before the first command, nothing is known yet.
+            if (values.Count > 0 || _lastSent.HasValue) { _highest = values.DefaultIfEmpty(0).Max(); }
         }
 
         // ---------- Take over ----------
@@ -568,6 +584,8 @@ namespace User.DayNightCycleHuePlugin
                     await PutLightAsync(bridge, lights[i].Id, bodies[i], token).ConfigureAwait(false);
                 }
             }
+            _sent.Clear();
+            foreach (var light in lights) { _sent[light.Id] = BrightnessFor(target, light, colorIds); }
             // The other ones have their own color back.
             if (!target.IsOff) { _colored.ExceptWith(lights.Select(l => l.Id).Where(id => !colorIds.Contains(id))); }
 
@@ -596,6 +614,12 @@ namespace User.DayNightCycleHuePlugin
                 && target.Glow > 0 && !target.IsOff && target.ColorBrightness <= _settings.MinimumBrightness + 10;
         }
 
+        /// <summary>Only lights that can show the glow are boosted.</summary>
+        private static double BrightnessFor(LightTarget target, HueLight light, HashSet<string> colorIds)
+        {
+            return target.IsOff ? 0 : light.CanColor && colorIds.Contains(light.Id) ? target.ColorBrightness : target.Brightness;
+        }
+
         private JObject TargetBody(LightTarget target, HueLight light, HashSet<string> colorIds, bool switchOn, int fadeMs)
         {
             var body = Fade(fadeMs);
@@ -603,7 +627,7 @@ namespace User.DayNightCycleHuePlugin
             else
             {
                 if (switchOn) { body["on"] = OnState(true); }
-                body["dimming"] = Dimming(light.CanColor && colorIds.Contains(light.Id) ? target.ColorBrightness : target.Brightness);
+                body["dimming"] = Dimming(BrightnessFor(target, light, colorIds));
                 if (colorIds.Contains(light.Id)) { AddColor(body, light, target); }
                 else if (_colored.Contains(light.Id) && _snapshot != null)
                 {
@@ -817,6 +841,8 @@ namespace User.DayNightCycleHuePlugin
             _shown = null;
             _lastSent = null;
             _target = null;
+            _highest = null;
+            _sent.Clear();
             _switchedOff.Clear();
             _colored.Clear();
             try { File.Delete(_snapshotPath); }

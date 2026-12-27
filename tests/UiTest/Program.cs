@@ -38,6 +38,12 @@ namespace UiTest
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             UseTheme(app, "BaseDark", "Blue");
             Loc.Initialize(Path.Combine(folder, "Languages"));
+            // Pictures for the README, see tools\screenshots.ps1
+            if (args.Length > 1)
+            {
+                Loc.Activate("en");
+                return Screenshots.Create(app, args[1], folder);
+            }
             Loc.Activate("de-DE");
 
             var plugin = new DayNightCycleHUE();
@@ -771,7 +777,7 @@ namespace UiTest
             Check(control.HeadPercent == "--" && control.HeadColor == null && !controller.IsControlling, "lights are not controlled: " + control.HeadPercent);
             controller.Preview = new ColorPreview(ColorMath.FromHex("#FF0000"));
             run(null, 5);
-            Check(control.HeadPercent == "--" && DotColor(control) == DayLayer.ScreenColor(ColorMath.FromHex("#FF0000")), "circle shows the color being chosen: " + DotColor(control));
+            Check(control.HeadPercent == "60 %" && DotColor(control) == DayLayer.ScreenColor(ColorMath.FromHex("#FF0000")), "circle shows the color being chosen: " + DotColor(control));
             controller.Preview = null;
             run(null, 5);
             Check(DotColor(control) == null, "empty circle after choosing");
@@ -850,7 +856,7 @@ namespace UiTest
             return second.X > 0 && second.Y < 1;
         }
 
-        private static void Pump()
+        internal static void Pump()
         {
             var frame = new DispatcherFrame();
             var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -889,7 +895,7 @@ namespace UiTest
             Pump();
         }
 
-        private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
+        internal static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             {

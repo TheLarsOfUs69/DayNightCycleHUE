@@ -7,6 +7,7 @@
 - With every change to a UI text, update both files in the same commit (same keys, order and placeholders).
   `tools/test.ps1` checks this, including missing and unused keys.
 - English headings in the UI (tabs, sections, columns) start every word with a capital letter; German follows its spelling rules.
+- UI texts always say "sim" / "sims" (German "die Sim" / "Sims"), never game, simulation or Spiel (decided by the user, checked by a test).
 - The displayed name is "Day-Night Cycle HUE". The technical name `DayNightCycleHUE` (class, properties, actions, files, repository)
   must stay: SimHub, the saved settings and assigned buttons depend on it.
 - The version is maintained only in `DayNightCycleHUE.csproj` (shown on the tab "About"). Raise it once per push that changes the

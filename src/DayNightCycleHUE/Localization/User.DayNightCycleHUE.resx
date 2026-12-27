@@ -38,7 +38,7 @@
     <value>Smart Plugs / Non-Dimmable Devices</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
-    <value>Sunrise And Sunset Per Simulation</value>
+    <value>Sunrise And Sunset Per Sim</value>
   </data>
   <data name="UI_Section_Brightness" xml:space="preserve">
     <value>Brightness</value>
@@ -74,7 +74,7 @@
     <value>The search looks in the local network first. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
-    <value>Select the room, zone, group or entertainment area that contains all lights of your sim room. The state of exactly these lights is saved when a game starts and restored afterwards. All other lights are never touched.</value>
+    <value>Select the room, zone, group or entertainment area that contains all lights of your sim room. The state of exactly these lights is saved when a sim starts and restored afterwards. All other lights are never touched.</value>
   </data>
   <data name="UI_Room_Reload" xml:space="preserve">
     <value>Reload</value>
@@ -98,7 +98,7 @@
     <value>Do not select a plug that powers the PC, a monitor, the rig, the router or the Hue Bridge.</value>
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
-    <value>Simulation</value>
+    <value>Sim</value>
   </data>
   <data name="UI_Morning" xml:space="preserve">
     <value>Morning</value>
@@ -143,7 +143,7 @@
     <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
   </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
-    <value>Adjust the color in this simulation, too. If it is gray, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
+    <value>Adjust the color in this sim, too. If it is gray, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
@@ -152,10 +152,10 @@
     <value>Remove entry</value>
   </data>
   <data name="UI_Simulations_None" xml:space="preserve">
-    <value>No simulation yet. It is added as soon as it is selected in SimHub.</value>
+    <value>No sim yet. It is added as soon as it is selected in SimHub.</value>
   </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>The lights are only controlled for simulations that are switched on here. A new simulation is added automatically as soon as it is selected in SimHub and is switched off at first. The gamepad symbol marks the simulation currently selected in SimHub. Click a simulation to see its times; point at it to reset or remove it.</value>
+    <value>The lights are only controlled for sims that are switched on here. A new sim is added automatically as soon as it is selected in SimHub and is switched off at first. The gamepad symbol marks the sim currently selected in SimHub. Click a sim to see its times; point at it to reset or remove it.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Day</value>
@@ -200,7 +200,7 @@
     <value>Adjust the color to the time of day</value>
   </data>
   <data name="UI_Color_Hint" xml:space="preserve">
-    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all simulations; the round color button in the list of simulations determines which of them use the color control.</value>
+    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all sims; the round color button in the sim list determines which of them use the color control.</value>
   </data>
   <data name="UI_Color_Lights" xml:space="preserve">
     <value>Lights</value>
@@ -236,7 +236,7 @@
     <value>Multiplies the calculated brightness of the color lights during the glow (1 to 10). 1 changes nothing, 2 is twice as bright. Never brighter than the brightness set for the day. Arrow keys up and down: 0.1 more or less.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the list of simulations. They fade in with the start color, change gradually into the end color and fade out; each color gets half of the time. The menu glow is shown in the menu, during a pause and in a replay.</value>
+    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the sim list. They fade in with the start color, change gradually into the end color and fade out; each color gets half of the time. The menu glow is shown in the menu, during a pause and in a replay.</value>
   </data>
   <data name="UI_Color_Start" xml:space="preserve">
     <value>Start</value>
@@ -257,16 +257,16 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>All controlled lights run through the sunrise or sunset of the active simulation in fast motion, including the times of the glow, with the set brightness, colors and boost. It starts again and again until you cancel, even while a game is running. Changed settings apply immediately.</value>
+    <value>All controlled lights run through the sunrise or sunset of the active sim in fast motion, including the times of the glow, with the set brightness, colors and boost. It starts again and again until you cancel, even while a sim is running. Changed settings apply immediately.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
-    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel, even while a game is running.</value>
+    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel, even while a sim is running.</value>
   </data>
   <data name="UI_Color_Preview" xml:space="preserve">
-    <value>The selected color lights show the color while this window is open, even while a game or a test is running.</value>
+    <value>The selected color lights show the color while this window is open, even while a sim or a test is running.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
-    <value>Adjusts Philips Hue lights to the time of day in the simulation.</value>
+    <value>Adjusts Philips Hue lights to the time of day in the sim.</value>
   </data>
   <data name="UI_About_Version" xml:space="preserve">
     <value>Version</value>
@@ -341,7 +341,7 @@
     <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in fast motion, using the times of the active simulation. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a game is running.</value>
+    <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in fast motion, using the times of the active sim. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a sim is running.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Start Test</value>
@@ -356,7 +356,7 @@
     <value>Test cancelled.</value>
   </data>
   <data name="UI_Test_GameStarted" xml:space="preserve">
-    <value>Test ended because a game was started.</value>
+    <value>Test ended because a sim was started.</value>
   </data>
   <data name="UI_Test_Failed" xml:space="preserve">
     <value>Test ended because of a problem with the bridge.</value>
@@ -419,13 +419,13 @@
     <value>Switched off. The lights are not controlled.</value>
   </data>
   <data name="Status_SimulationOff" xml:space="preserve">
-    <value>{name} is switched off in the list of simulations. The lights are not controlled.</value>
+    <value>{name} is switched off in the sim list. The lights are not controlled.</value>
   </data>
   <data name="Status_Restoring" xml:space="preserve">
     <value>Restoring the previous state of the lights …</value>
   </data>
   <data name="Status_NoGame" xml:space="preserve">
-    <value>Ready. The control starts with the game.</value>
+    <value>Ready. The control starts with the sim.</value>
   </data>
   <data name="Status_Test" xml:space="preserve">
     <value>The day-night cycle test is running.</value>
@@ -446,7 +446,7 @@
     <value>Menu, pause or replay: idle brightness ({percent} %).</value>
   </data>
   <data name="Status_NoTime" xml:space="preserve">
-    <value>This simulation does not provide a time of day: idle brightness ({percent} %).</value>
+    <value>This sim does not provide a time of day: idle brightness ({percent} %).</value>
   </data>
   <data name="Head_NotPaired" xml:space="preserve">
     <value>Not paired</value>

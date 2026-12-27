@@ -1,13 +1,13 @@
 # Day-Night Cycle HUE – SimHub Plugin
 
 SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
-time of day in the running simulation.
+time of day in the running sim.
 
 ## Settings page
 
-The top shows the bridge, the active simulation, its time and the current brightness and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
-lists the simulations; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
-reset and remove it appear when the mouse points at it. For the selected simulation, a chart shows brightness and color of the lights
+The top shows the bridge, the active sim, its time and the current brightness and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
+lists the sims; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
+reset and remove it appear when the mouse points at it. For the selected sim, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
 while driving and during the day-night cycle test. A screen can only approximate the colors of the lights. All colors of the page
 follow the theme and the accent color of SimHub. Hints are behind the info symbols. Until a bridge is paired, the page opens on the tab **Hue Bridge & Lights**.
@@ -16,15 +16,15 @@ follow the theme and the accent color of SimHub. Hints are behind the info symbo
 
 | Situation | Lights |
 | --- | --- |
-| Game starts | the state of all lights in the sim room is saved, then the control begins |
+| Sim starts | the state of all lights in the sim room is saved, then the control begins |
 | On track | follow the daylight of a cloudless summer day |
 | Menu, pause, replay | adjustable idle brightness |
-| Simulation provides no time of day | idle brightness |
-| Game ends, plugin switched off, SimHub closed | saved state is restored |
+| Sim provides no time of day | idle brightness |
+| Sim ends, plugin switched off, SimHub closed | saved state is restored |
 
 - If SimHub crashes or the bridge is not reachable, the lights are restored as soon as possible, at the latest at the next
   start of SimHub.
-- The lights are only controlled for simulations that are switched on in the list; new ones are switched off at first.
+- The lights are only controlled for sims that are switched on in the list; new ones are switched off at first.
 - Only the selected room, zone, group or entertainment area is touched. Its lights that are not selected are off during the control (can be switched off).
 - Smart plugs and other devices without dimming are never switched unless they are selected individually. Selected ones are
   off during the control and return to their previous state afterwards.
@@ -42,17 +42,17 @@ not provide it.
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
    lights. Groups are those created by other apps such as iConnectHue; the Hue app does not show them.
-4. Tab **Light & Color Settings**: switch on your simulations in the list on the left. A click on a simulation shows its times, which
+4. Tab **Light & Color Settings**: switch on your sims in the list on the left. A click on a sim shows its times, which
    you can adjust.
 5. Switch on **Control lights**.
 
 | Setting | Default |
 | --- | --- |
-| Active (per simulation) | off |
-| Sunrise / sunset (per simulation) | 05:00 / 20:00 |
-| Glow start / end at sunrise (per simulation) | 30 minutes before / 60 minutes after sunrise |
-| Glow start / end at sunset (per simulation) | 60 minutes before / 30 minutes after sunset |
-| Ramp-Up / Ramp-Down (per simulation) | 1 / 1 (0 to 2) |
+| Active (per sim) | off |
+| Sunrise / sunset (per sim) | 05:00 / 20:00 |
+| Glow start / end at sunrise (per sim) | 30 minutes before / 60 minutes after sunrise |
+| Glow start / end at sunset (per sim) | 60 minutes before / 30 minutes after sunset |
+| Ramp-Up / Ramp-Down (per sim) | 1 / 1 (0 to 2) |
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
 | Lowest visible brightness | 5 % |
 | Switch off the other lights (only if not all lights are controlled) | on |
@@ -61,14 +61,14 @@ not provide it.
 | Menu transition | 2 s (0 to 10 s) |
 | Switch on lights that are off | on |
 | Repeat on/off commands | off (2 repetitions, 1 to 10) |
-| Color control / Color (per simulation) | off / on |
+| Color control / Color (per sim) | off / on |
 | White tones day / sunrise and sunset / night / idle | 5500 K / 2200 K / 2000 K / 4000 K |
 | Sunrise glow / sunset glow / menu glow | off / off / off |
 | Colors of the sunrise glow, start / end | `#6E9BFF` (cool blue) / `#FF8C69` (soft orange) |
 | Colors of the sunset glow, start / end | `#FFA820` (gold) / `#FF4A14` (red) |
 | Light Boost (per glow) | off, 2.0 (1.0 to 10.0) |
 
-A simulation is added with the default times as soon as it is selected in SimHub for the first time.
+A sim is added with the default times as soon as it is selected in SimHub for the first time.
 
 ### Timing
 
@@ -80,7 +80,7 @@ A simulation is added with the default times as soon as it is selected in SimHub
 
 The fade of the commands cannot be longer than the interval, as the next command would cut it short. The menu transition does not
 depend on the interval; when it is finished on track, the interval starts again. A new command replaces a running fade. If the
-simulation reports a pause, the transition therefore starts at once; missing data is ignored for a second. Commands for the whole
+sim reports a pause, the transition therefore starts at once; missing data is ignored for a second. Commands for the whole
 room keep a distance of one second.
 
 ### Lights that miss a command
@@ -89,7 +89,7 @@ If lights or plugs sometimes do not go on or off, **Repeat on/off commands** sen
 2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
 closes, only a few seconds remain for them. Dimming commands are not repeated.
 
-In the fields of a simulation, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
+In the fields of a sim, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
 apply with Enter or when leaving the field.
 
 ### Course of the day
@@ -98,7 +98,7 @@ The height of the sun follows from sunrise and sunset (60 degrees at noon), the 
 the eye perceives it. With the default times and 0 % at night: 100 % at 12:30, about 85 % at 16:00, 50 % at 19:00 and 20 % at
 sunset. It is dark about 45 minutes after sunset.
 
-**Ramp-Up** and **Ramp-Down** adjust this per simulation: with higher values it gets bright more quickly in the morning and dark
+**Ramp-Up** and **Ramp-Down** adjust this per sim: with higher values it gets bright more quickly in the morning and dark
 more quickly in the evening, with lower values more slowly. The daylight (0 to 1) is raised to the power of 2^(1 - Ramp-Up) or
 2^(Ramp-Down - 1). Noon and the time at which the lights go on and off stay the same.
 
@@ -107,8 +107,8 @@ brightness**, and then the lamps are switched off together. The last step remain
 
 ### Color control
 
-With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all simulations; the round color
-button of each simulation determines whether it uses them. Without color control, no color commands are sent: the lights keep
+With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all sims; the round color
+button of each sim determines whether it uses them. Without color control, no color commands are sent: the lights keep
 the color they have.
 
 The bridge reports what a light is capable of; it is shown in the list of lights. Lights without a checkmark are only dimmed.
@@ -123,34 +123,34 @@ The bridge reports what a light is capable of; it is shown in the list of lights
   only change the brightness. While a sunrise or sunset glow is switched on, the way to the white of the day begins at the end of the
   sunrise glow and the way back ends at the start of the sunset glow. On its other side, the glow merges directly into the white of
   the night; the white tone changes in the middle of the glow, hidden behind the color. The white of the night only has an effect if the brightness at night is above 0 %.
-- The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the simulation and has two colors.
+- The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the sim and has two colors.
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
   during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
   sunset. The glow does not switch lights on: if they are off at night, a glow around sunrise begins when they go on, directly with
   the start color, and one around sunset ends when they go off, with the end color. **Glow Start** in the morning and **Glow End** in the
   evening then have no effect, unless the glow begins after sunrise or ends before sunset.
-- While a color is being chosen, the selected color lights show it steadily and at once, even during a game or a test; the other lights keep following it.
+- While a color is being chosen, the selected color lights show it steadily and at once, even during a sim or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
   the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
-- **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active simulation in fast
+- **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active sim in fast
   motion (8 minutes per second), with the set brightness, colors and boost. The range covers 30 minutes of
   daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is
-  cancelled or the settings page is left, also during a game. If a glow is switched off, the course is shown without it.
+  cancelled or the settings page is left, also during a sim. If a glow is switched off, the course is shown without it.
 - **Test** beside the menu glow shows its color steadily on the selected color lights, with the brightness for menu, pause and replay.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
   restored. Dynamic effects such as a candle are not restored.
 
 ## Day-night cycle test
 
-The button on the tab **Light & Color Settings** checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
+The button on the tab **Light & Color Settings** checks the settings with the real lights, without a sim: 3 seconds of idle brightness, start at
 16:00, then 24 hours in fast motion (8 minutes per second), and finally the previous state of the lights. After 5 seconds of
-night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active simulation;
+night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active sim;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
-The test does not depend on the main switch or the switch of the simulation and ends when a game starts.
+The test does not depend on the main switch or the switch of the sim and ends when a sim starts.
 
 The tab **About** shows the installed version, links to this project and the release notes of all versions (the changelog, built into the plugin).
 
@@ -182,13 +182,13 @@ Assign a button to `DayNightCycleHUE.ToggleActive` on the tab **Light & Color Se
 | Property (`DayNightCycleHUE.*`) | Meaning |
 | --- | --- |
 | `Enabled` | main switch, e.g. for the state of a Stream Deck button |
-| `SimulationEnabled` | the active simulation is switched on in the list |
+| `SimulationEnabled` | the active sim is switched on in the list |
 | `Controlling` | the lights are currently controlled |
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
 | `TestRunning` | the day-night cycle test or a sunrise or sunset test is running |
 | `BridgeOk` | paired and without an error |
 | `TargetBrightness` | brightness last sent in %, without Light Boost |
-| `SimTime`, `Sunrise`, `Sunset` | times of the active simulation (HH:mm) |
+| `SimTime`, `Sunrise`, `Sunset` | times of the active sim (HH:mm) |
 
 ## Data and security
 

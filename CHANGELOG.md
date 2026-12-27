@@ -9,6 +9,12 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.3] - 2026-12-27
+
+### Changed
+
+- All texts now say **sim** instead of a mixture of game, simulation and sim, in English and German.
+
 ## [0.7.2] - 2026-12-27
 
 ### Added

@@ -526,6 +526,7 @@ namespace LogicTest
                 if (!de.TryGetValue(pair.Key, out german)) { continue; }
                 Check(!string.IsNullOrWhiteSpace(pair.Value) && !string.IsNullOrWhiteSpace(german), "text for " + pair.Key);
                 Check(placeholders(pair.Value) == placeholders(german), "placeholders of " + pair.Key);
+                Check(!Regex.IsMatch(pair.Value + " " + german, @"\b(games?|simulation(s|en)?|spiel(e|s|en)?)\b", RegexOptions.IgnoreCase), "always \"sim\" instead of game or simulation: " + pair.Key);
             }
 
             // Every key used in the source must exist, and every entry must be used.

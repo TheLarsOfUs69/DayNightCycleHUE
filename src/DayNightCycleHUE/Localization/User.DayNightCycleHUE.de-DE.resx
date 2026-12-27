@@ -38,7 +38,7 @@
     <value>Steckdosen / Nicht dimmbare Geräte</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
-    <value>Sonnenaufgang und Sonnenuntergang pro Simulation</value>
+    <value>Sonnenaufgang und Sonnenuntergang pro Sim</value>
   </data>
   <data name="UI_Section_Brightness" xml:space="preserve">
     <value>Helligkeit</value>
@@ -74,7 +74,7 @@
     <value>Gesucht wird zuerst im lokalen Netzwerk. Nur wenn dort keine Bridge gefunden wird, wird der Suchdienst von Philips (discovery.meethue.com) gefragt.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
-    <value>Wähle den Raum, die Zone, die Gruppe oder den Entertainment-Bereich mit allen Lichtern deines Sim-Zimmers. Genau deren Zustand wird beim Start eines Spiels gesichert und danach wiederhergestellt. Alle anderen Lichter bleiben unberührt.</value>
+    <value>Wähle den Raum, die Zone, die Gruppe oder den Entertainment-Bereich mit allen Lichtern deines Sim-Zimmers. Genau deren Zustand wird beim Start einer Sim gesichert und danach wiederhergestellt. Alle anderen Lichter bleiben unberührt.</value>
   </data>
   <data name="UI_Room_Reload" xml:space="preserve">
     <value>Neu laden</value>
@@ -98,7 +98,7 @@
     <value>Wähle keine Steckdose aus, an der PC, Monitor, Rig, Router oder Hue Bridge hängen.</value>
   </data>
   <data name="UI_Column_Simulation" xml:space="preserve">
-    <value>Simulation</value>
+    <value>Sim</value>
   </data>
   <data name="UI_Morning" xml:space="preserve">
     <value>Morgen</value>
@@ -143,7 +143,7 @@
     <value>Wie schnell es abends dunkel wird (0 bis 2). 1 ist der natürliche Verlauf, mit höheren Werten ist es früher dunkler. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
-    <value>Bei dieser Simulation auch die Farbe anpassen. Ist der Knopf grau, behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Nur verfügbar, wenn die Farbsteuerung eingeschaltet ist.</value>
+    <value>Bei dieser Sim auch die Farbe anpassen. Ist der Knopf grau, behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Nur verfügbar, wenn die Farbsteuerung eingeschaltet ist.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Auf Standardwerte zurücksetzen</value>
@@ -152,10 +152,10 @@
     <value>Eintrag entfernen</value>
   </data>
   <data name="UI_Simulations_None" xml:space="preserve">
-    <value>Noch keine Simulation vorhanden. Sie wird ergänzt, sobald sie in SimHub ausgewählt ist.</value>
+    <value>Noch keine Sim vorhanden. Sie wird ergänzt, sobald sie in SimHub ausgewählt ist.</value>
   </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>Die Lichter werden nur bei Simulationen gesteuert, die hier eingeschaltet sind. Eine neue Simulation wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist, und ist zunächst ausgeschaltet. Das Gamepad-Symbol markiert die gerade in SimHub ausgewählte Simulation. Klicke eine Simulation an, um ihre Zeiten zu sehen; zeige mit der Maus darauf, um sie zurückzusetzen oder zu entfernen.</value>
+    <value>Die Lichter werden nur bei Sims gesteuert, die hier eingeschaltet sind. Eine neue Sim wird automatisch ergänzt, sobald sie in SimHub ausgewählt ist, und ist zunächst ausgeschaltet. Das Gamepad-Symbol markiert die gerade in SimHub ausgewählte Sim. Klicke eine Sim an, um ihre Zeiten zu sehen; zeige mit der Maus darauf, um sie zurückzusetzen oder zu entfernen.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Tag</value>
@@ -200,7 +200,7 @@
     <value>Farbe an die Tageszeit anpassen</value>
   </data>
   <data name="UI_Color_Hint" xml:space="preserve">
-    <value>Ausgeschaltet behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Die Farben gelten für alle Simulationen; mit dem runden Farbknopf in der Liste der Simulationen legst du fest, welche davon die Farbsteuerung nutzen.</value>
+    <value>Ausgeschaltet behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Die Farben gelten für alle Sims; mit dem runden Farbknopf in der Sim-Liste legst du fest, welche davon die Farbsteuerung nutzen.</value>
   </data>
   <data name="UI_Color_Lights" xml:space="preserve">
     <value>Lichter</value>
@@ -236,7 +236,7 @@
     <value>Multipliziert während der Röte die berechnete Helligkeit der Farblichter (1 bis 10). 1 ändert nichts, 2 ist doppelt so hell. Nie heller als die Helligkeit für den Tag. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Nur für Lichter, die Farben zeigen können. Die Röte erscheint zwischen den Zeiten in der Liste der Simulationen. Sie blendet mit der Anfangsfarbe ein, geht allmählich in die Endfarbe über und blendet aus; jede Farbe bekommt die Hälfte der Zeit. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
+    <value>Nur für Lichter, die Farben zeigen können. Die Röte erscheint zwischen den Zeiten in der Sim-Liste. Sie blendet mit der Anfangsfarbe ein, geht allmählich in die Endfarbe über und blendet aus; jede Farbe bekommt die Hälfte der Zeit. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
   </data>
   <data name="UI_Color_Start" xml:space="preserve">
     <value>Anfang</value>
@@ -257,16 +257,16 @@
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>Alle gesteuerten Lichter durchlaufen im Zeitraffer den Sonnenaufgang oder Sonnenuntergang der aktiven Simulation samt den Zeiten der Röte, mit den eingestellten Helligkeiten, Farben und der Verstärkung. Der Test beginnt immer wieder von vorn, bis du abbrichst, auch während ein Spiel läuft. Geänderte Einstellungen wirken sofort.</value>
+    <value>Alle gesteuerten Lichter durchlaufen im Zeitraffer den Sonnenaufgang oder Sonnenuntergang der aktiven Sim samt den Zeiten der Röte, mit den eingestellten Helligkeiten, Farben und der Verstärkung. Der Test beginnt immer wieder von vorn, bis du abbrichst, auch während eine Sim läuft. Geänderte Einstellungen wirken sofort.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
-    <value>Die ausgewählten Farblichter zeigen die Menüfarbe mit der Helligkeit für Menü, Pause und Replay, bis du abbrichst. Das geht auch, während ein Spiel läuft.</value>
+    <value>Die ausgewählten Farblichter zeigen die Menüfarbe mit der Helligkeit für Menü, Pause und Replay, bis du abbrichst. Das geht auch, während eine Sim läuft.</value>
   </data>
   <data name="UI_Color_Preview" xml:space="preserve">
-    <value>Solange dieses Fenster offen ist, zeigen die ausgewählten Farblichter die Farbe an, auch während ein Spiel oder ein Test läuft.</value>
+    <value>Solange dieses Fenster offen ist, zeigen die ausgewählten Farblichter die Farbe an, auch während eine Sim oder ein Test läuft.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
-    <value>Passt Philips-Hue-Lichter an die Tageszeit in der Simulation an.</value>
+    <value>Passt Philips-Hue-Lichter an die Tageszeit in der Sim an.</value>
   </data>
   <data name="UI_About_Version" xml:space="preserve">
     <value>Version</value>
@@ -341,7 +341,7 @@
     <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt, so oft wie daneben eingestellt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Simulation im Zeitraffer durch 24 Stunden. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während ein Spiel läuft, ist der Test nicht verfügbar.</value>
+    <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Sim im Zeitraffer durch 24 Stunden. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während eine Sim läuft, ist der Test nicht verfügbar.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Test starten</value>
@@ -356,7 +356,7 @@
     <value>Test abgebrochen.</value>
   </data>
   <data name="UI_Test_GameStarted" xml:space="preserve">
-    <value>Test beendet, weil ein Spiel gestartet wurde.</value>
+    <value>Test beendet, weil eine Sim gestartet wurde.</value>
   </data>
   <data name="UI_Test_Failed" xml:space="preserve">
     <value>Test wegen eines Problems mit der Bridge beendet.</value>
@@ -419,13 +419,13 @@
     <value>Ausgeschaltet. Die Lichter werden nicht gesteuert.</value>
   </data>
   <data name="Status_SimulationOff" xml:space="preserve">
-    <value>{name} ist in der Liste der Simulationen ausgeschaltet. Die Lichter werden nicht gesteuert.</value>
+    <value>{name} ist in der Sim-Liste ausgeschaltet. Die Lichter werden nicht gesteuert.</value>
   </data>
   <data name="Status_Restoring" xml:space="preserve">
     <value>Der vorherige Zustand der Lichter wird wiederhergestellt …</value>
   </data>
   <data name="Status_NoGame" xml:space="preserve">
-    <value>Bereit. Die Steuerung beginnt mit dem Spiel.</value>
+    <value>Bereit. Die Steuerung beginnt mit der Sim.</value>
   </data>
   <data name="Status_Test" xml:space="preserve">
     <value>Der Tag-Nacht-Zyklus-Test läuft.</value>
@@ -446,7 +446,7 @@
     <value>Menü, Pause oder Replay: Ruhehelligkeit ({percent} %).</value>
   </data>
   <data name="Status_NoTime" xml:space="preserve">
-    <value>Diese Simulation liefert keine Uhrzeit: Ruhehelligkeit ({percent} %).</value>
+    <value>Diese Sim liefert keine Uhrzeit: Ruhehelligkeit ({percent} %).</value>
   </data>
   <data name="Head_NotPaired" xml:space="preserve">
     <value>Nicht gekoppelt</value>

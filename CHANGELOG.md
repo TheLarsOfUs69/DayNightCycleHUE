@@ -9,6 +9,18 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- Release notes of all versions on the tab **About**. A click on a version shows or hides its notes.
+
+### Changed
+
+- The tab with the settings is now the first one and is called **Light & Color Settings**. Until a bridge is paired, the page opens on
+  the tab **Hue Bridge & Lights**.
+- The values at the top use the whole width.
+
 ## [0.5.2] - 2026-12-26
 
 ### Changed

@@ -28,9 +28,13 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.0.0 of `C:\Users\Lars\DEV\simhub-styleguide`, which was made from this plugin. Only here: chart, color wheel,
-  round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
-  `SimulationItem`. With every change of the look, ask the user whether it is also added to the styleguide.
+- Styleguide: based on version 1.6.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
+  `SimulationItem`. Not copied, as nothing here needs them: tables, number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`.
+  With every change of the look, ask the user whether it is also added to the styleguide.
+- Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
+  for this plugin, not for the styleguide).
+- The release notes on the tab "About" are the embedded `CHANGELOG.md`: write it for users. It is not translated.
 - All styles are in `Theme.xaml`. Colors come only from the theme of SimHub (`BlackBrush` = text, `WhiteBrush` = background,
   `AccentColorBrush`), tints from the opacity. No fixed colors except status colors and those of the lights.
 - Decided by the user: active tab filled with the accent color and exactly as high as the bar, very subtle tint of the cards, sliders filled up

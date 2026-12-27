@@ -50,6 +50,7 @@ namespace UiTest
             var window = new Window { Content = control, Width = 1000, Height = 1000, Left = 20, Top = 20 };
             window.Show();
             Pump();
+            Check(((TabItem)Find<TabControl>(control).First().SelectedItem).Name == "BridgeTab", "opens the setup without a bridge");
             Check(control.HeadBridge == "Nicht gekoppelt" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && !control.HasHeadColor, "overview before the setup");
             Check(!control.CanSwitch, "cannot be switched on before the setup");
             Save(control, folder, "1-new");
@@ -115,8 +116,14 @@ namespace UiTest
             Check(control.HeadBridge == "Verbunden", "bridge in the overview");
             Save(control, folder, "1-paired");
 
+            Check(((TabItem)((TabControl)new SettingsControl(plugin).FindName("MainTabs")).SelectedItem).Name == "SettingsTab", "opens the settings with a bridge");
+            var headLights = Find<StackPanel>(control).First(p => p.Name == "HeadLights");
+            var headEnd = headLights.TranslatePoint(new Point(headLights.ActualWidth, 0), control).X;
+            Check(Math.Abs(headEnd - (control.ActualWidth - 34)) < 2, "last column of the overview ends at the right edge: " + headEnd + " of " + control.ActualWidth);
+
             var tabs = Find<TabControl>(control).First();
-            tabs.SelectedIndex = 1;
+            Check(string.Join(",", tabs.Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Hue Bridge & Lichter,Info", "order of the tabs");
+            tabs.SelectedIndex = 0;
             Pump();
             var active = plugin.ActiveSimulation;
             var box = Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active));
@@ -413,7 +420,7 @@ namespace UiTest
                 SavePage(control, folder, "2-en-" + look.Replace('|', '-'));
             }
             UseTheme(app, "BaseDark", "Blue");
-            tabs.SelectedIndex = 0;
+            tabs.SelectedIndex = 1;
             Pump();
             Save(control, folder, "1-en");
             tabs.SelectedIndex = 2;
@@ -422,6 +429,25 @@ namespace UiTest
             var links = Find<TextBlock>(control).SelectMany(t => t.Inlines.OfType<System.Windows.Documents.Hyperlink>()).Select(h => h.NavigateUri.ToString()).ToList();
             Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/DayNightCycleHUE", "links: " + string.Join(" ", links));
             Save(control, folder, "3-en");
+            var notes = Find<Expander>(control).ToList();
+            Check(notes.Count == control.ReleaseNotes.Count && notes.Count >= 7 && control.ReleaseNotes[0].Version == control.AboutVersion, "release notes: " + notes.Count);
+            Check(notes[0].IsExpanded && notes.Skip(1).All(n => !n.IsExpanded), "only the installed version is open");
+            Check(control.ReleaseNotes.All(n => n.Date.Length == 10 && n.Lines.Count > 0), "every version has a date and notes");
+            Check(Find<TextBlock>(control).Count(b => b.Name == "Installed" && b.IsVisible) == 1, "installed version is marked");
+            var foldHead = Find<System.Windows.Controls.Primitives.ToggleButton>(notes[2]).First();
+            foldHead.IsChecked = true;
+            Pump();
+            Check(notes[2].IsExpanded && control.ReleaseNotes[2].IsExpanded && Find<TextBlock>(notes[2]).Any(b => b.IsVisible && b.ActualWidth > 200), "a click shows the notes of an older version");
+            SavePage(control, folder, "3-en-notes");
+            window.Width = 700;
+            UseTheme(app, "BaseLight", "Orange");
+            Pump();
+            Save(control, folder, "3-en-narrow");
+            Loc.Activate("de-DE");
+            window.Width = 1000;
+            UseTheme(app, "BaseDark", "Blue");
+            Pump();
+            Save(control, folder, "3-de");
             window.Close();
 
             foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }

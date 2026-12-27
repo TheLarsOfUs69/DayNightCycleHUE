@@ -121,8 +121,11 @@ namespace User.DayNightCycleHuePlugin
             Plugs = new ObservableCollection<LightItem>();
             ColorLights = new ObservableCollection<LightItem>();
             FoundBridges = new ObservableCollection<string>();
+            ReleaseNotes = ReleaseNote.Load(typeof(DayNightCycleHUE).Assembly, "changelog.md", AboutVersion);
             InitializeComponent();
             DataContext = this;
+            // The bridge is only set up once, but without it, the settings have no effect.
+            MainTabs.SelectedItem = Settings.IsPaired ? SettingsTab : BridgeTab;
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
             _timer.Tick += delegate { Refresh(); CheckConnection(); };
@@ -444,6 +447,7 @@ namespace User.DayNightCycleHuePlugin
         public string AboutName { get { return DayNightCycleHUE.DisplayName; } }
         /// <summary>Version of the installed plugin; maintained in the project file.</summary>
         public string AboutVersion { get { return typeof(DayNightCycleHUE).Assembly.GetName().Version.ToString(3); } }
+        public IList<ReleaseNote> ReleaseNotes { get; private set; }
         public string ProfileText { get { return GitHubUser; } }
         public string ProjectText { get { return GitHubProject; } }
         public Uri ProfileUrl { get { return new Uri("https://github.com/" + GitHubUser); } }

@@ -17,7 +17,7 @@
     <value>Hue Bridge &amp; Lichter</value>
   </data>
   <data name="UI_Tab_Times" xml:space="preserve">
-    <value>Tageszeit &amp; Verhalten</value>
+    <value>Licht- &amp; Farbeinstellungen</value>
   </data>
   <data name="UI_Tab_About" xml:space="preserve">
     <value>Info</value>
@@ -273,6 +273,12 @@
   </data>
   <data name="UI_About_Project" xml:space="preserve">
     <value>Projekt</value>
+  </data>
+  <data name="UI_About_Notes" xml:space="preserve">
+    <value>Release Notes</value>
+  </data>
+  <data name="UI_About_Installed" xml:space="preserve">
+    <value>Installiert</value>
   </data>
   <data name="UI_Repeat" xml:space="preserve">
     <value>Ein-/Aus-Befehle wiederholen</value>

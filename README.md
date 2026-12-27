@@ -5,12 +5,12 @@ time of day in the running simulation.
 
 ## Settings page
 
-The top shows the bridge, the active simulation, its time and what the lights show at the moment. The tab **Time Of Day & Behavior**
+The top shows the bridge, the active simulation, its time and what the lights show at the moment. The tab **Light & Color Settings**
 lists the simulations; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
 reset and remove it appear when the mouse points at it. For the selected simulation, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
 while driving and during the day-night cycle test. A screen can only approximate the colors of the lights. All colors of the page
-follow the theme and the accent color of SimHub. Hints are behind the info symbols.
+follow the theme and the accent color of SimHub. Hints are behind the info symbols. Until a bridge is paired, the page opens on the tab **Hue Bridge & Lights**.
 
 ## Behavior
 
@@ -42,7 +42,7 @@ not provide it.
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
    lights. Groups are those created by other apps such as iConnectHue; the Hue app does not show them.
-4. Tab **Time Of Day & Behavior**: switch on your simulations in the list on the left. A click on a simulation shows its times, which
+4. Tab **Light & Color Settings**: switch on your simulations in the list on the left. A click on a simulation shows its times, which
    you can adjust.
 5. Switch on **Control lights**.
 
@@ -146,17 +146,17 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 
 ## Day-night cycle test
 
-The button on the second tab checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
+The button on the tab **Light & Color Settings** checks the settings with the real lights, without a game: 3 seconds of idle brightness, start at
 16:00, then 24 hours in fast motion (8 minutes per second), and finally the previous state of the lights. After 5 seconds of
 night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active simulation;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the simulation and ends when a game starts.
 
-The tab **About** shows the installed version and links to this project.
+The tab **About** shows the installed version, links to this project and the release notes of all versions (the changelog, built into the plugin).
 
 ## Remote control (Stream Deck and buttons)
 
-Assign a button to `DayNightCycleHUE.ToggleActive` on the second tab or in SimHub under **Controls and events**.
+Assign a button to `DayNightCycleHUE.ToggleActive` on the tab **Light & Color Settings** or in SimHub under **Controls and events**.
 
 | Action | Effect |
 | --- | --- |

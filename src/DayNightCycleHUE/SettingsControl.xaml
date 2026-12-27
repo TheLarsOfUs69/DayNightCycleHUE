@@ -40,7 +40,9 @@
                           IsChecked="{Binding IsPluginEnabled, Mode=TwoWay}" IsEnabled="{Binding CanSwitch}" />
             </loc:Card.Actions>
             <StackPanel>
-                <UniformGrid Rows="1">
+                <!-- The minimum keeps the columns in place while the last value changes -->
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" MinWidth="72" /></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc UI_Section_Bridge}" Style="{StaticResource Small}" />
                         <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
@@ -58,22 +60,22 @@
                             <TextBlock Text="{Binding HeadBridge}" FontWeight="SemiBold" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Margin="0,0,8,0">
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Small}" />
-                        <TextBlock Text="{Binding HeadSimulation}" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="HeadSimulationText" Text="{Binding HeadSimulation}" ToolTip="{Binding HeadSimulation}" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel>
+                    <StackPanel Grid.Column="2">
                         <TextBlock Text="{loc:Loc UI_Head_Time}" Style="{StaticResource Small}" />
                         <TextBlock x:Name="HeadTimeText" Text="{Binding HeadTime}" FontWeight="SemiBold" Margin="0,3,0,0" />
                     </StackPanel>
-                    <StackPanel>
+                    <StackPanel x:Name="HeadLights" Grid.Column="3">
                         <TextBlock Text="{loc:Loc UI_Head_Lights}" Style="{StaticResource Small}" />
                         <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                             <Border Width="26" Height="14" CornerRadius="4" Background="{Binding HeadColor}" Margin="0,1,8,0" Visibility="{Binding HasHeadColor, Converter={StaticResource BoolToVis}}" />
                             <TextBlock Text="{Binding HeadPercent}" FontWeight="SemiBold" />
                         </StackPanel>
                     </StackPanel>
-                </UniformGrid>
+                </Grid>
                 <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.75" Margin="0,10,0,0" />
                 <TextBlock Text="{Binding ErrorText}" Style="{StaticResource Warn}" />
             </StackPanel>
@@ -81,89 +83,9 @@
 
         <TabControl x:Name="MainTabs">
             <!-- ============================================================ -->
-            <!-- TAB 1: bridge, room and lights                               -->
+            <!-- TAB 1: times, brightness, timing                             -->
             <!-- ============================================================ -->
-            <TabItem Header="{loc:Loc UI_Tab_Bridge}" Tag="&#xE71B;">
-                <ScrollViewer Style="{StaticResource Page}">
-                    <StackPanel Margin="0,0,0,12">
-                        <loc:ColumnsPanel ColumnGap="12">
-                            <loc:Card Icon="&#xE71B;" Header="{loc:Loc UI_Section_Bridge}" Info="{loc:Loc UI_Bridge_Hint}">
-                                <StackPanel>
-                                    <!-- Green only while the connection is really working -->
-                                    <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsBridgeOk}" Value="True">
-                                                        <Setter Property="Foreground" Value="#2EA043" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding HasBridgeError}" Value="True">
-                                                        <Setter Property="Foreground" Value="#E5534B" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <WrapPanel Margin="0,12,0,0">
-                                        <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" Margin="0,0,10,6" />
-                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="116" Margin="0,0,8,6" />
-                                        <Button Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" Margin="0,0,5,6" />
-                                        <Button Style="{StaticResource Accent}" Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Padding="10,6" Margin="0,0,5,6" />
-                                        <Button Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Padding="10,6" Margin="0,0,0,6" />
-                                    </WrapPanel>
-                                    <WrapPanel Visibility="{Binding HasSeveralBridges, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
-                                        <TextBlock Text="{loc:Loc UI_Bridge_Found}" Style="{StaticResource Label}" />
-                                        <ComboBox ItemsSource="{Binding FoundBridges}" SelectedItem="{Binding Address, Mode=OneWayToSource}" Width="160" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource Warn}" />
-                                </StackPanel>
-                            </loc:Card>
-
-                            <loc:Card Icon="&#xE80F;" Header="{loc:Loc UI_Section_Room}" Info="{loc:Loc UI_Room_Hint}" IsEnabled="{Binding HasRooms}">
-                                <WrapPanel>
-                                    <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
-                                              SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="300" Margin="0,0,8,6" />
-                                    <Button Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,0,6" />
-                                </WrapPanel>
-                            </loc:Card>
-                        </loc:ColumnsPanel>
-
-                        <loc:ColumnsPanel ColumnGap="12" Margin="0,12,0,0">
-                            <loc:Card Icon="&#xEA80;" Header="{loc:Loc UI_Section_Lights}" IsEnabled="{Binding HasRoom}">
-                                <StackPanel>
-                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WholeRoom, Mode=TwoWay}">
-                                        <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="370" />
-                                    </CheckBox>
-                                    <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
-                                    <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
-                                    <!-- Without effect while all lights are controlled -->
-                                    <DockPanel IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" LastChildFill="False">
-                                        <CheckBox x:Name="OthersCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SwitchOffOthers}">
-                                            <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="345" />
-                                        </CheckBox>
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Hint}" ToolTipService.ShowOnDisabled="True" />
-                                    </DockPanel>
-                                </StackPanel>
-                            </loc:Card>
-
-                            <loc:Card Icon="&#xE945;" Header="{loc:Loc UI_Section_Plugs}" Info="{loc:Loc UI_Plugs_Hint}"
-                                      Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource Warn}" Margin="0,0,0,6" />
-                                    <ItemsControl ItemsSource="{Binding Plugs}" ItemTemplate="{StaticResource Device}" Focusable="False" />
-                                </StackPanel>
-                            </loc:Card>
-                        </loc:ColumnsPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ============================================================ -->
-            <!-- TAB 2: times, brightness, timing                             -->
-            <!-- ============================================================ -->
-            <TabItem Header="{loc:Loc UI_Tab_Times}" Tag="&#xE706;">
+            <TabItem x:Name="SettingsTab" Header="{loc:Loc UI_Tab_Times}" Tag="&#xE706;">
                 <ScrollViewer Style="{StaticResource Page}">
                     <StackPanel Margin="0,0,0,12">
                         <loc:Card Icon="&#xE7FC;" Header="{loc:Loc UI_Section_Simulations}" Info="{loc:Loc UI_Simulations_Hint}">
@@ -531,6 +453,86 @@
             </TabItem>
 
             <!-- ============================================================ -->
+            <!-- TAB 2: bridge, room and lights                               -->
+            <!-- ============================================================ -->
+            <TabItem x:Name="BridgeTab" Header="{loc:Loc UI_Tab_Bridge}" Tag="&#xE71B;">
+                <ScrollViewer Style="{StaticResource Page}">
+                    <StackPanel Margin="0,0,0,12">
+                        <loc:ColumnsPanel ColumnGap="12">
+                            <loc:Card Icon="&#xE71B;" Header="{loc:Loc UI_Section_Bridge}" Info="{loc:Loc UI_Bridge_Hint}">
+                                <StackPanel>
+                                    <!-- Green only while the connection is really working -->
+                                    <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBridgeOk}" Value="True">
+                                                        <Setter Property="Foreground" Value="#2EA043" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasBridgeError}" Value="True">
+                                                        <Setter Property="Foreground" Value="#E5534B" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" Margin="0,0,10,6" />
+                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="116" Margin="0,0,8,6" />
+                                        <Button Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" Margin="0,0,5,6" />
+                                        <Button Style="{StaticResource Accent}" Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Padding="10,6" Margin="0,0,5,6" />
+                                        <Button Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Padding="10,6" Margin="0,0,0,6" />
+                                    </WrapPanel>
+                                    <WrapPanel Visibility="{Binding HasSeveralBridges, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                                        <TextBlock Text="{loc:Loc UI_Bridge_Found}" Style="{StaticResource Label}" />
+                                        <ComboBox ItemsSource="{Binding FoundBridges}" SelectedItem="{Binding Address, Mode=OneWayToSource}" Width="160" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource Warn}" />
+                                </StackPanel>
+                            </loc:Card>
+
+                            <loc:Card Icon="&#xE80F;" Header="{loc:Loc UI_Section_Room}" Info="{loc:Loc UI_Room_Hint}" IsEnabled="{Binding HasRooms}">
+                                <WrapPanel>
+                                    <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
+                                              SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="300" Margin="0,0,8,6" />
+                                    <Button Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,0,6" />
+                                </WrapPanel>
+                            </loc:Card>
+                        </loc:ColumnsPanel>
+
+                        <loc:ColumnsPanel ColumnGap="12" Margin="0,12,0,0">
+                            <loc:Card Icon="&#xEA80;" Header="{loc:Loc UI_Section_Lights}" IsEnabled="{Binding HasRoom}">
+                                <StackPanel>
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WholeRoom, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="370" />
+                                    </CheckBox>
+                                    <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
+                                    <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
+                                    <!-- Without effect while all lights are controlled -->
+                                    <DockPanel IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" LastChildFill="False">
+                                        <CheckBox x:Name="OthersCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SwitchOffOthers}">
+                                            <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="345" />
+                                        </CheckBox>
+                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Hint}" ToolTipService.ShowOnDisabled="True" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </loc:Card>
+
+                            <loc:Card Icon="&#xE945;" Header="{loc:Loc UI_Section_Plugs}" Info="{loc:Loc UI_Plugs_Hint}"
+                                      Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource Warn}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Plugs}" ItemTemplate="{StaticResource Device}" Focusable="False" />
+                                </StackPanel>
+                            </loc:Card>
+                        </loc:ColumnsPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================================================ -->
             <!-- TAB 3: version and links                                     -->
             <!-- ============================================================ -->
             <TabItem Header="{loc:Loc UI_Tab_About}" Tag="&#xE946;">
@@ -561,6 +563,30 @@
                                     </TextBlock>
                                 </Grid>
                             </StackPanel>
+                        </loc:Card>
+
+                        <!-- The embedded changelog, always in English -->
+                        <loc:Card Icon="&#xE81C;" Header="{loc:Loc UI_About_Notes}" Margin="0,12,0,0">
+                            <ItemsControl x:Name="Notes" ItemsSource="{Binding ReleaseNotes}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Expander Style="{StaticResource FoldRow}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                            <Expander.Header>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Version}" FontWeight="SemiBold" MinWidth="56" />
+                                                    <TextBlock Text="{Binding Date}" Style="{StaticResource Small}" />
+                                                    <TextBlock x:Name="Installed" Text="{loc:Loc UI_About_Installed}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentColorBrush}"
+                                                               VerticalAlignment="Center" Margin="14,0,0,0" Visibility="Collapsed" />
+                                                </StackPanel>
+                                            </Expander.Header>
+                                            <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" />
+                                        </Expander>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsInstalled}" Value="True"><Setter TargetName="Installed" Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </loc:Card>
                     </StackPanel>
                 </ScrollViewer>

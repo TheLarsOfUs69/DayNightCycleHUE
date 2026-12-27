@@ -9,6 +9,10 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.1] - 2026-12-27
+
+- First version that can be installed with a click on **Update available**. The functions are the same as in 0.7.0.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added

@@ -84,7 +84,7 @@ namespace User.DayNightCycleHuePlugin
         }
 
         public UpdateState State { get; internal set; }
-        public UpdateOffer Offer { get; private set; }
+        public UpdateOffer Offer { get; internal set; }
         /// <summary>Why the last check has failed.</summary>
         public string Error { get; private set; } = "";
         public bool IsChecking { get { return _checking != 0; } }

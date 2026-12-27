@@ -37,7 +37,7 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.6.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+- Styleguide: based on version 1.7.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
   wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`. Not copied, as nothing here needs them: tables, number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`.
   With every change of the look, ask the user whether it is also added to the styleguide.

@@ -5,7 +5,7 @@ time of day in the running simulation.
 
 ## Settings page
 
-The top shows the bridge, the active simulation, its time and what the lights show at the moment. The tab **Light & Color Settings**
+The top shows the bridge, the active simulation, its time and the current brightness and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
 lists the simulations; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
 reset and remove it appear when the mouse points at it. For the selected simulation, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart

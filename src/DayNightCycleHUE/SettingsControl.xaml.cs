@@ -192,9 +192,8 @@ namespace User.DayNightCycleHuePlugin
         public string HeadSimulation { get { return _plugin.ActiveSimulation != null ? _plugin.ActiveSimulation.Name : NoValue; } }
         public string HeadTime { get { return CurrentTime.HasValue ? ClockTime.Format(CurrentTime.Value) : NoTime; } }
         public string HeadPercent { get; private set; } = NoValue;
-        /// <summary>Color of the color lights; null if there is none.</summary>
+        /// <summary>Color shown by the color lights; null if the plugin does not control it.</summary>
         public Brush HeadColor { get; private set; }
-        public bool HasHeadColor { get { return HeadColor != null; } }
 
         /// <summary>Time in the running test or else in the simulation.</summary>
         private double? CurrentTime
@@ -214,10 +213,13 @@ namespace User.DayNightCycleHuePlugin
             var brightness = controller != null && controller.IsControlling ? controller.TargetBrightness : null;
             var test = Test;
             var schedule = test != null ? test.Schedule : _plugin.ActiveSimulation;
+            // An open color picker and the test of the menu glow override the control.
+            var preview = controller != null && controller.IsControlling ? controller.Preview : null;
+            var previewColor = preview != null ? new SolidColorBrush(DayLayer.ScreenColor(preview.Color)) : null;
             if (!brightness.HasValue || schedule == null)
             {
                 HeadPercent = NoValue;
-                HeadColor = null;
+                HeadColor = previewColor;
                 return;
             }
             var usesColor = Settings.ColorEnabled && schedule.UseColor;
@@ -231,7 +233,7 @@ namespace User.DayNightCycleHuePlugin
             }
             else { color = Settings.MenuGlow ? ColorMath.FromHex(Settings.MenuGlowColor) : ColorMath.FromKelvin(Settings.IdleKelvin); }
             HeadPercent = Math.Round(brightness.Value) + " %";
-            HeadColor = usesColor && brightness > 0 ? new SolidColorBrush(DayLayer.ScreenColor(color)) : null;
+            HeadColor = previewColor != null ? previewColor : usesColor && brightness > 0 ? new SolidColorBrush(DayLayer.ScreenColor(color)) : null;
         }
 
         // ---------- Simulations ----------
@@ -966,7 +968,7 @@ namespace User.DayNightCycleHuePlugin
             {
                 nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
-                nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(HasHeadColor), nameof(SelectedRoom), nameof(WholeRoom),
+                nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
                 nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
             })

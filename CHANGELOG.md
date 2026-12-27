@@ -9,6 +9,19 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.2] - 2026-12-27
+
+### Added
+
+- **Light Color** at the top: a circle in the current color of the lights, also while a color is being chosen or tested. It is empty while the plugin does
+  not control the color or the lights are off.
+
+### Changed
+
+- **Light Now** at the top is now called **Brightness**.
+- Narrow window: long names of the tabs are no longer cut off while there is enough space for all of them.
+- The scroll bar ends at the same height as the content of the page.
+
 ## [0.7.1] - 2026-12-27
 
 - First version that can be installed with a click on **Update available**. The functions are the same as in 0.7.0.

@@ -51,7 +51,7 @@ namespace UiTest
             window.Show();
             Pump();
             Check(((TabItem)Find<TabControl>(control).First().SelectedItem).Name == "BridgeTab", "opens the setup without a bridge");
-            Check(control.HeadBridge == "Nicht gekoppelt" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && !control.HasHeadColor, "overview before the setup");
+            Check(control.HeadBridge == "Nicht gekoppelt" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && control.HeadColor == null, "overview before the setup");
             Check(!control.CanSwitch, "cannot be switched on before the setup");
             Save(control, folder, "1-new");
 
@@ -117,9 +117,14 @@ namespace UiTest
             Save(control, folder, "1-paired");
 
             Check(((TabItem)((TabControl)new SettingsControl(plugin).FindName("MainTabs")).SelectedItem).Name == "SettingsTab", "opens the settings with a bridge");
-            var headLights = Find<StackPanel>(control).First(p => p.Name == "HeadLights");
-            var headEnd = headLights.TranslatePoint(new Point(headLights.ActualWidth, 0), control).X;
-            Check(Math.Abs(headEnd - (control.ActualWidth - 34)) < 2, "last column of the overview ends at the right edge: " + headEnd + " of " + control.ActualWidth);
+            CheckHead(control);
+            foreach (var width in new[] { 700, 1000 })
+            {
+                window.Width = width;
+                Pump();
+                CheckHead(control);
+                Check(Find<TabItem>(control).All(HasWholeText), "names of the tabs are not cut off: " + width);
+            }
 
             var tabs = Find<TabControl>(control).First();
             Check(string.Join(",", tabs.Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Hue Bridge & Lichter,Info", "order of the tabs");
@@ -752,11 +757,24 @@ namespace UiTest
             };
             plugin.ActiveSimulation.Enabled = true;
             run(new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750 }, 5);
-            Check(control.HeadTime == "12:30" && control.HeadPercent == "80 %" && control.HasHeadColor, "light at noon: " + control.HeadTime + " " + control.HeadPercent);
+            Check(control.HeadTime == "12:30" && control.HeadPercent == "80 %" && control.HeadColor != null, "light at noon: " + control.HeadTime + " " + control.HeadPercent);
             run(new GameSnapshot { GameActive = true, OnTrack = false, TimeOfDay = 750 }, 5);
-            Check(control.HeadPercent == "60 %" && control.HasHeadColor, "light in the menu: " + control.HeadPercent);
+            Check(control.HeadPercent == "60 %" && control.HeadColor != null, "light in the menu: " + control.HeadPercent);
+            Check(DotColor(control) == ((SolidColorBrush)control.HeadColor).Color, "circle shows the color");
+            Save(control, folder, "head-color");
+            plugin.ActiveSimulation.UseColor = false;
+            run(new GameSnapshot { GameActive = true, OnTrack = false, TimeOfDay = 750 }, 5);
+            Check(control.HeadPercent == "60 %" && DotColor(control) == null, "empty circle without color control");
+            Save(control, folder, "head-empty");
+            plugin.ActiveSimulation.UseColor = true;
             run(new GameSnapshot(), 60);
-            Check(control.HeadPercent == "--" && !control.HasHeadColor && !controller.IsControlling, "lights are not controlled: " + control.HeadPercent);
+            Check(control.HeadPercent == "--" && control.HeadColor == null && !controller.IsControlling, "lights are not controlled: " + control.HeadPercent);
+            controller.Preview = new ColorPreview(ColorMath.FromHex("#FF0000"));
+            run(null, 5);
+            Check(control.HeadPercent == "--" && DotColor(control) == DayLayer.ScreenColor(ColorMath.FromHex("#FF0000")), "circle shows the color being chosen: " + DotColor(control));
+            controller.Preview = null;
+            run(null, 5);
+            Check(DotColor(control) == null, "empty circle after choosing");
             Check(bar.IsVisible && control.TestText == "--:--  \u00B7  -- %" && button.IsEnabled, "bar and placeholders before the start: " + control.TestText);
             control.SelectedSimulation = plugin.Settings.Simulations.Last();
             button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -767,7 +785,7 @@ namespace UiTest
             var top = entry.TranslatePoint(new Point(), list).Y;
             Check(top > -1 && top + entry.ActualHeight < list.ActualHeight + 1, "list scrolls to the tested simulation: " + top);
             run(null, 24);
-            Check(marker.Time > 1080 && bar.Value > 0 && control.TestText.StartsWith(ClockTime.Format(controller.Test.TimeOfDay)) && !control.TestText.Contains("--") && control.HasHeadColor && (string)button.Content == "Cancel", "test is running: " + marker.Time + " " + control.TestText);
+            Check(marker.Time > 1080 && bar.Value > 0 && control.TestText.StartsWith(ClockTime.Format(controller.Test.TimeOfDay)) && !control.TestText.Contains("--") && control.HeadColor != null && (string)button.Content == "Cancel", "test is running: " + marker.Time + " " + control.TestText);
             SavePage(control, folder, "2-en-test");
             button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             run(null, 5);
@@ -775,6 +793,34 @@ namespace UiTest
             // The page adds SimHub's editor itself only within SimHub.
             ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "DayNightCycleHUE.ToggleActive", FriendlyName = "Switch light control on/off" };
             SavePage(control, folder, "2-en-editor");
+        }
+
+        /// <summary>Values left-aligned, circle centered below its title and at the right edge.</summary>
+        private static void CheckHead(SettingsControl control)
+        {
+            Func<string, FrameworkElement> part = name => (FrameworkElement)control.FindName(name);
+            Func<FrameworkElement, double, double> x = (element, share) => element.TranslatePoint(new Point(element.ActualWidth * share, 0), control).X;
+            FrameworkElement color = part("HeadLightColor"), dot = part("HeadColorDot");
+            Check(Math.Abs(x(color, 1) - (control.ActualWidth - 34)) < 2, "last column of the overview ends at the right edge: " + x(color, 1) + " of " + control.ActualWidth);
+            Check(Math.Abs(x(part("HeadPercentTitle"), 0) - x(part("HeadPercentText"), 0)) < 0.1, "brightness is left-aligned");
+            Check(Math.Abs(x(color, 0.5) - x(dot, 0.5)) < 1, "circle is centered");
+            var button = Find<CheckBox>(control).FirstOrDefault(c => ReferenceEquals(c.Style, control.FindResource("ColorDot")));
+            Check(button == null || (button.ActualWidth == dot.ActualWidth && button.ActualHeight == dot.ActualHeight), "circle is as big as the color button");
+        }
+
+        private static Color? DotColor(SettingsControl control)
+        {
+            var fill = ((System.Windows.Shapes.Ellipse)control.FindName("HeadColorFill")).Fill as SolidColorBrush;
+            return fill != null ? fill.Color : (Color?)null;
+        }
+
+        private static bool HasWholeText(TabItem tab)
+        {
+            var caption = (TextBlock)tab.Template.FindName("Caption", tab);
+            var full = new TextBlock { Text = caption.Text, FontFamily = caption.FontFamily, FontSize = caption.FontSize, FontWeight = caption.FontWeight };
+            TextOptions.SetTextFormattingMode(full, TextFormattingMode.Display);
+            full.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return caption.ActualWidth >= full.DesiredSize.Width - 1;
         }
 
         private static void Check(bool condition, string message)

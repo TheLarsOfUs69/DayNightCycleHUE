@@ -44,9 +44,9 @@
                           IsChecked="{Binding IsPluginEnabled, Mode=TwoWay}" IsEnabled="{Binding CanSwitch}" />
             </loc:Card.Actions>
             <StackPanel>
-                <!-- The minimum keeps the columns in place while the last value changes -->
+                <!-- No column depends on a value, so that nothing moves while driving -->
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" MinWidth="72" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc UI_Section_Bridge}" Style="{StaticResource Small}" />
                         <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
@@ -72,12 +72,17 @@
                         <TextBlock Text="{loc:Loc UI_Head_Time}" Style="{StaticResource Small}" />
                         <TextBlock x:Name="HeadTimeText" Text="{Binding HeadTime}" FontWeight="SemiBold" Margin="0,3,0,0" />
                     </StackPanel>
-                    <StackPanel x:Name="HeadLights" Grid.Column="3">
-                        <TextBlock Text="{loc:Loc UI_Head_Lights}" Style="{StaticResource Small}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                            <Border Width="26" Height="14" CornerRadius="4" Background="{Binding HeadColor}" Margin="0,1,8,0" Visibility="{Binding HasHeadColor, Converter={StaticResource BoolToVis}}" />
-                            <TextBlock Text="{Binding HeadPercent}" FontWeight="SemiBold" />
-                        </StackPanel>
+                    <StackPanel Grid.Column="3">
+                        <TextBlock x:Name="HeadPercentTitle" Text="{loc:Loc UI_Head_Lights}" Style="{StaticResource Small}" />
+                        <TextBlock x:Name="HeadPercentText" Text="{Binding HeadPercent}" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <StackPanel x:Name="HeadLightColor" Grid.Column="4">
+                        <TextBlock Text="{loc:Loc UI_Head_Color}" Style="{StaticResource Small}" />
+                        <!-- As big as the color button of a simulation; without a color, the background is visible -->
+                        <Grid x:Name="HeadColorDot" Width="20" Height="20" Margin="0,2,0,0" HorizontalAlignment="Center">
+                            <Ellipse x:Name="HeadColorFill" Margin="0.5" Fill="{Binding HeadColor}" />
+                            <Ellipse StrokeThickness="1.5" Stroke="{DynamicResource BlackBrush}" Opacity="0.4" />
+                        </Grid>
                     </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.75" Margin="0,10,0,0" />
@@ -91,7 +96,7 @@
             <!-- ============================================================ -->
             <TabItem x:Name="SettingsTab" Header="{loc:Loc UI_Tab_Times}" Tag="&#xE706;">
                 <ScrollViewer Style="{StaticResource Page}">
-                    <StackPanel Margin="0,0,0,12">
+                    <StackPanel>
                         <loc:Card Icon="&#xE7FC;" Header="{loc:Loc UI_Section_Simulations}" Info="{loc:Loc UI_Simulations_Hint}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -461,7 +466,7 @@
             <!-- ============================================================ -->
             <TabItem x:Name="BridgeTab" Header="{loc:Loc UI_Tab_Bridge}" Tag="&#xE71B;">
                 <ScrollViewer Style="{StaticResource Page}">
-                    <StackPanel Margin="0,0,0,12">
+                    <StackPanel>
                         <loc:ColumnsPanel ColumnGap="12">
                             <loc:Card Icon="&#xE71B;" Header="{loc:Loc UI_Section_Bridge}" Info="{loc:Loc UI_Bridge_Hint}">
                                 <StackPanel>
@@ -541,7 +546,7 @@
             <!-- ============================================================ -->
             <TabItem Header="{loc:Loc UI_Tab_About}" Tag="&#xE946;">
                 <ScrollViewer Style="{StaticResource Page}">
-                    <StackPanel Margin="0,0,0,12">
+                    <StackPanel>
                         <loc:Card Icon="&#xE946;" Header="{Binding AboutName, Mode=OneWay}">
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc UI_About_Description}" TextWrapping="Wrap" Margin="0,0,0,10" />

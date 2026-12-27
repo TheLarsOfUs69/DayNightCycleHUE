@@ -11,7 +11,10 @@
     <value>Sim Time</value>
   </data>
   <data name="UI_Head_Lights" xml:space="preserve">
-    <value>Light Now</value>
+    <value>Brightness</value>
+  </data>
+  <data name="UI_Head_Color" xml:space="preserve">
+    <value>Light Color</value>
   </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
     <value>Hue Bridge &amp; Lights</value>

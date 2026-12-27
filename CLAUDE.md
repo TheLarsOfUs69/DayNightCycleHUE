@@ -37,9 +37,9 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.7.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+- Styleguide: based on version 1.8.1 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
   wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
-  `SimulationItem`. Not copied, as nothing here needs them: tables, number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`.
+  `SimulationItem`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`.
   With every change of the look, ask the user whether it is also added to the styleguide.
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
   for this plugin, not for the styleguide).
@@ -48,6 +48,8 @@
   `AccentColorBrush`), tints from the opacity. No fixed colors except status colors and those of the lights.
 - Decided by the user: active tab filled with the accent color and exactly as high as the bar, very subtle tint of the cards, sliders filled up
   to the thumb, subtle gradient on buttons, version behind the title, list of simulations never higher than the details beside it.
+- Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
+  plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.
 - The marker is only shown for the simulation the time belongs to. Its line is dark on bright and bright on dark backgrounds, separately above
   and below the curve; the point keeps the color of the light and has a white and a dark ring (decided by the user). Bar and placeholders of the test are always visible.
 - Entries of the simulation list: switch and round color button always visible, reset and remove only while the mouse is over them.

@@ -31,6 +31,8 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory "$out\files\Languages" | Out-Null
 Copy-Item "$root\src\DayNightCycleHUE\bin\Release\User.DayNightCycleHUE.dll" "$out\files"
 Copy-Item "$root\src\DayNightCycleHUE\Localization\User.DayNightCycleHUE*.resx" "$out\files\Languages"
+# With the name of the plugin, as the ZIP is extracted into the SimHub folder
+Copy-Item "$root\LICENSE.md" "$out\files\User.DayNightCycleHUE.LICENSE.txt"
 $built = (Get-Item "$out\files\User.DayNightCycleHUE.dll").VersionInfo.ProductVersion
 if ($built -notlike "$version*") { throw "The built DLL has version $built instead of $version." }
 $zip = "$out\DayNightCycleHUE-$version.zip"

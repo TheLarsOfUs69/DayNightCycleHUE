@@ -427,7 +427,7 @@ namespace UiTest
             Pump();
             Check(System.Text.RegularExpressions.Regex.IsMatch(Find<TextBlock>(control).First(t => t.Name == "VersionInfo").Text, @"^\d+\.\d+\.\d+$"), "version: " + control.AboutVersion);
             var links = Find<TextBlock>(control).SelectMany(t => t.Inlines.OfType<System.Windows.Documents.Hyperlink>()).Select(h => h.NavigateUri.ToString()).ToList();
-            Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/DayNightCycleHUE", "links: " + string.Join(" ", links));
+            Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/DayNightCycleHUE https://github.com/TheLarsOfUs69/DayNightCycleHUE/blob/main/LICENSE.md", "links: " + string.Join(" ", links));
             Save(control, folder, "3-en");
             var notes = Find<Expander>(control).ToList();
             Check(notes.Count == control.ReleaseNotes.Count && notes.Count >= 7 && control.ReleaseNotes[0].Version == control.AboutVersion, "release notes: " + notes.Count);
@@ -448,11 +448,125 @@ namespace UiTest
             UseTheme(app, "BaseDark", "Blue");
             Pump();
             Save(control, folder, "3-de");
+            CheckUpdate(app, plugin, control, folder);
             window.Close();
 
             foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
             Console.WriteLine(_failures + " failures");
             return _failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>Mark behind the version and the popups, from the check to the restart, with an imitated GitHub.</summary>
+        private static void CheckUpdate(Application app, DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            var target = Path.Combine(folder, "SimHub");
+            Directory.CreateDirectory(target);
+            var dll = Path.Combine(target, LogicTest.FakeGitHub.PluginFile);
+            File.WriteAllText(dll, "old");
+            var mark = Find<UpdateMark>(control).First();
+            Func<string> look = () => ((System.Windows.Shapes.Ellipse)mark.Template.FindName("Dot", mark)).Fill + " " + (Find<TextBlock>(mark).Any(b => b.IsVisible) ? (string)mark.Content : "-");
+            Check(!mark.IsVisible, "no dot before the first check");
+            using (var git = new LogicTest.FakeGitHub())
+            {
+                git.Zip = LogicTest.FakeGitHub.Pack(LogicTest.FakeGitHub.PluginFile, LogicTest.FakeGitHub.Dll("9.1.0.0"), "Languages/User.DayNightCycleHUE.resx", "new");
+                plugin.Updates = git.Client(control.AboutVersion);
+                plugin.Updates.CheckAsync().Wait();
+                Wait();
+                Check(mark.IsVisible && look() == "#FF2EA043 -", "up to date: " + look());
+                Save(control, folder, "update-current");
+                git.Status = 500;
+                plugin.Updates = git.Client(control.AboutVersion);
+                plugin.Updates.CheckAsync().Wait();
+                Wait();
+                Check(look() == "#FFD29922 Update-Pr\u00fcfung fehlgeschlagen" && ((string)mark.ToolTip).Contains("500"), "check failed: " + look() + " " + mark.ToolTip);
+                Save(control, folder, "update-failed");
+                git.Status = 200;
+                git.Add("v9.1.0", "### Added\n\n- A new function with a **bold** word and `code`.\n\n### Changed\n\n- " + string.Join(" ", Enumerable.Repeat("A longer text that needs several lines.", 6)));
+                git.Add("v9.0.0", string.Join("\n", Enumerable.Range(1, 14).Select(i => "- Change number " + i)));
+                Click(mark);
+                Wait();
+                Wait();
+                Check(look() == "#FFE5534B Update verf\u00fcgbar", "a click checks again: " + look());
+                Save(control, folder, "update-available");
+                Loc.Activate("en");
+                Wait();
+                Save(control, folder, "update-available-en");
+
+                var restarts = 0;
+                var texts = new UpdateTexts();
+                Action<Func<bool>, Action<UpdateDialog>[]> run = (restart, steps) =>
+                {
+                    // Every step gets the next popup once it is ready.
+                    var queue = new Queue<Action<UpdateDialog>>(steps);
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    var ticks = 0;
+                    timer.Tick += delegate
+                    {
+                        var dialog = app.Windows.OfType<UpdateDialog>().LastOrDefault(d => d.IsVisible);
+                        if (++ticks > 60 && dialog != null) { Check(false, "a popup stays open"); dialog.Close(); return; }
+                        if (dialog != null && queue.Count > 0 && dialog.OkButton.IsEnabled) { queue.Dequeue()(dialog); }
+                    };
+                    timer.Start();
+                    UpdateFlow.Run(control, plugin.Updates, texts, target, restart);
+                    timer.Stop();
+                    Check(queue.Count == 0, "all popups were shown, missing: " + queue.Count);
+                };
+                Func<bool> ok = () => { restarts++; return true; };
+                Action<UpdateDialog> accept = d => Click(d.OkButton), cancel = d => Click(d.CancelButton);
+
+                run(ok, new Action<UpdateDialog>[] { d =>
+                {
+                    Check(d.Message.Text == "Version 9.1.0 is available. Version " + control.AboutVersion + " is installed." && d.Notes.Items.Count == 2, "popup with all newer versions: " + d.Message.Text);
+                    Save((FrameworkElement)d.Content, folder, "update-popup");
+                    cancel(d);
+                } });
+                Check(restarts == 0 && File.ReadAllText(dll) == "old", "Cancel changes nothing");
+
+                var zip = git.Zip;
+                git.Zip = new byte[] { 1, 2, 3 };
+                run(ok, new Action<UpdateDialog>[] { accept, d =>
+                {
+                    Check(d.Error.IsVisible && d.Error.Text.Contains("Nothing was changed"), "damaged download: " + d.Error.Text);
+                    Save((FrameworkElement)d.Content, folder, "update-popup-error");
+                    cancel(d);
+                } });
+                Check(restarts == 0 && File.ReadAllText(dll) == "old", "failed download changes nothing");
+                git.Zip = zip;
+
+                run(ok, new Action<UpdateDialog>[] { accept, d =>
+                {
+                    Check(d.Heading.Text == "Install Update" && !d.CancelButton.IsVisible && File.ReadAllText(dll) == "old", "message before the installation");
+                    Save((FrameworkElement)d.Content, folder, "update-popup-ready");
+                    d.Close();
+                } });
+                Check(restarts == 0 && File.ReadAllText(dll) == "old", "closing the message without OK changes nothing");
+
+                using (File.Open(dll, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    run(ok, new Action<UpdateDialog>[] { accept, accept, d => { Check(d.Error.Text.Contains("previous version"), "installation failed: " + d.Error.Text); accept(d); } });
+                }
+                Check(restarts == 0 && File.ReadAllText(dll) == "old", "failed installation does not restart");
+
+                run(() => { restarts++; return false; }, new Action<UpdateDialog>[] { accept, accept, d => { Check(d.Message.Text.Contains("restart it yourself"), "restart not possible: " + d.Message.Text); accept(d); } });
+                Check(restarts == 1 && new FileInfo(dll).Length > 1000 && File.ReadAllText(dll + ".previous") == "old", "installed");
+                run(ok, new Action<UpdateDialog>[0]);
+                Check(restarts == 2, "afterwards, a click only restarts");
+                UseTheme(app, "BaseLight", "Orange");
+                plugin.Updates = git.Client(control.AboutVersion);
+                plugin.Updates.CheckAsync().Wait();
+                run(ok, new Action<UpdateDialog>[] { d => { Save((FrameworkElement)d.Content, folder, "update-popup-light"); cancel(d); } });
+            }
+        }
+
+        private static void Click(Button button)
+        {
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }
+
+        /// <summary>The page updates itself twice a second.</summary>
+        private static void Wait()
+        {
+            for (var i = 0; i < 3; i++) { Pump(); }
         }
 
         private static byte[] Pixels(FrameworkElement element)

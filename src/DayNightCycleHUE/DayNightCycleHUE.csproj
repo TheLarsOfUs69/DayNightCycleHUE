@@ -12,7 +12,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <SimHubPath Condition="'$(SimHubPath)' == ''">C:\Program Files (x86)\SimHub</SimHubPath>
     <CopyToSimHub Condition="'$(CopyToSimHub)' == ''">false</CopyToSimHub>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <AssemblyTitle>Day-Night Cycle HUE</AssemblyTitle>
     <Product>Day-Night Cycle HUE</Product>
     <Description>Adjusts Philips Hue lights to the time of day in the simulation</Description>
@@ -51,6 +51,7 @@
 
   <ItemGroup>
     <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
   </ItemGroup>

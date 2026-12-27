@@ -26,6 +26,15 @@
   The only exception is the option "Repeat on/off commands", which is off by default.
 - The user decided: all lights switch together, no color effect to hide the last step before switching off.
 
+## Updates and publication
+
+- The repository is public: never commit private data (real addresses, keys, names of lights or rooms). License: PolyForm Strict 1.0.0 with an
+  additional permission for streams and videos (decided by the user: nobody may change, redistribute or sell the plugin).
+- The update reads the releases of this repository. It needs the tag `v<version>`, exactly one ZIP and the structure made by `tools/release.ps1`; changing
+  one of them breaks the update for everyone who has an older version.
+- The update works at any time, also while driving (decided by the user: whoever clicks knows what they are doing).
+- The restart uses the method `Exit` of the main window of SimHub, which is not an official interface. If it is missing, the user is asked to restart.
+
 ## Look of the settings page
 
 - Styleguide: based on version 1.6.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color

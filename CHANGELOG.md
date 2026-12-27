@@ -9,6 +9,14 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.0] - 2026-12-27
+
+### Added
+
+- **Updates with a click:** a dot behind the version shows whether the plugin is up to date (green), an update is available (red) or the check has
+  failed (yellow). A click on **Update available** shows what is new, downloads the update, installs it and restarts SimHub.
+- License: free for noncommercial use; changing, redistributing and selling are not allowed. Streams and videos are explicitly permitted.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

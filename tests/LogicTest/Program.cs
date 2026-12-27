@@ -50,6 +50,7 @@ namespace LogicTest
                 Run("Day/night test", () => TestCycle().Wait());
                 Run("Background loop", TestLoop);
                 Run("HTTPS client", () => TestClient().Wait());
+                Run("Update", () => UpdateTests.Run(_folder, Check).Wait());
             }
             finally { Directory.Delete(_folder, true); }
             Console.WriteLine(_checks + " checks, " + _failures + " failures");

@@ -199,6 +199,20 @@ namespace User.DayNightCycleHuePlugin
             }
         }
 
+        /// <summary>Original content of a language file of this version; null if the plugin does not contain it.</summary>
+        internal static byte[] ShippedFile(string fileName)
+        {
+            var code = CodeFromFileName(fileName);
+            var template = EmbeddedTemplates().FirstOrDefault(e => string.Equals(e.Key, code, StringComparison.OrdinalIgnoreCase)).Value;
+            if (code == null || template == null) { return null; }
+            using (var stream = typeof(Loc).Assembly.GetManifestResourceStream(template))
+            using (var data = new MemoryStream())
+            {
+                stream.CopyTo(data);
+                return data.ToArray();
+            }
+        }
+
         private static void LoadEmbeddedLocked()
         {
             if (Embedded.Count > 0) { return; }

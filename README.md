@@ -154,6 +154,22 @@ The test does not depend on the main switch or the switch of the simulation and 
 
 The tab **About** shows the installed version, links to this project and the release notes of all versions (the changelog, built into the plugin).
 
+## Updates
+
+The dot behind the version at the top shows the result of the last check:
+
+| Dot | Meaning |
+| --- | --- |
+| green | the plugin is up to date |
+| red, **Update available** | a click shows the release notes of all newer versions; **OK** downloads the update |
+| yellow, **Update check failed** | a click checks again; the reason is in the tooltip |
+
+- The plugin checks when SimHub starts and then once a day (every hour while it fails). Without a click, nothing is downloaded or changed.
+- The download is only accepted if its checksum matches the one of GitHub and the ZIP contains the expected version. After a last message, the plugin
+  replaces its files and restarts SimHub, also while a sim is running.
+- The previous DLL stays as `User.DayNightCycleHUE.dll.previous` in the SimHub folder. To go back, close SimHub and rename it.
+- Language files are replaced, too. Files with your own changes are kept as `....resx.own-<version>`.
+
 ## Remote control (Stream Deck and buttons)
 
 Assign a button to `DayNightCycleHUE.ToggleActive` on the tab **Light & Color Settings** or in SimHub under **Controls and events**.
@@ -185,7 +201,8 @@ Files in `SimHub\PluginsData\Common\`:
 
 - The access key of the bridge is encrypted for the Windows user and never logged.
 - The certificate of the bridge is remembered when pairing and checked on every connection.
-- All commands stay in the local network. Only the search asks `discovery.meethue.com` if no bridge is found locally.
+- All commands to the lights stay in the local network. The search asks `discovery.meethue.com` if no bridge is found locally, and the check for updates
+  asks `api.github.com`. It sends nothing but the name and version of the plugin.
 
 ## Languages
 
@@ -193,7 +210,7 @@ The plugin follows the language of SimHub. The language files are in `SimHub\Lan
 `User.DayNightCycleHUE.resx` (English) and `User.DayNightCycleHUE.de-DE.resx` (German). Further languages can be added as
 `User.DayNightCycleHUE.<culture code>.resx`; texts that are missing or empty there appear in English.
 
-Existing files are not overwritten by the plugin. `tools\install.ps1 -UpdateLanguages` replaces them.
+Existing files are only replaced by an update. `tools\install.ps1 -UpdateLanguages` replaces them, too.
 
 ## Build
 
@@ -219,3 +236,10 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
 | `Theme.xaml`, `Card.cs`, `DayChart.cs` | look of the page, sections, chart over 24 hours with the marker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |
+| `Updates.cs`, `UpdateMark.cs`, `UpdateDialog.xaml(.cs)` | check, download and installation of updates, dot behind the version, popups |
+| `ReleaseNotes.cs` | reads the changelog for the tab **About** and the update |
+
+## License
+
+Free for noncommercial use under the [PolyForm Strict License 1.0.0](LICENSE.md), plus an additional permission for streams and videos. Changing,
+redistributing and selling the plugin are not allowed. The source code is public so that everyone can see what the plugin does.

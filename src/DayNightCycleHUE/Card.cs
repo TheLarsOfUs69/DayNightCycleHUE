@@ -10,11 +10,14 @@ namespace User.DayNightCycleHuePlugin
         public static readonly DependencyProperty InfoProperty = DependencyProperty.Register("Info", typeof(string), typeof(Card));
         public static readonly DependencyProperty NoteProperty = DependencyProperty.Register("Note", typeof(string), typeof(Card));
         public static readonly DependencyProperty ActionsProperty = DependencyProperty.Register("Actions", typeof(object), typeof(Card));
+        public static readonly DependencyProperty ExtraProperty = DependencyProperty.Register("Extra", typeof(object), typeof(Card));
 
         public string Icon { get { return (string)GetValue(IconProperty); } set { SetValue(IconProperty, value); } }
         public string Info { get { return (string)GetValue(InfoProperty); } set { SetValue(InfoProperty, value); } }
         /// <summary>Discreet text behind the heading.</summary>
         public string Note { get { return (string)GetValue(NoteProperty); } set { SetValue(NoteProperty, value); } }
+        /// <summary>Control directly behind the note, e.g. an UpdateMark.</summary>
+        public object Extra { get { return GetValue(ExtraProperty); } set { SetValue(ExtraProperty, value); } }
         /// <summary>Controls at the right end of the heading.</summary>
         public object Actions { get { return GetValue(ActionsProperty); } set { SetValue(ActionsProperty, value); } }
     }

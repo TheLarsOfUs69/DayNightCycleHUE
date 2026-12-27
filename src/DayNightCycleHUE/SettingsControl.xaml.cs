@@ -452,6 +452,46 @@ namespace User.DayNightCycleHuePlugin
         public string ProjectText { get { return GitHubProject; } }
         public Uri ProfileUrl { get { return new Uri("https://github.com/" + GitHubUser); } }
         public Uri ProjectUrl { get { return new Uri("https://" + GitHubProject); } }
+        public Uri LicenseUrl { get { return new Uri("https://" + GitHubProject + "/blob/main/LICENSE.md"); } }
+
+        // ---------- Update ----------
+
+        public UpdateState UpdateState { get { return _plugin.Updates.State; } }
+        public string UpdateText { get { return Loc.T(UpdateState == UpdateState.Failed ? "UI_Update_CheckFailed" : "UI_Update_Available"); } }
+        public string UpdateHint
+        {
+            get
+            {
+                switch (UpdateState)
+                {
+                    case UpdateState.Available: return Loc.T("UI_Update_AvailableHint");
+                    case UpdateState.Failed: return Loc.F("UI_Update_CheckFailedHint", "error", _plugin.Updates.Error);
+                    default: return Loc.T("UI_Update_Current");
+                }
+            }
+        }
+        public bool CanUpdate { get { return !_plugin.Updates.IsChecking; } }
+
+        private async void Update_Click(object sender, RoutedEventArgs e)
+        {
+            var updates = _plugin.Updates;
+            if (updates.State == UpdateState.Failed)
+            {
+                var check = updates.CheckAsync();
+                Refresh();
+                await check;
+                Refresh();
+            }
+            else if (updates.State == UpdateState.Available)
+            {
+                UpdateFlow.Run(this, updates, new UpdateTexts
+                {
+                    Title = Loc.T("UI_Update_Title"), Offer = Loc.T("UI_Update_Offer"), Downloading = Loc.T("UI_Update_Downloading"), DownloadFailed = Loc.T("UI_Update_DownloadFailed"),
+                    ReadyTitle = Loc.T("UI_Update_ReadyTitle"), Ready = Loc.T("UI_Update_Ready"), InstallFailed = Loc.T("UI_Update_InstallFailed"), RestartFailed = Loc.T("UI_Update_RestartFailed"),
+                    Ok = Loc.T("UI_Update_Ok"), Cancel = Loc.T("UI_Update_Cancel")
+                }, AppDomain.CurrentDomain.BaseDirectory);
+            }
+        }
 
         // ---------- Lifecycle ----------
 
@@ -924,7 +964,7 @@ namespace User.DayNightCycleHuePlugin
         {
             foreach (var name in new[]
             {
-                nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
+                nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(HasHeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),

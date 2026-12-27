@@ -35,6 +35,10 @@
         <!-- Main switch and status, visible on all tabs                  -->
         <!-- ============================================================ -->
         <loc:Card DockPanel.Dock="Top" Icon="&#xEA80;" Header="{Binding AboutName, Mode=OneWay}" Note="{Binding AboutVersion, Mode=OneWay}" Margin="0,0,16,12">
+            <loc:Card.Extra>
+                <loc:UpdateMark x:Name="UpdateInfo" State="{Binding UpdateState, Mode=OneWay}" Content="{Binding UpdateText, Mode=OneWay}" ToolTip="{Binding UpdateHint, Mode=OneWay}"
+                                IsEnabled="{Binding CanUpdate, Mode=OneWay}" Click="Update_Click" />
+            </loc:Card.Extra>
             <loc:Card.Actions>
                 <CheckBox x:Name="EnabledCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Enabled}" FontWeight="SemiBold"
                           IsChecked="{Binding IsPluginEnabled, Mode=TwoWay}" IsEnabled="{Binding CanSwitch}" />
@@ -550,6 +554,7 @@
                                         <RowDefinition Height="26" />
                                         <RowDefinition Height="26" />
                                         <RowDefinition Height="26" />
+                                        <RowDefinition Height="26" />
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="{loc:Loc UI_About_Version}" Style="{StaticResource Label}" />
                                     <TextBlock x:Name="VersionInfo" Grid.Column="1" Text="{Binding AboutVersion, Mode=OneWay}" Style="{StaticResource Label}" FontWeight="SemiBold" />
@@ -560,6 +565,10 @@
                                     <TextBlock Grid.Row="2" Text="{loc:Loc UI_About_Project}" Style="{StaticResource Label}" />
                                     <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Label}">
                                         <Hyperlink NavigateUri="{Binding ProjectUrl}" RequestNavigate="Link_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{Binding ProjectText, Mode=OneWay}" /></Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock Grid.Row="3" Text="{loc:Loc UI_About_License}" Style="{StaticResource Label}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Label}">
+                                        <Hyperlink NavigateUri="{Binding LicenseUrl}" RequestNavigate="Link_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{loc:Loc UI_About_LicenseText}" /></Hyperlink>
                                     </TextBlock>
                                 </Grid>
                             </StackPanel>

@@ -69,6 +69,15 @@ namespace User.DayNightCycleHuePlugin
 
         public SimSchedule ActiveSimulation { get; private set; }
 
+        public UpdateService Updates { get; internal set; } = new UpdateService(new UpdateSource
+        {
+            Repository = "TheLarsOfUs69/DayNightCycleHUE",
+            PluginFile = "User.DayNightCycleHUE.dll",
+            Installed = typeof(DayNightCycleHUE).Assembly.GetName().Version,
+            ShippedFile = Loc.ShippedFile,
+            Log = Log.Info
+        });
+
         // ---------- Lifecycle ----------
 
         public void Init(PluginManager pluginManager)
@@ -92,6 +101,7 @@ namespace User.DayNightCycleHuePlugin
                 var dispatcher = System.Windows.Application.Current != null ? System.Windows.Application.Current.Dispatcher : Dispatcher.CurrentDispatcher;
                 _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, delegate { Tick(); }, dispatcher);
                 _timer.Start();
+                Updates.Start();
                 Log.Info("initialized: enabled " + _settings.Enabled + ", configured " + _settings.IsConfigured
                     + ", " + _settings.Simulations.Count + " simulations, language " + Loc.CurrentLanguageCode);
             }
@@ -106,6 +116,7 @@ namespace User.DayNightCycleHuePlugin
             try
             {
                 if (_timer != null) { _timer.Stop(); }
+                Updates.Dispose();
                 if (_initialized) { Save(); }
                 _initialized = false;
                 if (_controller != null) { _controller.Stop(TimeSpan.FromSeconds(8)); }

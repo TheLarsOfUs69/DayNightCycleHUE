@@ -11,9 +11,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <!-- Open box with rounded corners, the arrow points out of it or into it; drawn as lines, which need a margin of 1 in the size of 18 x 16 -->
-            <Geometry x:Key="ExportIcon">M4.5,7 H2.6 A1.6,1.6 0 0 0 1,8.6 V13.4 A1.6,1.6 0 0 0 2.6,15 H15.4 A1.6,1.6 0 0 0 17,13.4 V8.6 A1.6,1.6 0 0 0 15.4,7 H13.5 M9,11 V1 M6,4 L9,1 L12,4</Geometry>
-            <Geometry x:Key="ImportIcon">M4.5,7 H2.6 A1.6,1.6 0 0 0 1,8.6 V13.4 A1.6,1.6 0 0 0 2.6,15 H15.4 A1.6,1.6 0 0 0 17,13.4 V8.6 A1.6,1.6 0 0 0 15.4,7 H13.5 M9,1 V11.6 M6,8.6 L9,11.6 L12,8.6</Geometry>
         </ResourceDictionary>
     </Window.Resources>
     <Grid>
@@ -23,8 +20,7 @@
         <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentColorBrush}" Opacity="0.6" />
         <StackPanel Margin="20,16,20,18">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Path x:Name="Symbol" Width="18" Height="16" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                      VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Path x:Name="Symbol" Style="{StaticResource LineIcon}" Stroke="{DynamicResource AccentColorBrush}" Margin="0,0,10,0" />
                 <TextBlock x:Name="Heading" FontSize="15" FontWeight="SemiBold" />
             </StackPanel>
             <TextBlock x:Name="Message" TextWrapping="Wrap" />

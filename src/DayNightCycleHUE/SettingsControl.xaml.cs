@@ -950,6 +950,18 @@ namespace User.DayNightCycleHuePlugin
             UpdateSelection();
         }
 
+        private void Export_Click(object sender, RoutedEventArgs e)
+        {
+            Transfer.Export(this, _plugin, _selectedSimulation, AboutVersion);
+        }
+
+        private void Import_Click(object sender, RoutedEventArgs e)
+        {
+            var imported = Transfer.Import(this, _plugin, AboutVersion);
+            if (imported != null) { SelectedSimulation = imported; }
+            Refresh();
+        }
+
         private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
         {
             e.Handled = true;

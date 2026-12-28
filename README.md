@@ -85,6 +85,16 @@ not provide it.
 
 A sim is added with the default times as soon as it is selected in SimHub for the first time.
 
+### Export and import
+
+**Export** below the list of sims saves the selected sim and, if chosen, the sections **Timing And Behavior**, **Brightness** and **Color Control** to a
+JSON file. **Import** shows the sections of a file; only the selected ones are applied. The three global sections apply to all sims. If current settings would be
+replaced, a backup is offered: it contains all three global sections and the sim and is imported in the same way. If the backup is canceled or fails, nothing
+is imported. A file is checked completely before anything is changed; values outside of the limits are corrected.
+
+The sim is stored with its code in SimHub (e.g. `AssettoCorsaEVO`). If it is not in the list yet, it is added. Its switches are imported, too. Bridge, room, lights
+(including the selection for the color control) and the main switch are never part of a file.
+
 ### Timing
 
 | Setting | Applies to |
@@ -246,6 +256,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
 | `LightColor.cs` | color of the light by the height of the sun, color conversions |
+| `SettingsFile.cs`, `TransferDialog.xaml` | exported files, popups of export and import |
 | `LightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test and the day-night cycle test |
 | `LightController.cs` | saves, controls and restores the lights |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |

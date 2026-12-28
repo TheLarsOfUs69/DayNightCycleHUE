@@ -9,6 +9,15 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.8.0] - 2026-12-28
+
+### Added
+
+- **Export** and **Import** below the list of sims. A file can contain the selected sim, timing and behavior, brightness and color control; you choose
+  the sections in both directions. The sim is stored under its name in SimHub, so it works immediately on another PC.
+- Before current settings are replaced, the import shows a warning and offers a backup, which can be imported again in the same way.
+- Bridge, room, lights and the main switch are never exported.
+
 ## [0.7.6] - 2026-12-28
 
 ### Changed

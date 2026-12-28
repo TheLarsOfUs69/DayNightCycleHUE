@@ -246,19 +246,47 @@ namespace User.DayNightCycleHuePlugin
         {
             code = (code ?? "").Trim();
             if (code.Length == 0) { return; }
-            var entry = _settings.Simulations.FirstOrDefault(s => string.Equals(s.Simulation, code, StringComparison.OrdinalIgnoreCase));
+            var entry = FindSimulation(code);
             if (entry != null && ReferenceEquals(entry, ActiveSimulation)) { return; }
             if (entry == null)
             {
-                entry = new SimSchedule { Simulation = code, Name = SimulationNames.DisplayName(code) };
-                var index = _settings.Simulations.Count(s => string.Compare(s.Name, entry.Name, StringComparison.CurrentCultureIgnoreCase) < 0);
-                _settings.Simulations.Insert(index, entry);
-                Log.Info("New simulation added: " + entry.Name);
+                entry = AddSimulation(code);
                 RequestSave();
             }
             foreach (var s in _settings.Simulations) { s.IsActive = ReferenceEquals(s, entry); }
             ActiveSimulation = entry;
             if (_controller != null) { _controller.Schedule = entry; }
+        }
+
+        internal SimSchedule FindSimulation(string code)
+        {
+            return _settings.Simulations.FirstOrDefault(s => string.Equals(s.Simulation, code, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private SimSchedule AddSimulation(string code)
+        {
+            var entry = new SimSchedule { Simulation = code, Name = SimulationNames.DisplayName(code) };
+            var index = _settings.Simulations.Count(s => string.Compare(s.Name, entry.Name, StringComparison.CurrentCultureIgnoreCase) < 0);
+            _settings.Simulations.Insert(index, entry);
+            Log.Info("New simulation added: " + entry.Name);
+            return entry;
+        }
+
+        /// <summary>Replaces the settings by these sections of the file; a simulation without an entry gets one. UI thread only.</summary>
+        /// <returns>The entry of the simulation; null if it was not chosen.</returns>
+        internal SimSchedule Import(SettingsFile file, SettingsParts parts)
+        {
+            parts &= file.Parts;
+            SimSchedule entry = null;
+            file.ApplyGlobal(_settings, parts);
+            if (parts.HasFlag(SettingsParts.Simulation))
+            {
+                entry = FindSimulation(file.Simulation.Simulation) ?? AddSimulation(file.Simulation.Simulation);
+                entry.CopyFrom(file.Simulation);
+            }
+            Log.Info("Settings imported: " + parts);
+            SettingsChanged();
+            return entry;
         }
 
         /// <summary>Removes the entry; the active simulation is added again with the default values.</summary>

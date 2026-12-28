@@ -224,6 +224,22 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Whether this simulation is the one selected in SimHub.</summary>
         [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
 
+        /// <summary>Takes over everything except the simulation itself.</summary>
+        internal void CopyFrom(SimSchedule other)
+        {
+            _sunriseGlowStart = other._sunriseGlowStart;
+            _sunriseGlowEnd = other._sunriseGlowEnd;
+            _sunsetGlowStart = other._sunsetGlowStart;
+            _sunsetGlowEnd = other._sunsetGlowEnd;
+            // They also report the glow.
+            Sunrise = other.Sunrise;
+            Sunset = other.Sunset;
+            RampUp = other.RampUp;
+            RampDown = other.RampDown;
+            UseColor = other.UseColor;
+            Enabled = other.Enabled;
+        }
+
         /// <summary>Default times and course; the switches are kept.</summary>
         public void Reset()
         {

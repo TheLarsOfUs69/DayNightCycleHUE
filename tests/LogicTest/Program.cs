@@ -38,6 +38,7 @@ namespace LogicTest
                 Run("Game data", TestGameData);
                 Run("Settings", TestSettings);
                 Run("Simulations and switch", TestPlugin);
+                Run("Export and import", TestTransfer);
                 Run("Languages", () => TestLanguages(args[0]));
                 Run("Drive, pause, end", () => TestDrive().Wait());
                 Run("Selection and lights that are off", () => TestSelection().Wait());
@@ -511,6 +512,75 @@ namespace LogicTest
             Check(sims.Count == 1, "other entry removed");
             plugin.SetEnabled(true);
             Check(!plugin.Settings.Enabled, "cannot be switched on without setup");
+        }
+
+        private static void TestTransfer()
+        {
+            var from = new DayNightCycleHUE();
+            from.ActivateSimulation("AssettoCorsaEVO");
+            var s = from.Settings;
+            s.BridgeIp = "10.9.8.7"; s.BridgeId = "secret-id"; s.BridgeName = "secret-name"; s.BridgeCertificate = "secret-cert"; s.ProtectedKey = "secret-key";
+            s.RoomId = "secret-room"; s.RoomName = "secret-room"; s.LightIds.Add("secret-light"); s.PlugIds.Add("secret-plug"); s.ColorExcludedIds.Add("secret-excluded"); s.Enabled = true;
+            s.IntervalSeconds = 20; s.CommandFadeSeconds = 7; s.TransitionSeconds = 3.5; s.TurnOnLights = false; s.RepeatSwitching = true; s.RepeatCount = 4;
+            s.DayBrightness = 90; s.NightBrightness = 0; s.IdleBrightness = 33; s.MinimumBrightness = 8;
+            s.ColorEnabled = true; s.DayKelvin = 5000; s.LowSunKelvin = 2400; s.NightKelvin = 2100; s.IdleKelvin = 3000; s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
+            s.SunriseGlowStartColor = "#010203"; s.SunriseGlowColor = "#111213"; s.SunsetGlowStartColor = "#212223"; s.SunsetGlowColor = "#313233"; s.MenuGlowColor = "#414243";
+            s.SunriseBoostEnabled = s.SunsetBoostEnabled = true; s.SunriseBoost = 3; s.SunsetBoost = 4.5;
+            var sim = from.ActiveSimulation;
+            sim.Sunrise = "04:45"; sim.Sunset = "19:30"; sim.SunriseGlowStart = "03:30"; sim.SunriseGlowEnd = "07:00"; sim.SunsetGlowStart = "19:00"; sim.SunsetGlowEnd = "20:10";
+            sim.RampUp = 1.5; sim.RampDown = 1.2; sim.Enabled = true; sim.UseColor = false;
+            const SettingsParts all = SettingsParts.Global | SettingsParts.Simulation;
+            var json = SettingsFile.Write(s, sim, all, "1.2.3");
+            Check(!json.Contains("secret") && !json.Contains("10.9.8.7") && !json.Contains("\"BridgeIp\""), "nothing private is exported");
+
+            // Every setting is either exported or excluded on purpose.
+            var root = JObject.Parse(json);
+            var exported = new[] { "Timing", "Brightness", "Color" }.SelectMany(n => ((JObject)root[n]).Properties().Select(p => p.Name)).ToList();
+            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "Simulations" };
+            var settings = JObject.FromObject(s).Properties().Select(p => p.Name).ToList();
+            Check(settings.OrderBy(n => n).SequenceEqual(exported.Concat(excluded).OrderBy(n => n)), "every setting is considered: " + string.Join(", ", settings.Except(exported).Except(excluded)));
+
+            var to = new DayNightCycleHUE();
+            to.ActivateSimulation("LMU");
+            to.Settings.BridgeIp = "1.1.1.1";
+            var before = JObject.FromObject(to.Settings).ToString();
+            var file = SettingsFile.Read(json);
+            Check(file.Parts == all && JObject.FromObject(to.Settings).ToString() == before, "reading changes nothing");
+            var entry = to.Import(file, all);
+            Check(JToken.DeepEquals(JObject.FromObject(entry), JObject.FromObject(sim)), "the sim is identical: " + JObject.FromObject(entry));
+            Check(JToken.DeepEquals(JObject.Parse(SettingsFile.Write(to.Settings, entry, all, "1.2.3")), root), "all sections are identical");
+            Check(to.Settings.BridgeIp == "1.1.1.1" && !to.Settings.Enabled && to.Settings.Simulations.Count == 2 && to.Settings.Simulations[0] == entry, "the rest stays, the sim is sorted in");
+            to.ActivateSimulation("assettocorsaevo");
+            Check(to.ActiveSimulation == entry, "the entry is used by the sim");
+
+            // Only the chosen sections; an existing entry stays the same object, as the control uses it.
+            entry.Sunrise = "08:00"; to.Settings.DayBrightness = 10; to.Settings.IntervalSeconds = 3;
+            Check(to.Import(file, SettingsParts.Brightness) == null && to.Settings.DayBrightness == 90 && to.Settings.IntervalSeconds == 3 && entry.Sunrise == "08:00", "only the brightness");
+            Check(to.Import(SettingsFile.Read(json.Replace("AssettoCorsaEVO", "ASSETTOCORSAEVO")), SettingsParts.Simulation) == entry && entry.Sunrise == "04:45" && entry.SunriseGlowStart == "03:30" && to.Settings.Simulations.Count == 2, "replaced, not added twice");
+            var part = SettingsFile.Read(SettingsFile.Write(s, null, SettingsParts.Timing, "1"));
+            Check(part.Parts == SettingsParts.Timing && part.Simulation == null && to.Import(part, all) == null && to.Settings.IntervalSeconds == 20 && to.Settings.CommandFadeSeconds == 7, "file with one section");
+
+            Action<string, SettingsFileError, string> fails = (text, error, name) =>
+            {
+                try { SettingsFile.Read(text); Check(false, name + ": accepted"); }
+                catch (SettingsFileException ex) { Check(ex.Error == error, name + ": " + ex.Error); }
+            };
+            fails("", SettingsFileError.Damaged, "empty");
+            fails("{ \"Plugin\": ", SettingsFileError.Damaged, "cut off");
+            fails("[]", SettingsFileError.Damaged, "list");
+            fails("{ \"a\": 1 }", SettingsFileError.Foreign, "other file");
+            fails(json.Replace("\"DayNightCycleHUE\"", "\"Other\""), SettingsFileError.Foreign, "other plugin");
+            fails(json.Replace("\"Format\": 1", "\"Format\": 2"), SettingsFileError.Newer, "newer");
+            fails("{ \"Plugin\": \"DayNightCycleHUE\", \"Format\": 1 }", SettingsFileError.Damaged, "without sections");
+            fails("{ \"Plugin\": \"DayNightCycleHUE\" }", SettingsFileError.Damaged, "without a format");
+            fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": \"bright\""), SettingsFileError.Damaged, "text instead of a number");
+            fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": null"), SettingsFileError.Damaged, "missing number");
+            fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": 99999999999"), SettingsFileError.Damaged, "number too big");
+            fails(json.Replace("#111213", "red"), SettingsFileError.Damaged, "invalid color");
+            fails(json.Replace("04:45", "25:00"), SettingsFileError.Damaged, "invalid time");
+            fails(json.Replace("\"AssettoCorsaEVO\"", "\" \""), SettingsFileError.Damaged, "sim without a name");
+            to.Import(SettingsFile.Read(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": 900").Replace("\"SunriseGlowEndOffset\": 135", "\"SunriseGlowEndOffset\": -900")), all);
+            Check(to.Settings.DayBrightness == 100 && entry.SunriseGlowEndOffset == entry.SunriseGlowStartOffset + SimSchedule.MinGlowMinutes, "values outside of the limits are corrected");
         }
 
         private static void TestLanguages(string source)

@@ -70,6 +70,14 @@
   No title above the chart; the list shows which simulation is selected.
 - Check the screenshots of `tools/test.ps1` in `tests/UiTest/bin/shots` after every change, also light theme and narrow window.
 
+## Export and import
+
+- `SettingsFile` has a fixed list of the exported values: a new setting on the tab "Light & Color Settings" must be added there (checked by a test). Never export
+  the bridge, its key, the room, lights or the main switch.
+- Files of older versions must stay readable. Raise `Format` only if older versions of the plugin would misunderstand a new file.
+- Decided by the user: sections are chosen in both directions, at first only the sim; the backup is ticked, contains all global sections and the existing sim,
+  and nothing is imported unless it has been written. Buttons below the list and `TransferDialog` are only here, not in the styleguide.
+
 ## Color control
 
 - The colors apply to all simulations, `SimSchedule.UseColor` only decides whether a simulation uses them. Without color control

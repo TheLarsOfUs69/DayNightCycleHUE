@@ -458,6 +458,7 @@ namespace UiTest
             }
             CheckSimulations(plugin, control, folder);
             CheckTest(plugin, control, folder);
+            CheckTransfer(app, plugin, control, folder);
             foreach (var look in new[] { "BaseLight|Blue", "BaseDark|Orange" })
             {
                 UseTheme(app, look.Split('|')[0], look.Split('|')[1]);
@@ -603,6 +604,105 @@ namespace UiTest
             }
         }
 
+        /// <summary>Export, import and backup; the file dialogs are replaced.</summary>
+        private static void CheckTransfer(Application app, DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            string target = null, source = null, proposed = null;
+            Transfer.ChooseTarget = (owner, name) => { proposed = name; return target; };
+            Transfer.ChooseSource = owner => source;
+            Action<string, Action<TransferDialog>[]> run = (button, steps) =>
+            {
+                var queue = new Queue<Action<TransferDialog>>(steps);
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                var ticks = 0;
+                timer.Tick += delegate
+                {
+                    var dialog = app.Windows.OfType<TransferDialog>().LastOrDefault(d => d.IsVisible);
+                    if (dialog == null) { return; }
+                    if (++ticks > 60 || queue.Count == 0) { Check(false, "a popup stays open: " + dialog.Message.Text + dialog.Error.Text); dialog.Close(); return; }
+                    queue.Dequeue()(dialog);
+                };
+                timer.Start();
+                Click((Button)control.FindName(button));
+                timer.Stop();
+                Check(queue.Count == 0, "all popups were shown, missing: " + queue.Count);
+            };
+            Action<TransferDialog> ok = d => Click(d.OkButton), cancel = d => Click(d.CancelButton);
+            Action<CheckBox, bool> tick = (box, value) => { box.IsChecked = value; box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); };
+            Action<TransferDialog, string> save = (d, name) => { d.UpdateLayout(); Save((FrameworkElement)d.Content, folder, name); };
+
+            var settings = plugin.Settings;
+            var sim = control.SelectedSimulation;
+            string sunrise = sim.Sunrise, simFile = Path.Combine(folder, "sim.json"), allFile = Path.Combine(folder, "all.json"), backup = Path.Combine(folder, "backup.json");
+            int day = settings.DayBrightness, others = settings.Simulations.Count;
+
+            run("ExportButton", new Action<TransferDialog>[] { d =>
+            {
+                Check(d.Chosen == SettingsParts.Simulation && d.SimulationText.Text.EndsWith(sim.Name) && !d.BackupArea.IsVisible, "only the sim is selected at first");
+                save(d, "transfer-export");
+                tick(d.SimulationBox, false);
+                Check(!d.OkButton.IsEnabled, "nothing selected");
+                tick(d.SimulationBox, true);
+                Click(d.OkButton);
+                Check(d.IsVisible && proposed == sim.Name + ".json", "stays open if the file dialog is canceled: " + proposed);
+                target = Path.Combine(folder, "missing", "x.json");
+                Click(d.OkButton);
+                Check(d.IsVisible && d.Error.IsVisible, "error while saving");
+                target = simFile;
+                ok(d);
+            } });
+            Check(SettingsFile.Read(File.ReadAllText(simFile)).Parts == SettingsParts.Simulation, "sim exported");
+            target = allFile;
+            run("ExportButton", new Action<TransferDialog>[] { d => { tick(d.TimingBox, true); tick(d.BrightnessBox, true); tick(d.ColorBox, true); ok(d); } });
+
+            sim.Sunrise = "09:10";
+            settings.DayBrightness = 55;
+            source = allFile;
+            target = null;
+            run("ImportButton", new Action<TransferDialog>[] { d =>
+            {
+                Check(d.Chosen == SettingsParts.Simulation && d.WithBackup && d.Warning.Text.Contains(sim.Name), "warning for the existing sim: " + d.Warning.Text);
+                save(d, "transfer-import-sim");
+                tick(d.BrightnessBox, true);
+                save(d, "transfer-import-all");
+                Click(d.OkButton);
+                Check(d.IsVisible && sim.Sunrise == "09:10" && settings.DayBrightness == 55 && proposed.StartsWith("Backup " + sim.Name), "without the backup nothing is imported: " + proposed);
+                target = Path.Combine(folder, "missing", "x.json");
+                Click(d.OkButton);
+                Check(d.IsVisible && d.Error.IsVisible && sim.Sunrise == "09:10" && settings.DayBrightness == 55, "failed backup: " + d.Error.Text);
+                save(d, "transfer-backup-error");
+                target = backup;
+                ok(d);
+            }, d =>
+            {
+                Check(sim.Sunrise == sunrise && settings.DayBrightness == day && d.Message.Text.Contains(backup) && !d.CancelButton.IsVisible, "imported: " + d.Message.Text);
+                save(d, "transfer-done");
+                ok(d);
+            } });
+            var saved = SettingsFile.Read(File.ReadAllText(backup));
+            Check(saved.Parts == (SettingsParts.Global | SettingsParts.Simulation) && saved.Simulation.Sunrise == "09:10", "backup with the previous values");
+
+            source = backup;
+            run("ImportButton", new Action<TransferDialog>[] { d => { d.BackupBox.IsChecked = false; ok(d); }, d => { Check(!d.Message.Text.Contains("Backup:"), "without a backup"); ok(d); } });
+            Check(sim.Sunrise == "09:10" && settings.DayBrightness == day, "only the sim is restored");
+            sim.Sunrise = sunrise;
+
+            // A sim that is not in the list yet
+            File.WriteAllText(simFile, File.ReadAllText(simFile).Replace("\"" + sim.Simulation + "\"", "\"FM8\""));
+            source = simFile;
+            run("ImportButton", new Action<TransferDialog>[] { d => { Check(!d.BackupArea.IsVisible && !d.TimingBox.IsVisible, "nothing to replace, no warning"); ok(d); }, ok });
+            Check(settings.Simulations.Count == others + 1 && control.SelectedSimulation.Name == "Forza Motorsport" && control.SelectedSimulation.Sunrise == sunrise, "added and selected");
+            plugin.RemoveSimulation(control.SelectedSimulation);
+            control.SelectedSimulation = sim;
+
+            run("ImportButton", new Action<TransferDialog>[] { cancel });
+            Check(settings.Simulations.Count == others, "canceled");
+            File.WriteAllText(simFile, "{ broken");
+            run("ImportButton", new Action<TransferDialog>[] { d => { Check(d.Error.IsVisible && !d.Message.IsVisible, "damaged file: " + d.Error.Text); save(d, "transfer-error"); ok(d); } });
+            source = null;
+            run("ImportButton", new Action<TransferDialog>[0]);
+        }
+
         private static void Click(Button button)
         {
             button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -735,7 +835,7 @@ namespace UiTest
             Pump();
             var viewer = Find<ScrollViewer>(list).First();
             var details = (FrameworkElement)control.FindName("Details");
-            Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(list.ActualHeight - details.ActualHeight) < 1, "list scrolls and is as high as the details: " + list.ActualHeight + "/" + details.ActualHeight);
+            Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(((FrameworkElement)control.FindName("TransferButtons")).TranslatePoint(new Point(0, 28), details).Y - details.ActualHeight + 6) < 3 && list.ActualHeight < details.ActualHeight - 40, "list scrolls, its buttons end with the details: " + list.ActualHeight + "/" + details.ActualHeight);
 
             CheckWidths(plugin, control, folder);
 
@@ -791,6 +891,9 @@ namespace UiTest
                 var name = "width " + width + ": ";
                 var place = details.TranslatePoint(new Point(), list);
                 var stacked = width < 650;
+                var buttons = (FrameworkElement)control.FindName("TransferButtons");
+                var under = buttons.TranslatePoint(new Point(), list);
+                Check(under.X == 0 && under.Y >= list.ActualHeight && (!stacked || under.Y + buttons.ActualHeight + 10 < place.Y), name + "buttons below the list " + under);
                 Check(stacked ? place.X == 0 && place.Y > list.ActualHeight : place.X > list.ActualWidth && place.Y == 0, name + "place of the details " + place);
                 Check(!stacked || Math.Abs(list.ActualHeight - 230) < 1 && viewer.ScrollableHeight > 0 && Math.Abs(list.ActualWidth - 8 - details.ActualWidth) < 0.1, name + "five entries, whole width " + list.ActualHeight + " " + list.ActualWidth);
                 Check(chart.HourStep == (chart.ActualWidth > 430 ? 3 : 6), name + "times below the chart " + chart.HourStep + " " + chart.ActualWidth);

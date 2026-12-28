@@ -484,4 +484,73 @@
   <data name="Error_Unexpected" xml:space="preserve">
     <value>Unerwarteter Fehler. Details stehen im SimHub-Log.</value>
   </data>
+  <data name="UI_Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="UI_Import_Tooltip" xml:space="preserve">
+    <value>Einstellungen aus einer Datei importieren.</value>
+  </data>
+  <data name="UI_Import_Title" xml:space="preserve">
+    <value>Einstellungen importieren</value>
+  </data>
+  <data name="UI_Import_Message" xml:space="preserve">
+    <value>Die Datei enthält diese Bereiche. Nur die ausgewählten werden importiert.</value>
+  </data>
+  <data name="UI_Import_WarnSim" xml:space="preserve">
+    <value>Die aktuellen Einstellungen von {sim} werden ersetzt. Ein Backup wird empfohlen.</value>
+  </data>
+  <data name="UI_Import_WarnGlobal" xml:space="preserve">
+    <value>Das ersetzt globale Einstellungen des Plugins, die für alle Sims gelten. Ein Backup der aktuellen Einstellungen wird empfohlen.</value>
+  </data>
+  <data name="UI_Import_WarnBoth" xml:space="preserve">
+    <value>Das ersetzt die aktuellen Einstellungen von {sim} und globale Einstellungen des Plugins, die für alle Sims gelten. Ein Backup der aktuellen Einstellungen wird empfohlen.</value>
+  </data>
+  <data name="UI_Import_BackupFailed" xml:space="preserve">
+    <value>Das Backup konnte nicht gespeichert werden. Es wurde nichts importiert. {error}</value>
+  </data>
+  <data name="UI_Import_Done" xml:space="preserve">
+    <value>Der Import ist abgeschlossen. Diese Einstellungen wurden ersetzt oder hinzugefügt:</value>
+  </data>
+  <data name="UI_Import_BackupPath" xml:space="preserve">
+    <value>Backup: {path}</value>
+  </data>
+  <data name="UI_Import_Failed" xml:space="preserve">
+    <value>Die Datei konnte nicht importiert werden. Es wurde nichts geändert. {error}</value>
+  </data>
+  <data name="UI_Import_Damaged" xml:space="preserve">
+    <value>Sie ist beschädigt oder enthält ungültige Werte.</value>
+  </data>
+  <data name="UI_Import_Foreign" xml:space="preserve">
+    <value>Sie enthält keine Einstellungen dieses Plugins.</value>
+  </data>
+  <data name="UI_Import_Newer" xml:space="preserve">
+    <value>Sie stammt aus einer neueren Version des Plugins. Bitte aktualisiere zuerst das Plugin.</value>
+  </data>
+  <data name="UI_Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="UI_Export_Tooltip" xml:space="preserve">
+    <value>Einstellungen der ausgewählten Sim und des Plugins in einer Datei speichern.</value>
+  </data>
+  <data name="UI_Export_Title" xml:space="preserve">
+    <value>Einstellungen exportieren</value>
+  </data>
+  <data name="UI_Export_Message" xml:space="preserve">
+    <value>Wähle aus, was die Datei enthalten soll. Bridge, Raum und Lichter werden nie exportiert.</value>
+  </data>
+  <data name="UI_Export_Failed" xml:space="preserve">
+    <value>Die Datei konnte nicht gespeichert werden. {error}</value>
+  </data>
+  <data name="UI_Transfer_Simulation" xml:space="preserve">
+    <value>Sonnenaufgang und Sonnenuntergang: {sim}</value>
+  </data>
+  <data name="UI_Transfer_Backup" xml:space="preserve">
+    <value>Aktuelle Einstellungen vorher sichern</value>
+  </data>
+  <data name="UI_Transfer_BackupName" xml:space="preserve">
+    <value>Backup {name} {date}</value>
+  </data>
+  <data name="UI_Transfer_FileType" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
 </root>

@@ -104,7 +104,7 @@
                 <ScrollViewer Style="{StaticResource Page}">
                     <StackPanel>
                         <loc:Card Icon="&#xE7FC;" Header="{loc:Loc UI_Section_Simulations}" Info="{loc:Loc UI_Simulations_Hint}">
-                            <Grid>
+                            <StackPanel>
                                 <TextBlock Text="{loc:Loc UI_Simulations_None}" TextWrapping="Wrap" Opacity="0.75">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -113,7 +113,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <!-- The list is beside the details and as high as them; in a narrow window, it is above them with at most five entries -->
+                                <!-- The list and its buttons are beside the details and as high as them; in a narrow window, it is above them with at most five entries -->
                                 <loc:ListDetailsPanel>
                                 <ListBox x:Name="SimulationList" ItemsSource="{Binding Settings.Simulations}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}" Style="{StaticResource SimulationList}"
                                          PreviewMouseWheel="SimulationList_MouseWheel" SizeChanged="SimulationList_SizeChanged">
@@ -227,8 +227,12 @@
                                         </StackPanel>
                                     </loc:SunGroupsPanel>
                                 </StackPanel>
+                                <StackPanel x:Name="TransferButtons" Orientation="Horizontal">
+                                    <Button x:Name="ImportButton" Content="{loc:Loc UI_Import}" Click="Import_Click" ToolTip="{loc:Loc UI_Import_Tooltip}" Width="118" />
+                                    <Button x:Name="ExportButton" Content="{loc:Loc UI_Export}" Click="Export_Click" ToolTip="{loc:Loc UI_Export_Tooltip}" Width="118" Margin="8,0,0,0" />
+                                </StackPanel>
                                 </loc:ListDetailsPanel>
-                            </Grid>
+                            </StackPanel>
                         </loc:Card>
 
                         <loc:ColumnsPanel ColumnGap="12" Margin="0,12,0,0">

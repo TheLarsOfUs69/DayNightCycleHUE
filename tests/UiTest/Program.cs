@@ -640,6 +640,16 @@ namespace UiTest
             {
                 Check(d.Chosen == SettingsParts.Simulation && d.SimulationText.Text.EndsWith(sim.Name) && !d.BackupArea.IsVisible, "only the sim is selected at first");
                 save(d, "transfer-export");
+                var icons = new StackPanel { Orientation = Orientation.Horizontal, Background = (Brush)app.Resources["WhiteBrush"], LayoutTransform = new ScaleTransform(10, 10) };
+                foreach (var key in new[] { "ExportIcon", "ImportIcon" })
+                {
+                    icons.Children.Add(new System.Windows.Shapes.Path { Data = (Geometry)d.FindResource(key), Width = d.Symbol.Width, Height = d.Symbol.Height, Margin = new Thickness(5), Stroke = d.Symbol.Stroke, StrokeThickness = d.Symbol.StrokeThickness,
+                        StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round });
+                }
+                var frame = new Grid { Children = { icons } };
+                frame.Measure(new Size(1000, 1000));
+                frame.Arrange(new Rect(frame.DesiredSize));
+                Save(frame, folder, "transfer-icons");
                 tick(d.SimulationBox, false);
                 Check(!d.OkButton.IsEnabled, "nothing selected");
                 tick(d.SimulationBox, true);

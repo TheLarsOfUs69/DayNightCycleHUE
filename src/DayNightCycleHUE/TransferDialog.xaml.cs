@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace User.DayNightCycleHuePlugin
@@ -19,7 +20,7 @@ namespace User.DayNightCycleHuePlugin
         private TransferDialog(FrameworkElement owner, string symbol, string title, string message)
         {
             InitializeComponent();
-            Symbol.Text = symbol;
+            Symbol.Data = (Geometry)FindResource(symbol);
             Title = Heading.Text = title;
             Message.Text = message;
             // The theme may only be set in the window of SimHub.
@@ -111,8 +112,8 @@ namespace User.DayNightCycleHuePlugin
     /// <summary>The whole way of the export and import, from the click on the button to the result.</summary>
     internal static class Transfer
     {
-        private const string ExportSymbol = "\uEDE1";
-        private const string ImportSymbol = "\uE8B5";
+        private const string ExportSymbol = "ExportIcon";
+        private const string ImportSymbol = "ImportIcon";
         private const string Extension = ".json";
         private static string _folder;
 

@@ -234,10 +234,10 @@ Requirements: .NET SDK and an installed SimHub.
 | Script | Purpose |
 | --- | --- |
 | `tools\build.ps1` | builds the plugin |
-| `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed |
+| `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed. `-Only LogicTest,UiTest` runs only these, `-IfChanged` skips them if exactly this state has already passed all tests |
 | `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
 | `tools\screenshots.ps1` | replaces the pictures at the top of this page, with the settings of this PC and a simulated drive |
-| `tools\release.ps1` | tests the pushed state and publishes it as a GitHub release with a ZIP |
+| `tools\release.ps1` | publishes the pushed state as a GitHub release with a ZIP, tests it only if that has not been done yet |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 

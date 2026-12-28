@@ -19,7 +19,8 @@
 - Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
   and run `tools/release.ps1`. No release if only notes, tests or tools have changed. Never change a published version or tag.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
-- Run `tools/test.ps1` before every commit. Never install into SimHub without being asked, as it restarts SimHub.
+- While working, run only the affected tests (`tools/test.ps1 -Only LogicTest`), and all of them once with `tools/test.ps1` when everything is finished. Before a commit,
+  `tools/test.ps1 -IfChanged` skips them if nothing relevant has changed since then, as does `tools/release.ps1`: no second run. Never install into SimHub without being asked, as it restarts SimHub.
   A running sim is no reason to wait (decided by the user).
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
   the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.

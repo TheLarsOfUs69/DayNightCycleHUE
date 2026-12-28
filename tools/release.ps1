@@ -1,4 +1,4 @@
-# Publishes the committed and pushed state as a GitHub release: runs all tests, creates the tag v<version> and
+# Publishes the committed and pushed state as a GitHub release: runs all tests unless exactly this state has already passed them, creates the tag v<version> and
 # uploads a ZIP with the plugin and the language files. The version comes from DayNightCycleHUE.csproj, the notes from CHANGELOG.md.
 param([string]$SimHubPath = 'C:\Program Files (x86)\SimHub')
 
@@ -26,7 +26,7 @@ if (-not $section.Success) { throw "CHANGELOG.md has no section for $version." }
 $pictures = Get-Content "$root\docs\screenshots\version.txt" -ErrorAction SilentlyContinue
 if ("$pictures".Trim() -ne $version) { throw "The screenshots do not belong to $version. Run tools\screenshots.ps1, look at the pictures and commit them." }
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\test.ps1" -SimHubPath $SimHubPath
+powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\test.ps1" -SimHubPath $SimHubPath -IfChanged
 if ($LASTEXITCODE) { throw 'Tests failed. Nothing was released.' }
 
 # ZIP with the folder structure of SimHub

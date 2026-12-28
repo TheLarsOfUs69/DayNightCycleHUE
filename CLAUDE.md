@@ -44,9 +44,9 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.11.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+- Styleguide: based on version 1.12.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
   wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
-  `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
+  `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
@@ -76,7 +76,7 @@
   the bridge, its key, the room, lights or the main switch.
 - Files of older versions must stay readable. Raise `Format` only if older versions of the plugin would misunderstand a new file.
 - Decided by the user: sections are chosen in both directions, at first only the sim; the backup is ticked, contains all global sections and the existing sim,
-  and nothing is imported unless it has been written. Buttons below the list and `TransferDialog` are only here, not in the styleguide.
+  and nothing is imported unless it has been written. Buttons below the list, `TransferDialog` and the icons are also in the styleguide.
 
 ## Color control
 

@@ -44,9 +44,9 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.10.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+- Styleguide: based on version 1.11.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
   wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
-  `SimulationItem`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
+  `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
@@ -56,6 +56,10 @@
   `AccentColorBrush`), tints from the opacity. No fixed colors except status colors and those of the lights.
 - Decided by the user: active tab filled with the accent color and exactly as high as the bar, very subtle tint of the cards, sliders filled up
   to the thumb, subtle gradient on buttons, version behind the title, list of simulations never higher than the details beside it.
+- Narrow window (decided by the user, also in the styleguide): if the details would have less than 340 beside the list, `ListDetailsPanel` puts
+  the list above them with the whole width and at most five entries. The chart hides 3, 9, 15 and 21 h if the times would be too close.
+- The settings for sunrise and sunset always use the whole width (`SunGroupsPanel`): the fields keep their size, only the gaps grow, without a limit
+  (decided by the user, also in the styleguide).
 - Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
   plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.
 - The main switch has the text "Enabled" / "Disabled" (German "Aktiv" / "Inaktiv") beside it, unlike the styleguide (decided by the user, only here).

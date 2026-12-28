@@ -303,6 +303,12 @@ namespace User.DayNightCycleHuePlugin
             else if (bottom > 0) { viewer.ScrollToVerticalOffset(viewer.VerticalOffset + bottom); }
         }
 
+        /// <summary>The selected entry stays visible when the list moves above the details or back.</summary>
+        private void SimulationList_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.WidthChanged) { Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ShowSelection)); }
+        }
+
         private ScrollViewer ListViewer
         {
             get { return VisualTreeHelper.GetChildrenCount(SimulationList) > 0 ? VisualTreeHelper.GetChild(SimulationList, 0) as ScrollViewer : null; }

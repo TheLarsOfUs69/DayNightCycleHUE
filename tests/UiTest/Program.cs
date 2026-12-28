@@ -737,6 +737,8 @@ namespace UiTest
             var details = (FrameworkElement)control.FindName("Details");
             Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(list.ActualHeight - details.ActualHeight) < 1, "list scrolls and is as high as the details: " + list.ActualHeight + "/" + details.ActualHeight);
 
+            CheckWidths(plugin, control, folder);
+
             var controller = plugin.Controller;
             controller.Schedule = active;
             controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 372, Utc = DateTime.UtcNow };
@@ -769,6 +771,66 @@ namespace UiTest
             controller.Game = GameSnapshot.None;
             for (var i = 0; i < 4; i++) { Pump(); }
             Check(marker.Time < 0 && control.HeadTime == "--:--", "no marker without a game");
+        }
+
+        /// <summary>List, chart and groups of settings in windows of different widths.</summary>
+        private static void CheckWidths(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        {
+            var window = Window.GetWindow(control);
+            var list = (ListBox)control.FindName("SimulationList");
+            var viewer = Find<ScrollViewer>(list).First();
+            var chart = (DayChart)control.FindName("Chart");
+            FrameworkElement details = (FrameworkElement)control.FindName("Details"), sunrise = (FrameworkElement)control.FindName("SunriseGroup"), sunset = (FrameworkElement)control.FindName("SunsetGroup");
+            var before = window.Width;
+            var selected = control.SelectedSimulation;
+            control.SelectedSimulation = plugin.Settings.Simulations.Last();
+            foreach (var width in new[] { 1000, 1500, 700, 630, 560, 700 })
+            {
+                window.Width = width;
+                Pump();
+                var name = "width " + width + ": ";
+                var place = details.TranslatePoint(new Point(), list);
+                var stacked = width < 650;
+                Check(stacked ? place.X == 0 && place.Y > list.ActualHeight : place.X > list.ActualWidth && place.Y == 0, name + "place of the details " + place);
+                Check(!stacked || Math.Abs(list.ActualHeight - 230) < 1 && viewer.ScrollableHeight > 0 && Math.Abs(list.ActualWidth - 8 - details.ActualWidth) < 0.1, name + "five entries, whole width " + list.ActualHeight + " " + list.ActualWidth);
+                Check(chart.HourStep == (chart.ActualWidth > 430 ? 3 : 6), name + "times below the chart " + chart.HourStep + " " + chart.ActualWidth);
+                var item = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(control.SelectedSimulation);
+                var top = item.TranslatePoint(new Point(), viewer).Y;
+                Check(top > -1 && top + item.ActualHeight < viewer.ViewportHeight + 1, name + "selected entry is visible " + top);
+                var group = sunset.TranslatePoint(new Point(), sunrise);
+                Check(group.X > 0 ? group.Y == 0 : Math.Abs(group.Y - sunrise.ActualHeight - 20) < 0.1, name + "distance of the groups " + group);
+                var boxes = Find<StepBox>(details).ToList();
+                var left = boxes.Select(b => b.TranslatePoint(new Point(), details).X).ToList();
+                Func<int, double> gap = i => left[i + 1] - left[i] - boxes[i].ActualWidth;
+                Check(boxes.Count == 8 && boxes.All(b => Math.Abs(b.ActualWidth - 62) < 1), name + "the fields keep their size " + string.Join(" ", boxes.Select(b => b.ActualWidth)));
+                Check(left[0] < 0.1 && Math.Abs(left[7] + boxes[7].ActualWidth - details.ActualWidth) < 1 && (group.X > 0 || left[4] < 0.1 && Math.Abs(left[3] - left[7]) < 1), name + "the fields use the whole width " + string.Join(" ", left));
+                Check(new[] { 0, 1, 2, 4, 5, 6 }.All(i => gap(i) > 11 && Math.Abs(gap(i) - gap(0)) < 2), name + "same gaps " + gap(0) + " " + gap(1) + " " + gap(2));
+                Check((group.X > 0) == (details.ActualWidth > 601) && (group.X == 0 || gap(3) > gap(0) + 5), name + "groups are recognizable " + gap(3));
+                foreach (var language in new[] { "de", "en" })
+                {
+                    Loc.Activate(language);
+                    Pump();
+                    // The longest state, whether the test has a connection or not.
+                    var bridge = (TextBlock)control.FindName("HeadBridgeText");
+                    bridge.SetCurrentValue(TextBlock.TextProperty, Loc.T("Head_BridgeError"));
+                    control.UpdateLayout();
+                    Check(bridge.Text.Length > 15 && HasWholeText(bridge), name + "state of the bridge is not cut off: " + bridge.Text + " " + bridge.ActualWidth);
+                    if (language == "de" && width == 560) { Save(control, folder, "2-width-560-problem"); }
+                    bridge.GetBindingExpression(TextBlock.TextProperty).UpdateTarget();
+                    if (language == "de" && width == 630) { SavePage(control, folder, "2-width-630-de"); }
+                }
+                SavePage(control, folder, "2-width-" + width);
+            }
+            window.Width = 630;
+            var removed = plugin.Settings.Simulations.Skip(2).ToList();
+            foreach (var s in removed) { plugin.Settings.Simulations.Remove(s); }
+            Pump();
+            Check(Math.Abs(list.ActualHeight - 92) < 1 && viewer.ScrollableHeight == 0, "two entries need no more space: " + list.ActualHeight);
+            SavePage(control, folder, "2-width-630-two");
+            foreach (var s in removed) { plugin.Settings.Simulations.Add(s); }
+            window.Width = before;
+            control.SelectedSimulation = selected;
+            Pump();
         }
 
         /// <summary>Overview, progress and marker while the day-night cycle test is running.</summary>
@@ -856,7 +918,11 @@ namespace UiTest
 
         private static bool HasWholeText(TabItem tab)
         {
-            var caption = (TextBlock)tab.Template.FindName("Caption", tab);
+            return HasWholeText((TextBlock)tab.Template.FindName("Caption", tab));
+        }
+
+        private static bool HasWholeText(TextBlock caption)
+        {
             var full = new TextBlock { Text = caption.Text, FontFamily = caption.FontFamily, FontSize = caption.FontSize, FontWeight = caption.FontWeight };
             TextOptions.SetTextFormattingMode(full, TextFormattingMode.Display);
             full.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

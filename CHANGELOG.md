@@ -9,6 +9,20 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.6] - 2026-12-28
+
+### Changed
+
+- In a narrow window, the list of sims is above the chart and uses the whole width. It shows up to five sims and scrolls if there are more.
+- The settings below the chart are called **Sunrise** and **Sunset** instead of Morning and Evening, their first field is called **Time**.
+- These settings always use the whole width of the chart: the gaps between the fields grow with the window. More distance between sunrise and
+  sunset if they are below each other.
+
+### Fixed
+
+- The times below the chart no longer overlap in a narrow window: 3, 9, 15 and 21 h are hidden if there is not enough space.
+- "Connection problem" at the top is no longer cut off in a narrow window.
+
 ## [0.7.5] - 2026-12-28
 
 ### Changed

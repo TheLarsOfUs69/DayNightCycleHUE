@@ -103,11 +103,11 @@
   <data name="UI_Column_Simulation" xml:space="preserve">
     <value>Sim</value>
   </data>
-  <data name="UI_Morning" xml:space="preserve">
-    <value>Morning</value>
+  <data name="UI_Sunrise" xml:space="preserve">
+    <value>Sunrise</value>
   </data>
-  <data name="UI_Evening" xml:space="preserve">
-    <value>Evening</value>
+  <data name="UI_Sunset" xml:space="preserve">
+    <value>Sunset</value>
   </data>
   <data name="UI_Legend_Color" xml:space="preserve">
     <value>Color lights</value>
@@ -115,11 +115,8 @@
   <data name="UI_Legend_Others" xml:space="preserve">
     <value>Other lights</value>
   </data>
-  <data name="UI_Column_Sunrise" xml:space="preserve">
-    <value>Sunrise</value>
-  </data>
-  <data name="UI_Column_Sunset" xml:space="preserve">
-    <value>Sunset</value>
+  <data name="UI_Column_Time" xml:space="preserve">
+    <value>Time</value>
   </data>
   <data name="UI_Column_GlowStart" xml:space="preserve">
     <value>Glow Start</value>

@@ -91,6 +91,7 @@ namespace User.DayNightCycleHuePlugin
     public sealed class DayChart : DayLayer
     {
         private const int MinutesPerStep = 5;
+        private const double MinTimeGap = 10;
         /// <summary>Opacity of the background, of the sky and of the surface at its top and bottom; the marker calculates with them, too.</summary>
         internal const double AreaOpacity = 0.06;
         internal const byte SkyAlpha = 42, SurfaceTopAlpha = 240, SurfaceBottomAlpha = 150;
@@ -140,7 +141,7 @@ namespace User.DayNightCycleHuePlugin
             dc.DrawGeometry(null, new Pen(Accent, 2) { LineJoin = PenLineJoin.Round }, curve);
             dc.Pop();
 
-            for (var hour = 0; hour <= 24; hour += 3)
+            for (var hour = 0; hour <= 24; hour += HourStep)
             {
                 var text = Text(hour.ToString("00") + ":00");
                 DrawText(dc, text, ToX(hour * 60), area.Bottom + 5, 0.65);
@@ -148,6 +149,13 @@ namespace User.DayNightCycleHuePlugin
             if (!UsesColor) { return; }
             if (Settings.SunriseGlow) { DrawGlow(dc, Schedule.SunriseMinutes, Schedule.SunriseGlowStartOffset, Schedule.SunriseGlowEndOffset, Settings.SunriseGlowStartColor, Settings.SunriseGlowColor, Loc.T("UI_Color_Sunrise")); }
             if (Settings.SunsetGlow) { DrawGlow(dc, Schedule.SunsetMinutes, Schedule.SunsetGlowStartOffset, Schedule.SunsetGlowEndOffset, Settings.SunsetGlowStartColor, Settings.SunsetGlowColor, Loc.T("UI_Color_Sunset")); }
+        }
+
+        /// <summary>Hours between two times below the chart: every second one is hidden if they would be too close. The first and the last
+        /// time are moved into the chart, so it is tightest beside them.</summary>
+        public int HourStep
+        {
+            get { return ToX(3 * 60) - 1.5 * Text("00:00").Width >= MinTimeGap ? 3 : 6; }
         }
 
         private void Rectangle(DrawingContext dc, Rect rect, double opacity)

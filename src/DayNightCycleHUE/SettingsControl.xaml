@@ -16,9 +16,7 @@
                 <EventSetter Event="PreviewKeyDown" Handler="ApplyOnEnter" />
             </Style>
             <!-- Fields of a simulation -->
-            <Style x:Key="TimeBox" TargetType="TextBox" BasedOn="{StaticResource CellBox}">
-                <Setter Property="Margin" Value="0,0,12,0" />
-            </Style>
+            <Style x:Key="TimeBox" TargetType="TextBox" BasedOn="{StaticResource CellBox}" />
             <Style x:Key="TimeHead" TargetType="TextBlock" BasedOn="{StaticResource Small}">
                 <Setter Property="Margin" Value="1,0,0,3" />
             </Style>
@@ -53,10 +51,11 @@
             <StackPanel>
                 <!-- No column depends on a value, so that nothing moves while driving -->
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <!-- In a narrow window, the first column has room for its longest text and the second one for a usual name -->
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="156" /><ColumnDefinition Width="*" MinWidth="124" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc UI_Section_Bridge}" Style="{StaticResource Small}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <DockPanel Margin="0,3,8,0">
                             <Ellipse Width="9" Height="9" Margin="0,1,7,0">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -68,8 +67,8 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="{Binding HeadBridge}" FontWeight="SemiBold" />
-                        </StackPanel>
+                            <TextBlock x:Name="HeadBridgeText" Text="{Binding HeadBridge}" ToolTip="{Binding HeadBridge}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="{loc:Loc UI_Column_Simulation}" Style="{StaticResource Small}" />
@@ -106,14 +105,18 @@
                     <StackPanel>
                         <loc:Card Icon="&#xE7FC;" Header="{loc:Loc UI_Section_Simulations}" Info="{loc:Loc UI_Simulations_Hint}">
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="252" />
-                                    <ColumnDefinition Width="20" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <!-- As high as the details beside it; scrolls if there are more simulations -->
+                                <TextBlock Text="{loc:Loc UI_Simulations_None}" TextWrapping="Wrap" Opacity="0.75">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers><DataTrigger Binding="{Binding HasSimulation}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- The list is beside the details and as high as them; in a narrow window, it is above them with at most five entries -->
+                                <loc:ListDetailsPanel>
                                 <ListBox x:Name="SimulationList" ItemsSource="{Binding Settings.Simulations}" SelectedItem="{Binding SelectedSimulation, Mode=TwoWay}" Style="{StaticResource SimulationList}"
-                                         Height="{Binding ActualHeight, ElementName=Details}" VerticalAlignment="Top" PreviewMouseWheel="SimulationList_MouseWheel">
+                                         PreviewMouseWheel="SimulationList_MouseWheel" SizeChanged="SimulationList_SizeChanged">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <DockPanel>
@@ -138,16 +141,7 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-
-                                <TextBlock Grid.ColumnSpan="3" Text="{loc:Loc UI_Simulations_None}" TextWrapping="Wrap" Opacity="0.75">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers><DataTrigger Binding="{Binding HasSimulation}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <StackPanel x:Name="Details" Grid.Column="2" VerticalAlignment="Top" DataContext="{Binding SelectedSimulation}"
+                                <StackPanel x:Name="Details" VerticalAlignment="Top" DataContext="{Binding SelectedSimulation}"
                                             Visibility="{Binding HasSimulation, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}, Converter={StaticResource BoolToVis}}">
                                     <Grid Height="213">
                                         <loc:DayChart x:Name="Chart" Schedule="{Binding}" Settings="{Binding Settings, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}"
@@ -166,30 +160,32 @@
                                             </StackPanel>
                                         </Grid>
                                     </Grid>
-                                    <WrapPanel>
-                                        <StackPanel Width="340" Margin="0,0,0,6">
+                                    <loc:SunGroupsPanel Margin="0,0,0,6">
+                                        <StackPanel x:Name="SunriseGroup">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" />
-                                                <TextBlock Text="{loc:Loc UI_Morning}" Style="{StaticResource Sub}" Margin="0" />
+                                                <TextBlock Text="{loc:Loc UI_Sunrise}" Style="{StaticResource Sub}" Margin="0" />
                                             </StackPanel>
-                                            <Grid HorizontalAlignment="Left">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <!-- The three gaps share the remaining space; two of them are around the fields of the glow -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
-                                                    <TextBlock Text="{loc:Loc UI_Column_Sunrise}" Style="{StaticResource TimeHead}" />
+                                                    <TextBlock Text="{loc:Loc UI_Column_Time}" Style="{StaticResource TimeHead}" />
                                                     <loc:StepBox Format="Time" Text="{Binding Sunrise}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
                                                 </StackPanel>
                                                 <!-- The glow needs both color switches -->
                                                 <Grid Grid.Column="1" IsEnabled="{Binding Settings.ColorEnabled, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
-                                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding UseColor}">
-                                                        <StackPanel>
+                                                    <Grid IsEnabled="{Binding UseColor}">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowStart}" Style="{StaticResource TimeHead}" />
                                                             <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunriseGlowStart}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
                                                         </StackPanel>
-                                                        <StackPanel>
+                                                        <StackPanel Grid.Column="3">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowEnd}" Style="{StaticResource TimeHead}" />
                                                             <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunriseGlowEnd}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
                                                         </StackPanel>
-                                                    </StackPanel>
+                                                    </Grid>
                                                 </Grid>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="{loc:Loc UI_Column_RampUp}" Style="{StaticResource TimeHead}" />
@@ -197,29 +193,31 @@
                                                 </StackPanel>
                                             </Grid>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,6">
+                                        <StackPanel x:Name="SunsetGroup">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" />
-                                                <TextBlock Text="{loc:Loc UI_Evening}" Style="{StaticResource Sub}" Margin="0" />
+                                                <TextBlock Text="{loc:Loc UI_Sunset}" Style="{StaticResource Sub}" Margin="0" />
                                             </StackPanel>
-                                            <Grid HorizontalAlignment="Left">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <!-- The three gaps share the remaining space; two of them are around the fields of the glow -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
-                                                    <TextBlock Text="{loc:Loc UI_Column_Sunset}" Style="{StaticResource TimeHead}" />
+                                                    <TextBlock Text="{loc:Loc UI_Column_Time}" Style="{StaticResource TimeHead}" />
                                                     <loc:StepBox Format="Time" Text="{Binding Sunset}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
                                                 </StackPanel>
                                                 <!-- The glow needs both color switches -->
                                                 <Grid Grid.Column="1" IsEnabled="{Binding Settings.ColorEnabled, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
-                                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding UseColor}">
-                                                        <StackPanel>
+                                                    <Grid IsEnabled="{Binding UseColor}">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowStart}" Style="{StaticResource TimeHead}" />
                                                             <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunsetGlowStart}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
                                                         </StackPanel>
-                                                        <StackPanel>
+                                                        <StackPanel Grid.Column="3">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowEnd}" Style="{StaticResource TimeHead}" />
                                                             <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunsetGlowEnd}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
                                                         </StackPanel>
-                                                    </StackPanel>
+                                                    </Grid>
                                                 </Grid>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="{loc:Loc UI_Column_RampDown}" Style="{StaticResource TimeHead}" />
@@ -227,8 +225,9 @@
                                                 </StackPanel>
                                             </Grid>
                                         </StackPanel>
-                                    </WrapPanel>
+                                    </loc:SunGroupsPanel>
                                 </StackPanel>
+                                </loc:ListDetailsPanel>
                             </Grid>
                         </loc:Card>
 

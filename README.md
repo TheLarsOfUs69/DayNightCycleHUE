@@ -59,7 +59,7 @@ not provide it.
    lights. Groups are those created by other apps such as iConnectHue; the Hue app does not show them.
 4. Tab **Light & Color Settings**: switch on your sims in the list on the left. A click on a sim shows its times, which
    you can adjust.
-5. Switch on **Control lights**.
+5. Switch on the plugin with the switch at the top right (**Enabled**).
 
 | Setting | Default |
 | --- | --- |

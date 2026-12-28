@@ -40,8 +40,15 @@
                                 IsEnabled="{Binding CanUpdate, Mode=OneWay}" Click="Update_Click" />
             </loc:Card.Extra>
             <loc:Card.Actions>
-                <CheckBox x:Name="EnabledCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Enabled}" FontWeight="SemiBold"
-                          IsChecked="{Binding IsPluginEnabled, Mode=TwoWay}" IsEnabled="{Binding CanSwitch}" />
+                <CheckBox x:Name="EnabledCheck" Style="{StaticResource Switch}" FontWeight="SemiBold" ToolTip="{loc:Loc UI_Button_Toggle}" ToolTipService.ShowOnDisabled="True"
+                          AutomationProperties.Name="{loc:Loc UI_Button_Toggle}" IsChecked="{Binding IsPluginEnabled, Mode=TwoWay}" IsEnabled="{Binding CanSwitch}">
+                    <!-- The hidden texts reserve the width of the longer one, so that the switch does not move -->
+                    <Grid>
+                        <TextBlock Text="{loc:Loc UI_Enabled}" Visibility="Hidden" />
+                        <TextBlock Text="{loc:Loc UI_Disabled}" Visibility="Hidden" />
+                        <TextBlock x:Name="EnabledState" Text="{Binding EnabledText}" />
+                    </Grid>
+                </CheckBox>
             </loc:Card.Actions>
             <StackPanel>
                 <!-- No column depends on a value, so that nothing moves while driving -->
@@ -422,13 +429,18 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </DockPanel>
-                                <Popup x:Name="ColorPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" Closed="ColorPopup_Closed">
-                                    <Border Background="{DynamicResource WhiteBrush}" BorderBrush="{DynamicResource AccentColorBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
-                                        <StackPanel Width="250">
+                                <Popup x:Name="ColorPopup" StaysOpen="False" Placement="Bottom" HorizontalOffset="-24" VerticalOffset="-16" AllowsTransparency="True" Closed="ColorPopup_Closed">
+                                    <!-- The transparent margin has room for the shadow; the offsets of the popup compensate it -->
+                                    <Grid>
+                                    <Grid x:Name="ColorPanel" Margin="24,20,24,28">
+                                        <Border Style="{StaticResource PopupBack}" />
+                                        <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentColorBrush}" Opacity="0.6" />
+                                        <StackPanel Width="250" Margin="11">
                                             <loc:ColorWheel x:Name="Wheel" Width="250" Height="250" ColorPicked="Wheel_ColorPicked" />
                                             <TextBlock Text="{loc:Loc UI_Color_Preview}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource BlackBrush}" Opacity="0.75" Margin="2,6,2,0" />
                                         </StackPanel>
-                                    </Border>
+                                    </Grid>
+                                    </Grid>
                                 </Popup>
                             </StackPanel>
                         </loc:Card>
@@ -489,7 +501,7 @@
                                     </TextBlock>
                                     <WrapPanel Margin="0,12,0,0">
                                         <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" Margin="0,0,10,6" />
-                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="116" Margin="0,0,8,6" />
+                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="Address_LostKeyboardFocus" Style="{StaticResource Field}" Width="116" Margin="0,0,8,6" />
                                         <Button Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" Margin="0,0,5,6" />
                                         <Button Style="{StaticResource Accent}" Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Padding="10,6" Margin="0,0,5,6" />
                                         <Button Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Padding="10,6" Margin="0,0,0,6" />

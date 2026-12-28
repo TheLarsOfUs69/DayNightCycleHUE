@@ -153,6 +153,8 @@ namespace User.DayNightCycleHuePlugin
             set { _plugin.SetEnabled(value); Refresh(); }
         }
 
+        public string EnabledText { get { return Loc.T(Settings.Enabled ? "UI_Enabled" : "UI_Disabled"); } }
+
         /// <summary>Switching off is always possible.</summary>
         public bool CanSwitch { get { return Settings.Enabled || Settings.IsConfigured; } }
 
@@ -775,6 +777,12 @@ namespace User.DayNightCycleHuePlugin
             SetMessage(() => "");
         }
 
+        /// <summary>An empty field shows the address of the paired bridge again, as this one still applies.</summary>
+        private void Address_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (_address.Length == 0 && Settings.IsPaired && !(e.NewFocus is ContextMenu) && !(e.NewFocus is MenuItem)) { Address = Settings.BridgeIp; }
+        }
+
         private void Search_Click(object sender, RoutedEventArgs e)
         {
             RunAsync(async token =>
@@ -961,7 +969,7 @@ namespace User.DayNightCycleHuePlugin
         {
             foreach (var name in new[]
             {
-                nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
+                nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(EnabledText), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),

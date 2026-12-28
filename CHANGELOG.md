@@ -9,6 +9,18 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.7.5] - 2026-12-28
+
+### Changed
+
+- The main switch at the top right now says **Enabled** or **Disabled**. Its tooltip explains what it does.
+- Popups have a soft shadow.
+
+### Fixed
+
+- A time, ramp or Light Boost that has been typed also applies when changing directly to another window, e.g. the sim.
+- An empty field for the IP address shows the address of the paired bridge again.
+
 ## [0.7.4] - 2026-12-27
 
 ### Changed

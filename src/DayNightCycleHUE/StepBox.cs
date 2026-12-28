@@ -63,6 +63,19 @@ namespace User.DayNightCycleHuePlugin
             e.Handled = true;
         }
 
+        /// <summary>Also when changing to another window, e.g. the sim: the box keeps its focus there. Its own context menu does not count.</summary>
+        protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        {
+            base.OnLostKeyboardFocus(e);
+            if (!(e.NewFocus is ContextMenu) && !(e.NewFocus is MenuItem)) { Apply(); }
+        }
+
+        private void Apply()
+        {
+            var binding = GetBindingExpression(TextProperty);
+            if (binding != null && IsEnabled) { binding.UpdateSource(); }
+        }
+
         private void OnCommand(object sender, ExecutedRoutedEventArgs e)
         {
             if (e.Command == ApplicationCommands.Cut) { e.Handled = true; }
@@ -166,8 +179,7 @@ namespace User.DayNightCycleHuePlugin
                 if (!TryParseNumber(Text, out value)) { return; }
                 Show(FormatNumber(Math.Max(Minimum, Math.Min(Maximum, value + direction * NumberStep))), cursor);
             }
-            var binding = GetBindingExpression(TextProperty);
-            if (binding != null) { binding.UpdateSource(); }
+            Apply();
             Select(cursor, 0);
         }
 

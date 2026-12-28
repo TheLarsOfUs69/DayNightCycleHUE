@@ -114,9 +114,21 @@ namespace UiTest
             Save(control, folder, "1-narrow");
             window.Width = 1000;
             Pump();
-            Find<CheckBox>(control).First(c => c.Name == "EnabledCheck").IsChecked = true;
+            var enabled = Find<CheckBox>(control).First(c => c.Name == "EnabledCheck");
+            Func<string> state = () => ((TextBlock)control.FindName("EnabledState")).Text;
+            var left = enabled.TranslatePoint(new Point(), control).X;
+            Check(state() == "Inaktiv", "text of the main switch: " + state());
+            enabled.IsChecked = true;
             Pump();
-            Check(plugin.Settings.Enabled, "main switch");
+            Check(plugin.Settings.Enabled && state() == "Aktiv", "main switch: " + state());
+            Check(Math.Abs(enabled.TranslatePoint(new Point(), control).X - left) < 0.1, "the switch does not move");
+            var address = Find<TextBox>(control).First(t => t.Name == "AddressBox");
+            address.Text = "";
+            LeaveWindow(address);
+            Check(address.Text == "192.168.1.20", "empty address is replaced by the one of the paired bridge: " + address.Text);
+            address.Text = "192.168.100.200";
+            LeaveWindow(address);
+            Check(control.Address == "192.168.100.200", "another address stays");
             var info = Find<TextBlock>(control).First(t => t.Name == "BridgeInfo");
             Check(control.IsBridgeOk && ((SolidColorBrush)info.Foreground).Color == Color.FromRgb(0x2E, 0xA0, 0x43), "bridge line is green");
             Check(control.HeadBridge == "Verbunden", "bridge in the overview");
@@ -170,6 +182,12 @@ namespace UiTest
             Press(box, Key.Down);
             Press(box, Key.Down);
             Check(box.Text == "23:15" && active.Sunrise == "23:15", "arrow down: " + active.Sunrise);
+
+            box.Select(0, 0);
+            TypeText(box, "0815");
+            Check(active.Sunrise == "23:15", "typed, not applied yet");
+            LeaveWindow(box);
+            Check(active.Sunrise == "08:15", "applied when changing to another window: " + active.Sunrise);
 
             box.Text = "6:30";
             box.GetBindingExpression(TextBox.TextProperty).UpdateSource();
@@ -283,6 +301,22 @@ namespace UiTest
             var wheel = (ColorWheel)control.FindName("Wheel");
             Check(popup.IsOpen && wheel.SelectedColor == "#FF8C69", "color wheel shows the current color: " + wheel.SelectedColor);
             Save((FrameworkElement)popup.Child, folder, "2-de-wheel");
+            var panel = (FrameworkElement)control.FindName("ColorPanel");
+            var target = (FrameworkElement)popup.PlacementTarget;
+            var scroller = Find<ScrollViewer>(Find<TabControl>(control).First()).First(v => ReferenceEquals(v.Style, control.FindResource("Page")));
+            var offset = scroller.VerticalOffset;
+            scroller.ScrollToEnd();
+            Pump();
+            // The popup only moves along when it is placed again.
+            popup.HorizontalOffset -= 1;
+            popup.HorizontalOffset += 1;
+            Pump();
+            var distance = panel.PointToScreen(new Point()) - target.PointToScreen(new Point(0, target.ActualHeight));
+            Check(panel.ActualWidth == 272 && popup.Child.RenderSize.Width == 320, "color picker has room for its shadow: " + panel.ActualWidth + " " + popup.Child.RenderSize.Width);
+            var scale = PresentationSource.FromVisual(control).CompositionTarget.TransformToDevice.M11;
+            Check(Math.Abs(distance.X / scale) < 1 && Math.Abs(distance.Y / scale - 4) < 1, "color picker is directly below its button: " + distance + ", scale " + scale);
+            scroller.ScrollToVerticalOffset(offset);
+            Pump();
             wheel.Pick(new Point(1000, 125));
             Check(plugin.Settings.SunriseGlowColor == "#FF0000", "red at the right edge: " + plugin.Settings.SunriseGlowColor);
             wheel.Pick(new Point(wheel.ActualWidth / 2, wheel.ActualHeight / 2));
@@ -848,6 +882,12 @@ namespace UiTest
         private static void Press(TextBox box, Key key)
         {
             box.RaiseEvent(new KeyEventArgs(InputManager.Current.PrimaryKeyboardDevice, PresentationSource.FromVisual(box), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        }
+
+        /// <summary>As when clicking into another window: the field loses the keyboard, but keeps its focus within the page.</summary>
+        private static void LeaveWindow(TextBox box)
+        {
+            box.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, box, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
         }
 
         private static bool IsSideBySide(ColumnsPanel panel)

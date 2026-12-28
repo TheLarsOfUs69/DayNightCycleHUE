@@ -456,6 +456,16 @@
         </Setter>
     </Style>
 
+    <!-- Background of an own popup with its shadow. It is a separate Border below the content, so that the text stays sharp. The transparent window
+         needs a margin of 24,20,24,28 around it. -->
+    <Style TargetType="Border" x:Key="PopupBack">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{DynamicResource WhiteBrush}" />
+        <Setter Property="Effect">
+            <Setter.Value><DropShadowEffect Color="Black" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.55" /></Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Input field -->
     <Style TargetType="TextBox" x:Key="Field">
         <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />

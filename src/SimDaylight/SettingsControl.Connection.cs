@@ -134,8 +134,6 @@ namespace User.SimDaylightPlugin
         }
 
         public string Name { get; private set; }
-        /// <summary>The same in all rows, so that the sliders begin below each other.</summary>
-        public double NameWidth { get; set; }
 
         public int MaxBrightness
         {
@@ -465,6 +463,7 @@ namespace User.SimDaylightPlugin
 
         private bool _isCalibrating;
         private ColorPreview _calibration = ColorPreview.Calibration(5000);
+        private int _calibrationKelvin = 5000;
 
         /// <summary>All controlled lights of both systems.</summary>
         public ObservableCollection<CalibrationItem> CalibrationLights { get; private set; } = new ObservableCollection<CalibrationItem>();
@@ -506,14 +505,26 @@ namespace User.SimDaylightPlugin
                     ? new CalibrationItem(light.Name, () => lamp.MaxBrightness, value => { lamp.MaxBrightness = value; _plugin.RequestSave(); })
                     : new CalibrationItem(light.Name, () => Settings.MaximumOf(id), value => Settings.SetMaximum(id, value)));
             }
-            var width = NameWidth(CalibrationLights.Select(l => l.Name)) + 16;
-            foreach (var item in CalibrationLights) { item.NameWidth = width; }
         }
 
-        private static string ScreenColor(Xy color)
+        /// <summary>The lights show a white, not a color.</summary>
+        public bool IsCalibrationWhite { get { return _calibration.Kelvin > 0; } }
+
+        /// <summary>The last white; it stays visible while the lights show a color.</summary>
+        public int CalibrationKelvin
         {
-            var c = DayLayer.ScreenColor(color);
-            return "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+            get { return _calibrationKelvin; }
+            set { if (value != _calibrationKelvin) { Calibrate(ColorPreview.Calibration(value)); } }
+        }
+
+        private void Calibrate(ColorPreview shown)
+        {
+            _calibration = shown;
+            if (shown.Kelvin > 0) { _calibrationKelvin = shown.Kelvin; }
+            CalibrationWheel.HasMarker = !IsCalibrationWhite;
+            Raise(nameof(CalibrationKelvin));
+            Raise(nameof(IsCalibrationWhite));
+            UpdatePreview();
         }
 
         /// <summary>The Tag is a color or the color temperature of a white, for which the lights use their real white.</summary>
@@ -521,15 +532,24 @@ namespace User.SimDaylightPlugin
         {
             var tag = (string)((FrameworkElement)sender).Tag;
             int kelvin;
-            _calibration = int.TryParse(tag, out kelvin) ? ColorPreview.Calibration(kelvin) : ColorPreview.Calibration(ColorMath.FromHex(tag));
-            CalibrationWheel.SelectedColor = kelvin > 0 ? ScreenColor(_calibration.Color) : tag;
-            UpdatePreview();
+            if (int.TryParse(tag, out kelvin))
+            {
+                Calibrate(ColorPreview.Calibration(kelvin));
+                return;
+            }
+            CalibrationWheel.SelectedColor = tag;
+            Calibrate(ColorPreview.Calibration(ColorMath.FromHex(tag)));
         }
 
         private void CalibrationWheel_ColorPicked(object sender, EventArgs e)
         {
-            _calibration = ColorPreview.Calibration(ColorMath.FromHex(CalibrationWheel.SelectedColor));
-            UpdatePreview();
+            Calibrate(ColorPreview.Calibration(ColorMath.FromHex(CalibrationWheel.SelectedColor)));
+        }
+
+        /// <summary>A click on the pale knob returns to its white, although the value stays the same.</summary>
+        private void CalibrationKelvin_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!IsCalibrationWhite) { Calibrate(ColorPreview.Calibration(_calibrationKelvin)); }
         }
 
         // ---------- Search and connections ----------

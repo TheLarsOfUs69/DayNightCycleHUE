@@ -335,8 +335,11 @@ namespace User.SimDaylightPlugin.Govee
             var exponent = _settings.GoveeExponent;
             if (preview != null && preview.Includes(settings.UseColor))
             {
-                var brightness = Math.Max(1, PluginSettings.Reduce(preview.Brightness(_settings), settings.MaxBrightness));
-                if (lamp.Preview != null && lamp.Preview.IsSame(preview) && lamp.PreviewBrightness == brightness && lamp.Exponent == exponent) { return; }
+                var brightness = preview.IsDark(settings.UseColor) ? 0 : Math.Max(1, PluginSettings.Reduce(preview.Brightness(_settings), settings.MaxBrightness));
+                // Another color changes nothing for a lamp that does not show it, and must not restart its fade.
+                var isSame = settings.UseColor ? lamp.Exponent == exponent && lamp.Preview != null && lamp.Preview.IsSame(preview) : lamp.Preview != null;
+                if (isSame && lamp.PreviewBrightness == brightness) { return; }
+                var isSwitching = !settings.UseColor && (brightness <= 0 || lamp.To.IsOff);
                 if (lamp.Preview == null)
                 {
                     lamp.StayedOff = lamp.StaysOff;
@@ -346,7 +349,8 @@ namespace User.SimDaylightPlugin.Govee
                 lamp.PreviewBrightness = brightness;
                 lamp.Exponent = exponent;
                 var shown = preview.Target;
-                Fade(lamp, new Look { Brightness = brightness, HasColor = settings.UseColor, Mirek = shown.Mirek, Glow = shown.Glow, GlowColor = shown.GlowColor, Exponent = exponent }, 0, utcNow);
+                Fade(lamp, new Look { Brightness = brightness, HasColor = settings.UseColor, Mirek = shown.Mirek, Glow = shown.Glow, GlowColor = shown.GlowColor, Exponent = exponent },
+                    isSwitching ? ColorPreview.SwitchFadeMs : 0, utcNow);
                 return;
             }
             if (lamp.Preview != null)

@@ -9,6 +9,8 @@ namespace User.SimDaylightPlugin
     public sealed class ColorPreview
     {
         private const int MinBrightness = 30;
+        /// <summary>Lights without colors go off and on in this time during the calibration.</summary>
+        public const int SwitchFadeMs = 500;
 
         /// <param name="isMenu">Shown exactly as in the menu, with its brightness.</param>
         public ColorPreview(Xy color, bool isMenu = false)
@@ -43,6 +45,13 @@ namespace User.SimDaylightPlugin
         public bool Includes(bool usesColor)
         {
             return usesColor || IsCalibration;
+        }
+
+        /// <summary>A light that cannot show the color would only disturb the comparison: it is off until a white is chosen.</summary>
+        /// <param name="showsColor">The light can show the color and is allowed to.</param>
+        public bool IsDark(bool showsColor)
+        {
+            return IsCalibration && Kelvin == 0 && !showsColor;
         }
 
         public bool IsSame(ColorPreview other)

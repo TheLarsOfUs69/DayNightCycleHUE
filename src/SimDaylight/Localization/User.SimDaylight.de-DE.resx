@@ -184,10 +184,10 @@ Ignorieren: Die Lampe wird nie geschaltet.</value>
     <value>Licht-Kalibrierung</value>
   </data>
   <data name="UI_Calibration_Hint" xml:space="preserve">
-    <value>Zum Angleichen unterschiedlich starker Lichter. Solange sie aktiv ist, zeigen alle gesteuerten Lichter die gewählte Farbe mit ihrer maximalen Helligkeit, auch beim Fahren. Sie endet, wenn du diese Seite verlässt.</value>
+    <value>Zum Angleichen unterschiedlich starker Lichter. Solange sie aktiv ist, zeigen alle gesteuerten Lichter die gewählte Farbe oder den Weißton mit ihrer maximalen Helligkeit, auch beim Fahren. Lichter ohne Farbe sind aus, solange eine Farbe gewählt ist. Sie endet, wenn du diese Seite verlässt.</value>
   </data>
   <data name="UI_Calibration_Switch" xml:space="preserve">
-    <value>Gewählte Farbe auf allen gesteuerten Lichtern zeigen</value>
+    <value>Gewählte Farbe oder Weißton auf den gesteuerten Lichtern zeigen</value>
   </data>
   <data name="UI_Calibration_Correction" xml:space="preserve">
     <value>Farbkorrektur Govee</value>
@@ -210,8 +210,11 @@ Ignorieren: Die Lampe wird nie geschaltet.</value>
   <data name="UI_Calibration_Cool" xml:space="preserve">
     <value>5000 K</value>
   </data>
+  <data name="UI_Calibration_White" xml:space="preserve">
+    <value>Weißton</value>
+  </data>
   <data name="Status_Calibration" xml:space="preserve">
-    <value>Kalibrierung: Alle gesteuerten Lichter zeigen die gewählte Farbe.</value>
+    <value>Kalibrierung: Die gesteuerten Lichter zeigen die gewählte Farbe oder den Weißton.</value>
   </data>
   <data name="UI_Lights_Maximum" xml:space="preserve">
     <value>Max. Helligkeit</value>

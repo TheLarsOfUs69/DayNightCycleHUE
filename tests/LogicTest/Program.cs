@@ -1309,20 +1309,59 @@ namespace LogicTest
             r.Settings.SetMaximum("strip", 40);
             r.Controller.Preview = ColorPreview.Calibration(ColorMath.FromHex("#FF0000"));
             await r.Run(0.5, false, false, null);
-            Check(r.Bridge.Lights.All(l => l.On && l.Brightness == (l.Id == "strip" ? 40 : 100)), "all lights with their maximum: " + string.Join(" ", r.Bridge.Lights.Select(l => l.Id + l.Brightness)));
+            Func<string, bool> isColor = id => id != "white" && id != "strip" && id != "gradient";
+            Check(r.Bridge.Lights.All(l => l.On == isColor(l.Id)), "only lights with the color are on: " + string.Join(" ", r.Bridge.Lights.Select(l => l.Id + l.On)));
+            Check(r.Bridge.Commands.Count(c => c.StartsWith("light strip")) == 1 && r.Bridge.Commands.Any(c => c.StartsWith("light strip") && c.Contains("500") && !c.Contains("dimming")), "goes off once within 500 ms");
             Check(Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001 && Math.Abs(r.Bridge.Light("off").X.Value - 0.6915) < 0.001, "color lights show the color");
-            Check(r.Bridge.Light("white").Mirek.HasValue && r.Bridge.Light("gradient").X == 0.6, "white for lights without colors, lights that are only dimmed keep theirs");
+            var count = r.Bridge.Commands.Count(c => c.StartsWith("light strip"));
+            r.Controller.Preview = ColorPreview.Calibration(ColorMath.FromHex("#00FF00"));
+            await r.Run(1, false, false, null);
+            Check(r.Bridge.Commands.Count(c => c.StartsWith("light strip")) == count, "no commands for a light that is off already");
             r.Controller.Preview = ColorPreview.Calibration(5000);
             await r.Run(1, false, false, null);
             Check(r.Bridge.Light("color").Mirek == 200 && r.Bridge.Light("white").Mirek == 200, "real white: " + r.Bridge.Light("color").Mirek);
+            Check(r.Bridge.Lights.All(l => l.On && l.Brightness == (l.Id == "strip" ? 40 : 100)), "all lights with their maximum: " + string.Join(" ", r.Bridge.Lights.Select(l => l.Id + l.Brightness)));
+            Check(r.Bridge.Light("gradient").X == 0.6, "an excluded light keeps its color");
+            r.Controller.Preview = ColorPreview.Calibration(4000);
+            await r.Run(1, false, false, null);
+            Check(r.Bridge.Commands.Count(c => c.StartsWith("light strip") && c.Contains("\"on\":true")) == 1, "\"on\" only once");
             r.Settings.Enabled = true;
             await r.Run(4, true, true, 750);
-            Check(r.Bridge.Light("color").Mirek == 200 && r.Bridge.Light("strip").Brightness == 40, "also while driving");
+            Check(r.Bridge.Light("color").Mirek == 250 && r.Bridge.Light("strip").Brightness == 40, "also while driving");
             r.Controller.Preview = null;
             await r.Run(4, true, true, 750);
             Check(r.Bridge.Light("color").Mirek < 200, "then the lights follow the daylight");
             await r.Run(7, false, false, null);
             Check(r.State() == before, "restored after the calibration");
+
+            // While driving, a light that was dark for a color follows again, even if lights that are off are to stay off.
+            r = ColorRig();
+            before = r.State();
+            r.Settings.TurnOnLights = false;
+            await r.Run(4, true, true, 750);
+            r.Controller.Preview = ColorPreview.Calibration(ColorMath.FromHex("#FF0000"));
+            await r.Run(2, true, true, 750);
+            Check(!r.Bridge.Light("strip").On && !r.Bridge.Light("white").On, "dark while driving");
+            r.Controller.Preview = null;
+            await r.Run(4, true, true, 750);
+            Check(r.Bridge.Light("strip").On && r.Bridge.Light("white").On && !r.Bridge.Light("off").On, "on again, the light that was off stays off");
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "restored after driving");
+
+            // A light that was off keeps its own brightness for the next time.
+            r = ColorRig();
+            r.Bridge.Light("strip").On = false;
+            before = r.State();
+            r.Settings.Enabled = false;
+            foreach (var preview in new[] { ColorPreview.Calibration(5000), ColorPreview.Calibration(ColorMath.FromHex("#0000FF")) })
+            {
+                r.Controller.Preview = preview;
+                await r.Run(1, false, false, null);
+                Check(r.Bridge.Light("strip").On == preview.Kelvin > 0, "only on for white");
+            }
+            r.Controller.Preview = null;
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "own brightness kept: " + r.State());
         }
 
         private static async Task TestPreview()

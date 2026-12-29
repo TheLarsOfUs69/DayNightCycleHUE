@@ -457,6 +457,24 @@ namespace LogicTest
             r.Settings.GoveeCorrection = 0;
             r.End(0.5);
             Check(Math.Abs(b.Green - 104) <= 2 && Math.Abs(b.Blue - 48) <= 2, "follows the slider: " + b.Green + " " + b.Blue);
+            Check(!a.On && b.On, "a lamp without colors is off while a color is shown");
+            var count = r.Govee.Of("A").Count;
+            for (var i = 0; i < 10; i++)
+            {
+                r.Controller.Preview = ColorPreview.Calibration(new Xy(0.3 + i * 0.01, 0.3));
+                r.End(0.1);
+            }
+            Check(r.Govee.Of("A").Count == count, "no commands while another color is being chosen");
+            r.Controller.Preview = ColorPreview.Calibration(4000);
+            r.End(1);
+            Check(a.On && a.Brightness == 100 && a.Kelvin == 3000 && b.Kelvin == 4000, "on again with a white");
+            for (var i = 0; i < 10; i++)
+            {
+                r.Controller.Preview = ColorPreview.Calibration(new Xy(0.3 + i * 0.01, 0.3));
+                r.End(0.1);
+            }
+            Check(!a.On, "the fade also ends while the color is being changed all the time");
+            CheckNoFlash(r, "A");
             Check(r.Govee.Of("C").Count == 0, "an ignored lamp stays as it is");
             r.Controller.Preview = null;
             r.End();

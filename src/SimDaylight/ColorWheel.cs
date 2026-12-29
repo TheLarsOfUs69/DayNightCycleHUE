@@ -20,6 +20,7 @@ namespace User.SimDaylightPlugin
         private BitmapSource _image;
         private double _hue;
         private double _saturation;
+        private bool _hasMarker = true;
 
         /// <summary>The user has chosen a color; also reported while dragging.</summary>
         public event EventHandler ColorPicked;
@@ -46,6 +47,17 @@ namespace User.SimDaylightPlugin
             }
         }
 
+        /// <summary>Without the marker, no color is chosen; the next click shows it again.</summary>
+        public bool HasMarker
+        {
+            get { return _hasMarker; }
+            set
+            {
+                _hasMarker = value;
+                InvalidateVisual();
+            }
+        }
+
         private double Radius { get { return Math.Max(1, Math.Min(ActualWidth, ActualHeight) / 2 - Border); } }
         private Point Center { get { return new Point(ActualWidth / 2, ActualHeight / 2); } }
 
@@ -55,7 +67,7 @@ namespace User.SimDaylightPlugin
             var offset = position - Center;
             _saturation = Math.Min(1, offset.Length / Radius);
             _hue = (Math.Atan2(-offset.Y, offset.X) * 180 / Math.PI + 360) % 360;
-            InvalidateVisual();
+            HasMarker = true;
             var handler = ColorPicked;
             if (handler != null) { handler(this, EventArgs.Empty); }
         }
@@ -79,6 +91,13 @@ namespace User.SimDaylightPlugin
             e.Handled = true;
         }
 
+        /// <summary>Without a fixed size, it is a square as big as the space allows.</summary>
+        protected override Size MeasureOverride(Size available)
+        {
+            var size = Math.Min(available.Width, available.Height);
+            return double.IsInfinity(size) ? new Size() : new Size(size, size);
+        }
+
         protected override void OnRender(DrawingContext drawing)
         {
             var radius = Radius;
@@ -90,6 +109,7 @@ namespace User.SimDaylightPlugin
             drawing.DrawImage(_image, new Rect(center.X - radius, center.Y - radius, 2 * radius, 2 * radius));
             drawing.Pop();
 
+            if (!_hasMarker) { return; }
             var angle = _hue * Math.PI / 180;
             var marker = center + new Vector(Math.Cos(angle), -Math.Sin(angle)) * _saturation * radius;
             drawing.DrawEllipse(null, new Pen(Brushes.Black, 5), marker, MarkerRadius, MarkerRadius);

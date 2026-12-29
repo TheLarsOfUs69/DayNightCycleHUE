@@ -754,6 +754,11 @@
                             </loc:Card.Actions>
                             <loc:ColumnsPanel ColumnGap="44">
                                 <StackPanel>
+                                    <!-- Never visible: all sliders begin behind this name, even if the correction itself is hidden -->
+                                    <StackPanel x:Name="CalibrationNameSize" Orientation="Horizontal" HorizontalAlignment="Left" Height="0" Visibility="Hidden">
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Correction}" />
+                                        <TextBlock Style="{StaticResource Info}" />
+                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                         <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Sub}" Margin="0" />
                                         <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
@@ -762,8 +767,8 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid MinHeight="34">
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="{Binding NameWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                    <loc:ShortText Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
+                                                    <loc:ShortText Text="{Binding Name}" Width="{Binding ActualWidth, ElementName=CalibrationNameSize}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                     <Slider Grid.Column="1" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" />
                                                     <TextBlock Grid.Column="2" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
                                                 </Grid>
@@ -771,47 +776,57 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <!-- Only useful for comparing both systems -->
-                                    <StackPanel x:Name="CorrectionPart" Margin="0,14,0,0" Visibility="{Binding HasCorrection, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{loc:Loc UI_Calibration_Correction}" Style="{StaticResource Sub}" Margin="0" />
+                                    <Grid x:Name="CorrectionPart" MinHeight="34" Margin="0,10,0,0" Visibility="{Binding HasCorrection, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="{loc:Loc UI_Calibration_Correction}" />
                                             <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Calibration_Correction_Hint}" />
                                         </StackPanel>
-                                        <Grid MinHeight="34">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <Slider x:Name="CorrectionSlider" Minimum="0" Maximum="100" Value="{Binding Settings.GoveeCorrection}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Settings.GoveeCorrection, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                        </Grid>
-                                    </StackPanel>
+                                        <Slider x:Name="CorrectionSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.GoveeCorrection}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Settings.GoveeCorrection, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                    </Grid>
                                 </StackPanel>
-                                <StackPanel x:Name="CalibrationColors" Orientation="Horizontal" HorizontalAlignment="Center" IsEnabled="{Binding IsCalibrating}">
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
-                                        <StackPanel.Resources>
+                                <!-- Buttons and slider are as high as the visible circle of the wheel, which has a border of 12 -->
+                                <Grid x:Name="CalibrationColors" HorizontalAlignment="Center" IsEnabled="{Binding IsCalibrating}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <UniformGrid Columns="1" Rows="5" Margin="0,9">
+                                        <UniformGrid.Resources>
                                             <Style TargetType="Button" BasedOn="{StaticResource ColorField}">
-                                                <Setter Property="Width" Value="64" />
-                                                <Setter Property="Height" Value="28" />
+                                                <Setter Property="Width" Value="70" />
+                                                <Setter Property="Height" Value="Auto" />
+                                                <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                <Setter Property="Margin" Value="0,3" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Foreground" Value="White" />
                                             </Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
-                                                <Setter Property="HorizontalAlignment" Value="Center" />
-                                                <Setter Property="Margin" Value="0,1,0,6" />
-                                            </Style>
-                                        </StackPanel.Resources>
-                                        <Button Tag="#FF0000" Background="#FF0000" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Red}" />
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Red}" />
-                                        <Button Tag="#00FF00" Background="#00FF00" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Green}" />
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Green}" />
-                                        <Button Tag="#0000FF" Background="#0000FF" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Blue}" />
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Blue}" />
-                                        <Button Tag="2700" Background="#FFC98A" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Warm}" />
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Warm}" />
-                                        <Button Tag="5000" Background="#FFEBDC" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Cool}" />
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Cool}" />
-                                    </StackPanel>
-                                    <loc:ColorWheel x:Name="CalibrationWheel" Width="256" Height="256" VerticalAlignment="Center" Margin="0,0,-12,0" ColorPicked="CalibrationWheel_ColorPicked">
+                                        </UniformGrid.Resources>
+                                        <Button Tag="#FF0000" Background="#FF0000" Content="{loc:Loc UI_Calibration_Red}" Click="CalibrationColor_Click" />
+                                        <!-- Darker than the light, so that the text is readable -->
+                                        <Button Tag="#00FF00" Background="#009600" Content="{loc:Loc UI_Calibration_Green}" Click="CalibrationColor_Click" />
+                                        <Button Tag="#0000FF" Background="#0000FF" Content="{loc:Loc UI_Calibration_Blue}" Click="CalibrationColor_Click" />
+                                        <Button Tag="2700" Background="#FFC98A" Foreground="Black" Content="{loc:Loc UI_Calibration_Warm}" Click="CalibrationColor_Click" />
+                                        <Button Tag="5000" Background="#FFEBDC" Foreground="Black" Content="{loc:Loc UI_Calibration_Cool}" Click="CalibrationColor_Click" />
+                                    </UniformGrid>
+                                    <DockPanel Grid.Column="1" Width="52" Margin="10,12,2,12">
+                                        <TextBlock x:Name="CalibrationKelvinText" DockPanel.Dock="Bottom" Text="{Binding CalibrationKelvin, StringFormat={}{0} K}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCalibrationWhite}" Value="False"><Setter Property="Opacity" Value="0.35" /></DataTrigger>
+                                                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35" /></Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Slider x:Name="CalibrationKelvinSlider" Style="{StaticResource KelvinUpright}" Value="{Binding CalibrationKelvin}" PreviewMouseLeftButtonDown="CalibrationKelvin_MouseDown"
+                                                ToolTip="{loc:Loc UI_Calibration_White}" AutomationProperties.Name="{loc:Loc UI_Calibration_White}" />
+                                    </DockPanel>
+                                    <loc:ColorWheel x:Name="CalibrationWheel" Grid.Column="2" MaxWidth="256" MaxHeight="256" HasMarker="False" Margin="0,0,-12,0" ColorPicked="CalibrationWheel_ColorPicked">
                                         <loc:ColorWheel.Style>
                                             <Style TargetType="loc:ColorWheel"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35" /></Trigger></Style.Triggers></Style>
                                         </loc:ColorWheel.Style>
                                     </loc:ColorWheel>
-                                </StackPanel>
+                                </Grid>
                             </loc:ColumnsPanel>
                         </loc:Card>
                     </StackPanel>

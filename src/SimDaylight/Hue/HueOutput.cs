@@ -53,6 +53,8 @@ namespace User.SimDaylightPlugin.Hue
         private sealed class Shown
         {
             public HashSet<string> Ids;
+            /// <summary>Lights that are off at the moment.</summary>
+            public HashSet<string> Off;
             /// <summary>Lights that were off and are to stay off according to the settings.</summary>
             public List<string> WereOff;
             public ColorPreview Preview;
@@ -214,7 +216,7 @@ namespace User.SimDaylightPlugin.Hue
         private void UpdateHighest()
         {
             var values = _sent.Where(s => _shown == null || !_shown.Ids.Contains(s.Key)).Select(s => s.Value).ToList();
-            if (_shown != null) { values.AddRange(_shown.Ids.Select(id => PluginSettings.Reduce(_shown.Brightness, _settings.MaximumOf(id)))); }
+            if (_shown != null) { values.AddRange(_shown.Ids.Select(id => _shown.Off.Contains(id) ? 0 : PluginSettings.Reduce(_shown.Brightness, _settings.MaximumOf(id)))); }
             // Before the first command, nothing is known yet.
             if (values.Count > 0 || _lastSent.HasValue) { _highest = values.DefaultIfEmpty(0).Max(); }
         }
@@ -359,19 +361,19 @@ namespace User.SimDaylightPlugin.Hue
             Succeeded();
         }
 
-        /// <summary>Shows the color without a fade.</summary>
+        /// <summary>Shows the color without a fade. Only lights that cannot show it go off and on again with a short one.</summary>
         private async Task PreviewAsync(ColorPreview preview, List<HueLight> lights, DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
             var brightness = preview.Brightness(_settings);
             var maximums = _settings.LightMaximums;
-            var off = new HashSet<string>();
             if (_shown == null)
             {
-                off.UnionWith((await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(l => !l.On).Select(l => l.Id));
+                var off = new HashSet<string>((await bridge.GetLightsAsync(token).ConfigureAwait(false)).Where(l => !l.On).Select(l => l.Id));
                 _shown = new Shown
                 {
                     Ids = new HashSet<string>(lights.Select(l => l.Id)),
+                    Off = off,
                     WereOff = lights.Select(l => l.Id).Where(id => !_settings.TurnOnLights && off.Contains(id) && !_switchedOff.Contains(id)).ToList()
                 };
                 _colored.UnionWith(lights.Where(UsesColor).Select(l => l.Id));
@@ -381,7 +383,14 @@ namespace User.SimDaylightPlugin.Hue
             else if (preview.IsSame(_shown.Preview) && brightness == _shown.Brightness && ReferenceEquals(maximums, _shown.Maximums)) { return; }
             else if (utcNow - _shown.SentUtc < PreviewDistance) { return; }
 
-            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview, light, PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id)), off.Contains(light.Id)), token).ConfigureAwait(false); }
+            var dark = lights.Where(l => preview.IsDark(l.CanColor && UsesColor(l))).ToList();
+            await DarkenAsync(bridge, dark.Where(l => !_shown.Off.Contains(l.Id)).ToList(), token).ConfigureAwait(false);
+            foreach (var light in lights.Except(dark))
+            {
+                var body = PreviewBody(preview, light, PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id)), _shown.Off.Contains(light.Id));
+                await PutLightAsync(bridge, light.Id, body, token).ConfigureAwait(false);
+                _shown.Off.Remove(light.Id);
+            }
             _shown.Preview = preview;
             _shown.Brightness = brightness;
             _shown.Maximums = maximums;
@@ -389,10 +398,33 @@ namespace User.SimDaylightPlugin.Hue
             Succeeded();
         }
 
+        /// <summary>Switches off lights that cannot show the color of the calibration.</summary>
+        private async Task DarkenAsync(IHueBridge bridge, List<HueLight> lights, CancellationToken token)
+        {
+            // Lights that were off before the control get their own brightness and color back together with "off", as they ignore them afterwards.
+            var own = lights.Select(l => _snapshot.Lights.FirstOrDefault(s => s.Id == l.Id && !s.On)).Where(s => s != null).ToList();
+            foreach (var light in lights)
+            {
+                var body = FadeOutBody(ColorPreview.SwitchFadeMs);
+                if (own.All(s => s.Id != light.Id))
+                {
+                    body = Fade(ColorPreview.SwitchFadeMs);
+                    body["on"] = OnState(false);
+                }
+                await PutLightAsync(bridge, light.Id, body, token).ConfigureAwait(false);
+                _shown.Off.Add(light.Id);
+                // Afterwards, it is not mistaken for a light switched off by hand.
+                if (!_shown.WereOff.Contains(light.Id)) { _switchedOff.Add(light.Id); }
+            }
+            if (own.Count == 0) { return; }
+            await _delay(TimeSpan.FromMilliseconds(ColorPreview.SwitchFadeMs), token).ConfigureAwait(false);
+            foreach (var saved in own) { await PutLightAsync(bridge, saved.Id, RestoreBody(saved, new HueLight { On = true }, 0, _colored.Contains(saved.Id)), token).ConfigureAwait(false); }
+        }
+
         /// <summary>The bridge replaces 0 % by the lowest brightness of the light; it stays on.</summary>
         private JObject PreviewBody(ColorPreview preview, HueLight light, double brightness, bool switchOn)
         {
-            var body = Fade(0);
+            var body = Fade(switchOn && preview.IsCalibration && !(light.CanColor && UsesColor(light)) ? ColorPreview.SwitchFadeMs : 0);
             if (switchOn) { body["on"] = OnState(true); }
             body["dimming"] = Dimming(brightness);
             if (UsesColor(light)) { AddColor(body, light, preview.Target); }

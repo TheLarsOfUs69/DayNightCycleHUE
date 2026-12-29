@@ -198,6 +198,13 @@ namespace UiTest
                 Func<int, Slider> maximum = i => Program.Find<Slider>(part("CalibrationList")).ElementAt(i);
                 Check(string.Join("|", control.CalibrationLights.Select(l => l.Name)) == "Schreibtisch|TV-Band|Rig links|Rig rechts", "all controlled lights: " + string.Join("|", control.CalibrationLights.Select(l => l.Name)));
                 Check(Enumerable.Range(1, 3).All(i => Math.Abs(maximum(i).TranslatePoint(new Point(), control).X - maximum(0).TranslatePoint(new Point(), control).X) < 0.1), "sliders below each other");
+                var longName = new CalibrationItem("Ein sehr langer Name einer Lampe im Wohnzimmer", () => 22, value => { });
+                control.CalibrationLights.Add(longName);
+                Program.Pump();
+                var names = Program.Find<ShortText>(part("CalibrationList")).ToList();
+                Check(names.Take(4).All(t => !t.IsShortened) && names[4].IsShortened && (string)names[4].ToolTip == longName.Name, "a long name is shortened and has a tooltip");
+                Check(maximum(4).TranslatePoint(new Point(), control).X == maximum(0).TranslatePoint(new Point(), control).X, "it does not move the slider");
+                var start = maximum(0).TranslatePoint(new Point(), control).X;
                 maximum(1).Value = 60;
                 maximum(2).Value = 26;
                 Check(plugin.Settings.MaximumOf("l2") == 60 && plugin.Settings.LightMaximums.Count == 1 && lamps[0].MaxBrightness == 26 && lamps[1].MaxBrightness == 100, "maximum of both systems saved");
@@ -210,6 +217,9 @@ namespace UiTest
                 Program.Pump();
                 Check(part("CorrectionPart").IsVisible, "correction with both systems");
                 ((Slider)part("CorrectionSlider")).Value = 70;
+                Program.Pump();
+                Func<FrameworkElement, double> begin = e => e.TranslatePoint(new Point(), control).X;
+                Check(Math.Abs(begin(maximum(0)) - start) < 0.1 && Math.Abs(begin(part("CorrectionSlider")) - start) < 0.1 && Math.Abs(part("CorrectionSlider").ActualWidth - maximum(0).ActualWidth) < 0.1, "correction in line with the lights, nothing moves");
                 Check(plugin.Settings.GoveeCorrection == 70, "correction saved");
                 Check(!control.IsCalibrating && !part("CalibrationColors").IsEnabled && !plugin.Settings.Simulations[0].Enabled, "off at first");
                 control.IsCalibrating = true;
@@ -219,15 +229,25 @@ namespace UiTest
                 ((CheckBox)part("CalibrationCheck")).IsChecked = true;
                 Program.Pump();
                 Check(shown.Preview.IsCalibration && shown.Preview.Kelvin == 5000 && part("CalibrationColors").IsEnabled && control.CalibrationText == "Aktiv" && control.StatusText.StartsWith("Kalibrierung"), "starts with a white: " + control.StatusText);
+                var kelvin = (Slider)part("CalibrationKelvinSlider");
+                Check(!((ColorWheel)part("CalibrationWheel")).HasMarker && control.IsCalibrationWhite && kelvin.Value == 5000, "no marker for a white");
                 var colors = Program.Find<Button>(part("CalibrationColors")).ToList();
                 Check(string.Join("|", colors.Select(b1 => (string)b1.Tag)) == "#FF0000|#00FF00|#0000FF|2700|5000", "five colors");
                 Program.Click(colors[1]);
                 var wheel = (ColorWheel)part("CalibrationWheel");
-                Check(shown.Preview.Kelvin == 0 && !shown.Preview.Color.Differs(ColorMath.FromHex("#00FF00"), 1e-6) && wheel.SelectedColor == "#00FF00", "green, also in the wheel");
+                Check(shown.Preview.Kelvin == 0 && !shown.Preview.Color.Differs(ColorMath.FromHex("#00FF00"), 1e-6) && wheel.SelectedColor == "#00FF00" && wheel.HasMarker && !control.IsCalibrationWhite && kelvin.Value == 5000, "green, also in the wheel");
                 Program.Click(colors[3]);
-                Check(shown.Preview.Kelvin == 2700 && wheel.SelectedColor != "#00FF00", "warm white");
-                wheel.Pick(new Point(250, 128));
+                Check(shown.Preview.Kelvin == 2700 && kelvin.Value == 2700 && !wheel.HasMarker, "warm white, also in the slider");
+                kelvin.Value = 4300;
+                Program.Pump();
+                Check(shown.Preview.Kelvin == 4300 && ((TextBlock)part("CalibrationKelvinText")).Text == "4300 K", "white of the slider");
+                Check(kelvin.ActualHeight > 180 && kelvin.ActualHeight > 5 * kelvin.ActualWidth, "upright: " + kelvin.ActualWidth + " x " + kelvin.ActualHeight);
+                part("CalibrationCard").BringIntoView();
+                Program.Pump();
+                Program.Save(control, folder, "3-calibration-white");
+                wheel.Pick(new Point(wheel.ActualWidth - 6, wheel.ActualHeight / 2));
                 Check(shown.Preview.Kelvin == 0 && shown.Preview.IsCalibration && !shown.Preview.Color.Differs(ColorMath.FromHex(wheel.SelectedColor), 1e-6), "color of the wheel");
+                Check(wheel.HasMarker && kelvin.Value == 4300, "the last white stays in the slider");
                 Program.Pump();
                 part("CalibrationCard").BringIntoView();
                 Program.Pump();
@@ -299,7 +319,9 @@ namespace UiTest
                             Check(Program.Find<TextBlock>(part(card)).Where(t => t.IsVisible && t.Text.Length > 1 && t.TextWrapping == TextWrapping.NoWrap && !(t is ShortText)).All(t => Program.HasWholeText(t)), name + card + ": text cut off: "
                                 + string.Join(", ", Program.Find<TextBlock>(part(card)).Where(t => t.IsVisible && t.Text.Length > 1 && t.TextWrapping == TextWrapping.NoWrap && !Program.HasWholeText(t)).Select(t => t.Text)));
                         }
-                        Check(Program.Find<Slider>(part("CalibrationCard")).Where(s => s.IsVisible).All(s => s.ActualWidth > 105) && Program.Find<ShortText>(part("CalibrationCard")).All(t => !t.IsShortened), name + "sliders are long enough, names are not cut off");
+                        Check(Program.Find<Slider>(part("CalibrationCard")).Where(s => s.IsVisible).All(s => s.Orientation == Orientation.Vertical || s.ActualWidth > 90) && Program.Find<ShortText>(part("CalibrationCard")).All(t => !t.IsShortened), name + "sliders are long enough, names are not cut off");
+                        var circle = part("CalibrationWheel");
+                        Check(circle.ActualWidth > 190 && Math.Abs(circle.ActualWidth - circle.ActualHeight) < 1, name + "size of the wheel " + circle.ActualWidth + " x " + circle.ActualHeight);
                         Program.SavePage(control, folder, "3-missing-" + language + "-" + width);
                     }
                 }

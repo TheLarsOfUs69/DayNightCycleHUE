@@ -18,7 +18,7 @@ changed yourself are replaced, so keep a copy of them.
   untested. Models with Bluetooth only are not supported. Feedback on GitHub is welcome.
 - Each Govee light has a row with its state, name (the pencil changes it), **Use** (control, only switch off during the sim, or ignore), speed, i.e. how many steps it gets while
   dimming, and a button to remove it.
-- **Light Calibration**: shows the same color on all controlled lights, so that lights of different strength can be adjusted to each other with **Max. Brightness**. If Hue and
+- **Light Calibration**: shows the same color or white on all controlled lights, so that lights of different strength can be adjusted to each other with **Max. Brightness**. If Hue and
   Govee are used together, a slider also adapts the colors of the Govee lights.
 - Property `GoveeOk`.
 

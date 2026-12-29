@@ -26,7 +26,7 @@
   `tools/test.ps1 -IfChanged` skips them if nothing relevant has changed since then, as does `tools/release.ps1`: no second run. Never install into SimHub without being asked, as it restarts SimHub.
   A running sim is no reason to wait (decided by the user).
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
-  the user has to confirm the Windows prompt. Copying files to the SimHub folder does not need these rights.
+  no Windows prompt appears on the user's PC (UAC is set to "never notify"), so do not announce one, only that SimHub restarts. Copying files to the SimHub folder does not need these rights.
 - Never log or commit the application key of the bridge or its address. Paths of the old API contain the key: always pass a
   `label` to `HueClient.SendAsync` for them.
 - Lights outside of the selected room must never be switched, nor devices without dimming (smart plugs) unless selected individually.
@@ -116,7 +116,10 @@
 - `GoveeUse` per lamp instead of a check box (decided by the user): control, switch off (off during the whole control, restored afterwards, stays on if switched on by hand) or ignore. No common
   switch "switch off the others" as for Hue, as Govee knows no rooms. Lamps that are only switched off do not count as configured.
 - "Light Calibration" (decided by the user): all controlled lights of both systems with their maximum brightness, five colors and a big wheel; `ColorPreview.Calibration` includes lights without colors
-  and has priority over a game. It ends with the page and replaces a running test. The maximums are only there, not in the lists.
+  and has priority over a game. It ends with the page and replaces a running test. The maximums are only there, not in the lists. While a color is shown, lights that cannot show it (also excluded
+  ones) are off, fading in 500 ms (`IsDark`); buttons and slider for whites switch them on again. The color lights change without a fade. Text in the buttons, white on colors, black on whites. The
+  upright slider for whites shows only its current value below, no limits; wheel without marker = white, pale knob = color.
+- All sliders of the calibration begin and end below each other: the name "Govee Color Correction" decides on the width, even if hidden; longer names of lights end with "..." (decided by the user).
 - Maximum brightness per light (10 to 100 %, Hue: `LightMaximums`, Govee: `GoveeLamp.MaxBrightness`): applies to everything the plugin shows including the preview, never to the restored state.
   Never exported. `TargetBrightness` stays without it.
 - `GoveeCorrection` (0 to 100 % = exponent 1 to 2.2) only applies to colors, not to the imitated white, and always; its slider is only visible if color lights of both systems are controlled

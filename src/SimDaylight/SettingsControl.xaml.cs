@@ -139,7 +139,6 @@ namespace User.SimDaylightPlugin
             InitializeComponent();
             DataContext = this;
             // The lights are only connected once, but without them, the settings have no effect.
-            CalibrationWheel.SelectedColor = ScreenColor(_calibration.Color);
             MainTabs.SelectedItem = HasConnection ? SettingsTab : BridgeTab;
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
@@ -979,7 +978,7 @@ namespace User.SimDaylightPlugin
             foreach (var name in new[]
             {
                 nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(EnabledText), nameof(CanSwitch), nameof(IsIdle), nameof(HasHue), nameof(HasGovee), nameof(HasConnection), nameof(HasNoConnection),
-                nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasCalibration), nameof(HasCorrection), nameof(IsCalibrating), nameof(CalibrationText), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
+                nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasCalibration), nameof(HasCorrection), nameof(IsCalibrating), nameof(CalibrationText), nameof(CalibrationKelvin), nameof(IsCalibrationWhite), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
                 nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)

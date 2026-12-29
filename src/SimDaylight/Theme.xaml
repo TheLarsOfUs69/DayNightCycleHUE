@@ -183,7 +183,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Field" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="#60808080" BorderThickness="1">
-                        <Border CornerRadius="5" Background="{StaticResource Sheen}" />
+                        <Border CornerRadius="5" Background="{StaticResource Sheen}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" /></Trigger>
@@ -706,6 +708,41 @@
                         </Track>
                     </Grid>
                     <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Upright, cool at the top. The knob is pale while the lights show a color instead of the white. -->
+    <Style TargetType="Slider" x:Key="KelvinUpright" BasedOn="{StaticResource Kelvin}">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="Width" Value="28" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Border Width="7" CornerRadius="3.5">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                    <GradientStop Color="#FF9A3C" Offset="0" />
+                                    <GradientStop Color="#FFD3A0" Offset="0.35" />
+                                    <GradientStop Color="#FFF3E6" Offset="0.7" />
+                                    <GradientStop Color="#DCE8FF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Track x:Name="PART_Track" Orientation="Vertical">
+                            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Invisible}" Command="Slider.DecreaseLarge" /></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Invisible}" Command="Slider.IncreaseLarge" /></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb x:Name="Knob" Style="{StaticResource Knob}" /></Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCalibrationWhite}" Value="False"><Setter TargetName="Knob" Property="Opacity" Value="0.35" /></DataTrigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

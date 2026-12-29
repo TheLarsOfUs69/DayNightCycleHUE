@@ -66,8 +66,9 @@ not provide it.
 
 ### Light calibration
 
-The section **Light Calibration** on the tab **Connection & Lights** contains all controlled lights of both systems. While its switch is on, they show the same color with their
-maximum brightness, chosen with five buttons (red, green, blue, 2700 K, 5000 K) or the color wheel. It also works while driving and ends when you leave the page.
+The section **Light Calibration** on the tab **Connection & Lights** contains all controlled lights of both systems. While its switch is on, they show the same color or white with
+their maximum brightness, chosen with five buttons (red, green, blue, 2700 K, 5000 K), the color wheel or the slider for white tones. Lights without colors are off while a color is
+shown. It also works while driving and ends when you leave the page.
 
 - **Max. Brightness** reduces all brightnesses of a light, including glow and boost: with 30 %, it reaches 30 % at noon and 15 % when the others have 50 %. This way, a strong bulb
   matches a weak lamp. The values always apply.

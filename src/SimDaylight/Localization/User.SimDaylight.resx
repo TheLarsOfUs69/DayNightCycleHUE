@@ -184,10 +184,10 @@ Ignore: the lamp is never switched.</value>
     <value>Light Calibration</value>
   </data>
   <data name="UI_Calibration_Hint" xml:space="preserve">
-    <value>For adjusting lights of different strength to each other. While it is enabled, all controlled lights show the chosen color with their maximum brightness, also while driving. It ends when you leave this page.</value>
+    <value>For adjusting lights of different strength to each other. While it is enabled, all controlled lights show the chosen color or white with their maximum brightness, also while driving. Lights without colors are off while a color is chosen. It ends when you leave this page.</value>
   </data>
   <data name="UI_Calibration_Switch" xml:space="preserve">
-    <value>Show the chosen color on all controlled lights</value>
+    <value>Show the chosen color or white on the controlled lights</value>
   </data>
   <data name="UI_Calibration_Correction" xml:space="preserve">
     <value>Govee Color Correction</value>
@@ -210,8 +210,11 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Calibration_Cool" xml:space="preserve">
     <value>5000 K</value>
   </data>
+  <data name="UI_Calibration_White" xml:space="preserve">
+    <value>White tone</value>
+  </data>
   <data name="Status_Calibration" xml:space="preserve">
-    <value>Calibration: all controlled lights show the chosen color.</value>
+    <value>Calibration: the controlled lights show the chosen color or white.</value>
   </data>
   <data name="UI_Lights_Maximum" xml:space="preserve">
     <value>Max. Brightness</value>

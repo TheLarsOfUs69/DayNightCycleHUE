@@ -123,7 +123,7 @@
 - Maximum brightness per light (10 to 100 %, Hue: `LightMaximums`, Govee: `GoveeLamp.MaxBrightness`): applies to everything the plugin shows including the preview, never to the restored state.
   Never exported. `TargetBrightness` stays without it.
 - `GoveeCorrection` (0 to 100 % = exponent 1 to 2.2) only applies to colors, not to the imitated white, and always; its slider is only visible if color lights of both systems are controlled
-  (decided by the user). Default 50 until the user has found the best value with their lamps, which then becomes the default.
+  (decided by the user). Default 50, confirmed by the user with two H6008 beside Hue lights.
 
 ## Color control
 

@@ -33,7 +33,8 @@
 - Only dimmable lights can follow the daylight.
 - Send "on" only to lights that are off: a Paulmann LED strip on the user's bridge pumped when every dimming step contained it (confirmed).
   The only exception is the option "Repeat on/off commands", which is off by default.
-- The user decided: all lights switch together, no color effect to hide the last step before switching off.
+- The user decided: all lights that follow the daylight switch together, no color effect to hide the last step before switching off. Only the glow switches the color
+  lights on earlier and off later (`IsColorOff`); lights without colors never take part in it, as they would falsify its color.
 
 ## Updates and publication
 
@@ -110,7 +111,8 @@
   `SunsetGlowColor` are the end colors: they were the only ones in 0.3 and keep their stored names.
 - Towards the day, a glow merges into the white of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise
   glow look hard), towards the night into the white of the night. The white changes in the middle of the glow, for lights without colors, too.
-- Night at 0 %: the lights go on directly with the start color and off with the end color, without any white (decided by the user). The
+- Night at 0 %: the color lights go on at the start of the glow (at the latest with the daylight) directly with the start color and off at its end (at the earliest with
+  the daylight) with the end color, without any white (decided by the user). The
   first command of the dawn has no fade, as the lamp would otherwise fade from its last color. The boost still fades.
 - The color wheel uses the gamut of the lights, not sRGB: with sRGB, the colors looked much paler than in the Hue app (confirmed).
 - Brightness and color are sent in one command per light; a room command is only used if it is the same for all lights.

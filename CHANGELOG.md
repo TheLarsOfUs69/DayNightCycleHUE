@@ -9,6 +9,13 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.10.0] - 2026-12-29
+
+### Changed
+
+- With **Night** at 0 %, the color lights now go on exactly at **Glow Start** in the morning and off at **Glow End** in the evening, even if it is still or already dark.
+  Before, the glow had to wait for the daylight. All other lights only follow the daylight. The chart and both tests show it, too.
+
 ## [0.9.1] - 2026-12-29
 
 ### Changed

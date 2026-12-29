@@ -125,7 +125,7 @@
     <value>Röte bis</value>
   </data>
   <data name="UI_Glow_Tooltip" xml:space="preserve">
-    <value>Zwischen diesen Zeiten zeigen die Farblichter die Röte, wenn sie unter Farbsteuerung eingeschaltet ist. Das Ende muss nach dem Anfang liegen. Beide wandern mit Sonnenaufgang oder Sonnenuntergang mit. Sind die Lichter nachts aus, beginnt die Morgenröte mit ihrem Angehen und die Abendröte endet mit ihrem Ausgehen, außer sie liegen ganz am Tag. Pfeiltasten hoch und runter: 5 Minuten später oder früher.</value>
+    <value>Zwischen diesen Zeiten zeigen die Farblichter die Röte, wenn sie unter Farbsteuerung eingeschaltet ist. Das Ende muss nach dem Anfang liegen. Beide wandern mit Sonnenaufgang oder Sonnenuntergang mit. Sind die Lichter nachts aus, schaltet die Röte die Farblichter schon vor der Dämmerung ein und lässt sie danach an; alle anderen Lichter folgen nur dem Tageslicht. Pfeiltasten hoch und runter: 5 Minuten später oder früher.</value>
   </data>
   <data name="UI_Column_RampUp" xml:space="preserve">
     <value>Anstieg</value>

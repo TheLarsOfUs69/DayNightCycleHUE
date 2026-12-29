@@ -10,11 +10,12 @@ namespace User.SimDaylightPlugin
     /// </summary>
     public sealed class CycleTest : LightTest
     {
-        /// <summary>After this time in the dark, the clock jumps to the beginning of dawn.</summary>
+        /// <summary>After this time in the dark, the clock jumps to the beginning of dawn or of its glow.</summary>
         public const double NightSeconds = 5;
         /// <summary>From here to darkness it takes about 35 seconds.</summary>
         public const int StartMinutes = 16 * 60;
 
+        private readonly PluginSettings _settings;
         private DateTime? _startUtc;
         private DateTime _lastUtc;
         /// <summary>Minutes of the simulation since the start.</summary>
@@ -22,8 +23,9 @@ namespace User.SimDaylightPlugin
         private double _darkSeconds;
         private volatile float _progress;
 
-        public CycleTest(SimSchedule schedule) : base(schedule)
+        public CycleTest(SimSchedule schedule, PluginSettings settings) : base(schedule)
         {
+            _settings = settings;
             TimeOfDay = StartMinutes;
         }
 
@@ -51,10 +53,16 @@ namespace User.SimDaylightPlugin
         /// <summary>The times are read on every step, as they may be changed during the test.</summary>
         private void Advance(double seconds)
         {
-            _darkSeconds = IsDark(Time(_travelled)) ? _darkSeconds + seconds : 0;
+            _darkSeconds = IsNight(Time(_travelled)) ? _darkSeconds + seconds : 0;
             _travelled += seconds * Speed;
             if (_darkSeconds < NightSeconds) { return; }
-            while (_travelled < ClockTime.MinutesPerDay && IsDark(Time(_travelled))) { _travelled++; }
+            while (_travelled < ClockTime.MinutesPerDay && IsNight(Time(_travelled))) { _travelled++; }
+        }
+
+        /// <summary>Nothing changes: a glow may begin before the daylight and end after it.</summary>
+        private bool IsNight(double time)
+        {
+            return IsDark(time) && !ColorCurve.HasGlow(time, Schedule, _settings);
         }
 
         private double RemainingSeconds()
@@ -63,7 +71,7 @@ namespace User.SimDaylightPlugin
             var dark = _darkSeconds;
             for (var t = _travelled; t < ClockTime.MinutesPerDay; t++)
             {
-                if (!IsDark(Time(t))) { dark = 0; }
+                if (!IsNight(Time(t))) { dark = 0; }
                 else if (dark >= NightSeconds) { continue; }
                 else { dark += 1 / Speed; }
                 seconds += 1 / Speed;

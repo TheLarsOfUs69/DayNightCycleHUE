@@ -91,11 +91,12 @@ namespace User.SimDaylightPlugin
             return offset;
         }
 
-        /// <summary>Nothing changes any more. If the lights are on at night, a glow is also visible in the dark.</summary>
+        /// <summary>Nothing changes any more. A glow is also visible in the dark.</summary>
         private bool IsNight(int offset)
         {
             if (!IsDark(ToTime(offset))) { return false; }
-            return !_settings.IsLitAtNight || (IsSunset ? offset >= Schedule.SunsetGlowEndOffset : offset <= Schedule.SunriseGlowStartOffset);
+            var hasGlow = _settings.ColorEnabled && Schedule.UseColor && (IsSunset ? _settings.SunsetGlow : _settings.SunriseGlow);
+            return !_settings.IsLitAtNight && !hasGlow || (IsSunset ? offset >= Schedule.SunsetGlowEndOffset : offset <= Schedule.SunriseGlowStartOffset);
         }
 
         public override GameSnapshot Next(DateTime utcNow)

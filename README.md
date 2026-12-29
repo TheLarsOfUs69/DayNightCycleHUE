@@ -131,7 +131,7 @@ more quickly in the evening, with lower values more slowly. The daylight (0 to 1
 2^(Ramp-Down - 1). Noon and the time at which the lights go on and off stay the same.
 
 Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
-brightness**, and then the lamps are switched off together. The last step remains visible, as the lamps cannot get darker.
+brightness**, and then the lamps are switched off together (color lights with a glow later, see below). The last step remains visible, as the lamps cannot get darker.
 
 ### Color control
 
@@ -154,16 +154,17 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 - The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the sim and has two colors.
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
   during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
-  sunset. The glow does not switch lights on: if they are off at night, a glow around sunrise begins when they go on, directly with
-  the start color, and one around sunset ends when they go off, with the end color. **Glow Start** in the morning and **Glow End** in the
-  evening then have no effect, unless the glow begins after sunrise or ends before sunset.
+  sunset.
+- If the lights are off at night, the color lights go on at **Glow Start** in the morning, directly with the start color and at the lowest visible
+  brightness, and off at **Glow End** in the evening, with the end color. If it is already light at **Glow Start** or still light at **Glow End**, they go on and off
+  with the daylight. All other lights only follow the daylight.
 - While a color is being chosen, the selected color lights show it steadily and at once, even during a sim or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
-  the lights go on and off stay the same. From about 2.0 on, the lights may get brighter again for a moment before sunset.
+  the lights go on and off do not depend on it. From about 2.0 on, the lights may get brighter again for a moment before sunset.
 - **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active sim in fast
   motion (8 minutes per second), with the set brightness, colors and boost. The range covers 30 minutes of
   daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is
@@ -176,7 +177,7 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 
 The button on the tab **Light & Color Settings** checks the settings with the real lights, without a sim: 24 hours in
 fast motion (8 minutes per second), starting at 16:00, and finally the previous state of the lights. The menu is not part of it. After 5 seconds of
-night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active sim;
+night, the clock jumps to the beginning of dawn or of its glow; with the default times, the test takes a little more than 2 minutes. It uses the times of the active sim;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the sim and ends when a sim starts.
 
@@ -215,7 +216,7 @@ Assign a button to `SimDaylight.ToggleActive` on the tab **Light & Color Setting
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
 | `TestRunning` | the day-night cycle test or a sunrise or sunset test is running |
 | `BridgeOk` | paired and without an error |
-| `TargetBrightness` | brightness last sent in %, without Light Boost |
+| `TargetBrightness` | brightness last sent in %, without glow in the dark and Light Boost |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active sim (HH:mm) |
 
 ## Data and security

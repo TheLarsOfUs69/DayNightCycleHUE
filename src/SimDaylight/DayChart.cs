@@ -68,7 +68,8 @@ namespace User.SimDaylightPlugin
         /// <summary>Brightness of the color lights; without the color control, there is no boost.</summary>
         protected double LevelOf(LightTarget target)
         {
-            return target.IsOff ? 0 : UsesColor ? target.ColorBrightness : target.Brightness;
+            if (UsesColor) { return target.IsColorOff ? 0 : target.ColorBrightness; }
+            return target.IsOff ? 0 : target.Brightness;
         }
 
         /// <summary>Color of the light on the screen; the accent color if only the brightness is controlled.</summary>
@@ -115,7 +116,7 @@ namespace User.SimDaylightPlugin
                     var target = TargetAt(t);
                     var color = ColorOf(target);
                     var share = (double)t / ClockTime.MinutesPerDay;
-                    sky.Add(new GradientStop(Color.FromArgb((byte)(target.IsOff ? 0 : SkyAlpha), color.R, color.G, color.B), share));
+                    sky.Add(new GradientStop(Color.FromArgb((byte)(LevelOf(target) > 0 ? SkyAlpha : 0), color.R, color.G, color.B), share));
                     light.Add(new GradientStop(color, share));
                     var p = new Point(ToX(t), ToY(LevelOf(target)));
                     var q = new Point(p.X, ToY(target.IsOff ? 0 : target.Brightness));
@@ -218,7 +219,7 @@ namespace User.SimDaylightPlugin
             var target = TargetAt(Time);
             var light = ColorOf(target);
             var sky = Blend(ColorIn(PageBrush), ColorIn(TextBrush), DayChart.AreaOpacity);
-            if (!target.IsOff) { sky = Blend(sky, light, DayChart.SkyAlpha / 255.0); }
+            if (LevelOf(target) > 0) { sky = Blend(sky, light, DayChart.SkyAlpha / 255.0); }
             var surface = Blend(sky, light, (DayChart.SurfaceTopAlpha + DayChart.SurfaceBottomAlpha) / 2 / 255.0);
             var point = new Point(ToX(Time), ToY(LevelOf(target)));
             // The background is different above and below the curve.

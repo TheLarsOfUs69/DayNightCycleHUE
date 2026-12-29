@@ -176,10 +176,19 @@ namespace User.SimDaylightPlugin
                 ? ColorMath.FromHex(settings.SunriseGlowStartColor).Towards(ColorMath.FromHex(settings.SunriseGlowColor), share)
                 : ColorMath.FromHex(settings.SunsetGlowStartColor).Towards(ColorMath.FromHex(settings.SunsetGlowColor), share);
 
-            if (morning ? !settings.SunriseBoostEnabled : !settings.SunsetBoostEnabled) { return; }
+            // In the dark, only the glow is on, at the brightness with which the daylight begins.
+            var brightness = target.IsOff ? Math.Min(settings.MinimumBrightness, settings.DayBrightness) : target.Brightness;
             // The boost always fades in and out, so that nothing jumps, and never exceeds the brightness of the day.
-            var factor = Mix(1, morning ? settings.SunriseBoost : settings.SunsetBoost, FadeIn(glow.Share) * FadeOut(glow.Share));
-            target.BoostedBrightness = Math.Min(settings.DayBrightness, target.Brightness * factor);
+            var hasBoost = morning ? settings.SunriseBoostEnabled : settings.SunsetBoostEnabled;
+            var factor = hasBoost ? Mix(1, morning ? settings.SunriseBoost : settings.SunsetBoost, FadeIn(glow.Share) * FadeOut(glow.Share)) : 1;
+            if (hasBoost || target.IsOff) { target.BoostedBrightness = Math.Min(settings.DayBrightness, brightness * factor); }
+        }
+
+        /// <summary>The color lights show a glow at this time.</summary>
+        public static bool HasGlow(double time, SimSchedule schedule, PluginSettings settings)
+        {
+            return settings.ColorEnabled && schedule.UseColor && schedule.SunriseMinutes != schedule.SunsetMinutes
+                && (Phase.Sunrise(time, schedule, settings).Strength > 0 || Phase.Sunset(time, schedule, settings).Strength > 0);
         }
 
         /// <summary>State of one glow at a certain time.</summary>
@@ -191,25 +200,28 @@ namespace User.SimDaylightPlugin
             public double Strength;
 
             /// <summary>
-            /// If the lights are off at night, a glow around sunrise begins when they go on: directly with the start color.
+            /// If the lights are off at night, a glow around sunrise begins directly with the start color: at its start or, if it is already light
+            /// then, when the lights go on. If it ends in the dark, it does so without a white.
             /// </summary>
             public static Phase Sunrise(double time, SimSchedule schedule, PluginSettings settings)
             {
                 if (!settings.SunriseGlow) { return new Phase(); }
                 int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule);
-                var fromDark = !settings.IsLitAtNight && start <= 0 && end > -twilight;
-                var share = Passed(time, schedule.SunriseMinutes, fromDark ? -twilight : start, end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share)) * FadeOut(share) };
+                var fromDark = !settings.IsLitAtNight && start <= 0;
+                var toDark = fromDark && end <= -twilight;
+                var share = Passed(time, schedule.SunriseMinutes, fromDark && !toDark ? Math.Min(start, -twilight) : start, end);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share)) * (toDark ? 1 : FadeOut(share)) };
             }
 
-            /// <summary>Accordingly, a glow around sunset lasts until the lights go off: they end with the end color.</summary>
+            /// <summary>Accordingly, a glow around sunset lasts until its end or, if it is still light then, until the lights go off.</summary>
             public static Phase Sunset(double time, SimSchedule schedule, PluginSettings settings)
             {
                 if (!settings.SunsetGlow) { return new Phase(); }
                 int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule);
-                var toDark = !settings.IsLitAtNight && end >= 0 && start < twilight;
-                var share = Passed(time, schedule.SunsetMinutes, start, toDark ? twilight : end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = FadeIn(share) * (toDark ? 1 : FadeOut(share)) };
+                var toDark = !settings.IsLitAtNight && end >= 0;
+                var fromDark = toDark && start >= twilight;
+                var share = Passed(time, schedule.SunsetMinutes, start, toDark && !fromDark ? Math.Max(end, twilight) : end);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share)) * (toDark ? 1 : FadeOut(share)) };
             }
 
             /// <summary>1 or more outside of the glow.</summary>

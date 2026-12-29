@@ -234,7 +234,7 @@ namespace LogicTest
             s.SunriseBoost = s.SunsetBoost = 4;
             foreach (var sim in new[] { schedule, ace, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "05:10", SunsetGlowStart = "19:50", SunsetGlowEnd = "23:00" }, new SimSchedule { Sunrise = "10:00", Sunset = "00:15" } })
             {
-                var lit = Enumerable.Range(0, 1440).Select(t => (sim.SunriseMinutes + 720 - 1440 / 2 - 200 + t + 1440) % 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).Where(x => !x.IsOff).ToList();
+                var lit = Enumerable.Range(0, 1440).Select(t => (sim.SunriseMinutes + 720 - 1440 / 2 - 200 + t + 1440) % 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).Where(x => !x.IsColorOff).ToList();
                 LightTarget begin = lit.First(), finish = lit.Last();
                 var name = sim.Sunrise + "-" + sim.Sunset + " " + sim.SunriseGlowStart + ": ";
                 Check(begin.Glow == 1 && !begin.Color.Differs(blue, 0.002), name + "goes on with the start color, " + begin.Glow);
@@ -248,6 +248,16 @@ namespace LogicTest
             var late = new SimSchedule { SunriseGlowStart = "05:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:00", SunsetGlowEnd = "19:30" };
             Check(ColorCurve.TargetAt(320, late, s).Glow == 0 && ColorCurve.TargetAt(375, late, s).Glow == 1 && ColorCurve.TargetAt(1180, late, s).Glow == 0, "glow by day keeps its times");
             Check(ColorCurve.TargetAt(300, early, s).Glow == 0, "glow in the dark is not extended");
+            // The glow switches the color lights on and off at its times; the others only follow the daylight
+            Func<SimSchedule, int, string> state = (sim, t) => { var x = ColorCurve.TargetAt(t, sim, s); return (x.IsColorOff ? "off" : "on") + "/" + (x.IsOff ? "off" : "on"); };
+            Check(state(ace, 209) == "off/off" && state(ace, 210) == "on/off" && state(ace, 235) == "on/off" && state(ace, 250) == "on/on", "sunrise glow from 03:30: " + state(ace, 209) + " " + state(ace, 210) + " " + state(ace, 235) + " " + state(ace, 250));
+            Check(state(ace, 1190) == "on/on" && state(ace, 1229) == "on/off" && state(ace, 1230) == "off/off", "sunset glow until 20:30: " + state(ace, 1229) + " " + state(ace, 1230));
+            Near(s.MinimumBrightness, ColorCurve.TargetAt(210, ace, s).ColorBrightness, "begins with the lowest visible brightness");
+            Check(state(early, 179) == "off/off" && state(early, 180) == "on/off" && state(early, 239) == "on/off" && state(early, 241) == "off/off" && ColorCurve.TargetAt(239, early, s).Glow == 1, "glow completely in the dark");
+            for (var t = 210; t < 1229; t++) { if (Math.Abs(ColorCurve.TargetAt(t, ace, s).ColorBrightness - ColorCurve.TargetAt(t + 1, ace, s).ColorBrightness) > 8) { Check(false, "brightness jumps at " + t); } }
+            s.SunriseGlow = false;
+            Check(state(ace, 235) == "off/off", "dark without the glow");
+            s.SunriseGlow = true;
             s.SunriseBoostEnabled = s.SunsetBoostEnabled = false;
             s.SunriseGlow = s.SunsetGlow = false;
             s.NightBrightness = 0;
@@ -1362,6 +1372,67 @@ namespace LogicTest
             r.Controller.Test.Cancel();
             await r.Run(1, false, false, null);
             Check(r.State() == before, "restored after both");
+            await TestGlowInTheDark();
+        }
+
+        /// <summary>The color lights follow the times of the glow, all others only the daylight.</summary>
+        private static async Task TestGlowInTheDark()
+        {
+            var r = ColorRig();
+            var before = r.State();
+            var s = r.Settings;
+            s.SunriseGlow = s.SunsetGlow = true;
+            s.NightBrightness = 0;
+            var schedule = r.Controller.Schedule;
+            schedule.Sunrise = "04:45"; schedule.Sunset = "19:30";
+            schedule.SunriseGlowStart = "03:30"; schedule.SunriseGlowEnd = "07:00"; schedule.SunsetGlowStart = "19:00"; schedule.SunsetGlowEnd = "21:00";
+            string[] colors = { "color", "colorwhite", "gradient", "off" }, others = { "white", "strip" };
+            Func<string> lit = () => string.Join(",", r.Bridge.Lights.Where(l => l.On).Select(l => l.Id));
+            await r.Run(8, true, true, 200);
+            Check(lit() == "", "03:20: all off: " + lit());
+            var number = r.Bridge.Commands.Count;
+            for (var t = 205; t < 238; t++) { await r.Run(5, true, true, t); }
+            var dawn = r.Bridge.Commands.Skip(number).ToList();
+            Check(lit() == string.Join(",", colors), "03:57: only the color lights: " + lit());
+            Check(!r.Bridge.Light("color").Mirek.HasValue && r.Controller.HighestBrightness >= s.MinimumBrightness, "with the color of the glow");
+            Check(dawn.All(c => !c.StartsWith("group")) && dawn.All(c => others.All(id => !c.StartsWith("light " + id + " "))), "the others get no commands");
+            Check(dawn.Count(c => c.Contains("\"on\":true")) == colors.Length, "switched on once");
+            for (var t = 238; t < 300; t += 2) { await r.Run(5, true, true, t); }
+            Check(r.Bridge.Lights.All(l => l.On), "05:00: all on: " + lit());
+            await r.Run(10, true, true, 750);
+            for (var t = 1140; t < 1240; t += 2) { await r.Run(5, true, true, t); }
+            Check(lit() == string.Join(",", colors), "20:38: only the color lights: " + lit());
+            await r.Run(10, true, true, 1262);
+            Check(lit() == "", "21:02: all off: " + lit());
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "restored after the glow in the dark");
+
+            // Without the color control of the sim, all lights only follow the daylight
+            schedule.UseColor = false;
+            await r.Run(8, true, true, 225);
+            Check(lit() == "", "no glow without color control: " + lit());
+            await r.Run(7, false, false, null);
+            schedule.UseColor = true;
+
+            // Both tests contain the glow in the dark and then 3 or 5 seconds of night
+            foreach (var test in new LightTest[] { new CycleTest(schedule, s), new GlowTest(schedule, s, false), new GlowTest(schedule, s, true) })
+            {
+                var now = new DateTime(2026, 1, 1);
+                var seen = new HashSet<int>();
+                double dark = 0, longest = 0;
+                GameSnapshot game;
+                for (var i = 0; i < 700 && (game = test.Next(now)) != null; i++, now = now.AddSeconds(0.25))
+                {
+                    var time = (int)game.TimeOfDay.Value;
+                    seen.Add(time / 5);
+                    dark = ColorCurve.TargetAt(time, schedule, s).IsColorOff ? dark + 0.25 : 0;
+                    longest = Math.Max(longest, dark);
+                }
+                var name = test.GetType().Name + (test is GlowTest && ((GlowTest)test).IsSunset ? " sunset" : "") + ": ";
+                var expected = Enumerable.Range(42, 10).Where(m => !(test is GlowTest) || !((GlowTest)test).IsSunset).Concat(Enumerable.Range(242, 9).Where(m => !(test is GlowTest) || ((GlowTest)test).IsSunset));
+                Check(expected.All(seen.Contains), name + "shows the glow in the dark");
+                Check(longest >= 4.5 && longest <= 5.75, name + "night of " + longest + " s");
+            }
         }
 
         /// <summary>The desk lamp follows the daylight; ceiling and plug are off during the control.</summary>
@@ -1541,7 +1612,7 @@ namespace LogicTest
             foreach (var times in new[] { "05:00-20:00", "07:00-18:00", "10:00-01:00", "06:00-14:00", "03:00-23:00" })
             {
                 var schedule = new SimSchedule { Sunrise = times.Substring(0, 5), Sunset = times.Substring(6) };
-                var test = new CycleTest(schedule);
+                var test = new CycleTest(schedule, new PluginSettings());
                 var now = new DateTime(2026, 1, 1);
                 double seconds = 0, dark = 0, longest = 0, progress = 0;
                 var brightMinutes = Enumerable.Range(0, 1440).Count(t => DaylightCurve.Daylight(t, schedule.SunriseMinutes, schedule.SunsetMinutes) > 0);

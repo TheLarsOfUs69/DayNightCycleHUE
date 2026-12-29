@@ -5,7 +5,7 @@ namespace User.SimDaylightPlugin
     /// <summary>What the lights should show; every light uses the part it is capable of.</summary>
     public struct LightTarget
     {
-        /// <summary>Brightness in percent; below 0.5 the lights are switched off.</summary>
+        /// <summary>Brightness by the daylight in percent; below 0.5 the lights are switched off.</summary>
         public double Brightness;
 
         /// <summary>Color temperature of the white; 0 if the color is not controlled.</summary>
@@ -15,13 +15,17 @@ namespace User.SimDaylightPlugin
         public double Glow;
         public Xy GlowColor;
 
-        /// <summary>Brightness of the lights that show the glow; 0 without a boost.</summary>
+        /// <summary>Brightness of the lights that show the glow, with the boost or in the dark; otherwise 0.</summary>
         public double BoostedBrightness;
 
         /// <summary>Brightness of the lights that can show colors.</summary>
         public double ColorBrightness { get { return Math.Max(Brightness, BoostedBrightness); } }
 
+        /// <summary>The lights that only follow the daylight are off.</summary>
         public bool IsOff { get { return Brightness < 0.5; } }
+
+        /// <summary>The lights that show the glow are off, too.</summary>
+        public bool IsColorOff { get { return ColorBrightness < 0.5; } }
 
         /// <summary>White and glow mixed.</summary>
         public Xy Color
@@ -32,7 +36,8 @@ namespace User.SimDaylightPlugin
         /// <summary>The difference is visible.</summary>
         public bool Differs(LightTarget other)
         {
-            if (IsOff || other.IsOff) { return IsOff != other.IsOff; }
+            if (IsOff != other.IsOff || IsColorOff != other.IsColorOff) { return true; }
+            if (IsColorOff) { return false; }
             return Math.Abs(Brightness - other.Brightness) >= 0.5 || Math.Abs(ColorBrightness - other.ColorBrightness) >= 0.5 || Math.Abs(Mirek - other.Mirek) >= 2 || Color.Differs(other.Color, 0.003);
         }
     }

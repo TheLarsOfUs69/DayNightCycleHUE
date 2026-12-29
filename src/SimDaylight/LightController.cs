@@ -180,7 +180,7 @@ namespace User.SimDaylightPlugin
         {
             if (schedule == null || !CanStartTest) { return false; }
             _testResult = (int)CycleTestResult.None;
-            _test = new CycleTest(schedule);
+            _test = new CycleTest(schedule, _settings);
             Log.Info("Day/night test started: " + schedule.Name);
             Wake();
             return true;
@@ -565,19 +565,25 @@ namespace User.SimDaylightPlugin
                 if (!_settings.TurnOnLights) { lights = lights.Where(l => !off.Contains(l.Id) || _switchedOff.Contains(l.Id)).ToList(); }
             }
 
+            // In the dark, only the color lights show the glow; the others are off already and need no command.
+            Func<HueLight, bool> isOff = l => BrightnessFor(target, l, colorIds) <= 0;
+            var controlled = lights;
+            var isMixed = lights.Any(isOff) && !lights.All(isOff);
+            if (isMixed) { lights = lights.Where(l => !isOff(l) || !off.Contains(l.Id)).ToList(); }
+
             // "On" is only sent to lights that are off: some devices of other manufacturers change their
             // brightness for a moment with every "on", which looks like pumping while dimming.
             // Before sending: after an error in between, some of them already show the new color.
-            if (!target.IsOff) { _colored.UnionWith(lights.Select(l => l.Id).Where(colorIds.Contains)); }
+            _colored.UnionWith(lights.Where(l => !isOff(l)).Select(l => l.Id).Where(colorIds.Contains));
             // Color lights that are off would go on in their last color, e.g. the menu glow, and fade from there.
             var started = new HashSet<string>();
-            foreach (var light in lights.Where(l => !target.IsOff && fadeMs > 0 && off.Contains(l.Id) && l.CanColor && colorIds.Contains(l.Id) && !BeginsWithGlow(target, l, colorIds)))
+            foreach (var light in lights.Where(l => !isOff(l) && fadeMs > 0 && off.Contains(l.Id) && l.CanColor && colorIds.Contains(l.Id) && !BeginsWithGlow(target, l, colorIds)))
             {
                 await PutLightAsync(bridge, light.Id, StartBody(target, light), token).ConfigureAwait(false);
                 started.Add(light.Id);
             }
             var bodies = lights.Select(l => TargetBody(target, l, colorIds, off.Contains(l.Id) && !started.Contains(l.Id), BeginsWithGlow(target, l, colorIds) ? 0 : fadeMs)).ToList();
-            if (_settings.TurnOnLights && _plan.GroupId.Length > 0 && _shown == null && bodies.All(b => JToken.DeepEquals(b, bodies[0])))
+            if (_settings.TurnOnLights && _plan.GroupId.Length > 0 && _shown == null && !isMixed && bodies.All(b => JToken.DeepEquals(b, bodies[0])))
             {
                 try { await bridge.PutGroupAsync(_plan.GroupId, bodies[0], token).ConfigureAwait(false); }
                 catch (HueException ex) when (ex.Error == HueError.NotFound)
@@ -594,23 +600,22 @@ namespace User.SimDaylightPlugin
                 }
             }
             _sent.Clear();
-            foreach (var light in lights) { _sent[light.Id] = BrightnessFor(target, light, colorIds); }
-            // The other ones have their own color back.
-            if (!target.IsOff) { _colored.ExceptWith(lights.Select(l => l.Id).Where(id => !colorIds.Contains(id))); }
-
-            foreach (var id in lights.Select(l => l.Id))
+            foreach (var light in controlled)
             {
-                SwitchRepeat repeat;
-                if (target.IsOff)
+                var id = light.Id;
+                _sent[id] = BrightnessFor(target, light, colorIds);
+                if (isOff(light))
                 {
-                    if (!_switchedOff.Contains(id)) { QueueRepeat(id, false, SwitchOffBody(), fadeMs, utcNow); }
+                    if (_switchedOff.Add(id)) { QueueRepeat(id, false, SwitchOffBody(), fadeMs, utcNow); }
+                    continue;
                 }
-                else if (off.Contains(id)) { QueueRepeat(id, true, null, 0, utcNow); }
+                _switchedOff.Remove(id);
+                // It has its own color back.
+                if (!colorIds.Contains(id)) { _colored.Remove(id); }
+                SwitchRepeat repeat;
+                if (off.Contains(id)) { QueueRepeat(id, true, null, 0, utcNow); }
                 else if (_repeats.TryGetValue(id, out repeat) && !repeat.On) { _repeats.Remove(id); }
             }
-
-            if (target.IsOff) { _switchedOff.UnionWith(lights.Select(l => l.Id)); }
-            else { _switchedOff.Clear(); }
         }
 
         /// <summary>
@@ -620,7 +625,7 @@ namespace User.SimDaylightPlugin
         private bool BeginsWithGlow(LightTarget target, HueLight light, HashSet<string> colorIds)
         {
             return _switchedOff.Contains(light.Id) && light.CanColor && colorIds.Contains(light.Id)
-                && target.Glow > 0 && !target.IsOff && target.ColorBrightness <= _settings.MinimumBrightness + 10;
+                && target.Glow > 0 && !target.IsColorOff && target.ColorBrightness <= _settings.MinimumBrightness + 10;
         }
 
         /// <summary>Switches a light on with the right color at the lowest brightness, from where it fades.</summary>
@@ -633,20 +638,22 @@ namespace User.SimDaylightPlugin
             return body;
         }
 
-        /// <summary>Only lights that can show the glow are boosted.</summary>
+        /// <summary>Only lights that can show the glow are boosted and on in the dark; 0 if the light is off.</summary>
         private static double BrightnessFor(LightTarget target, HueLight light, HashSet<string> colorIds)
         {
-            return target.IsOff ? 0 : light.CanColor && colorIds.Contains(light.Id) ? target.ColorBrightness : target.Brightness;
+            if (light.CanColor && colorIds.Contains(light.Id)) { return target.IsColorOff ? 0 : target.ColorBrightness; }
+            return target.IsOff ? 0 : target.Brightness;
         }
 
         private JObject TargetBody(LightTarget target, HueLight light, HashSet<string> colorIds, bool switchOn, int fadeMs)
         {
             var body = Fade(fadeMs);
-            if (target.IsOff) { body["on"] = OnState(false); }
+            var brightness = BrightnessFor(target, light, colorIds);
+            if (brightness <= 0) { body["on"] = OnState(false); }
             else
             {
                 if (switchOn) { body["on"] = OnState(true); }
-                body["dimming"] = Dimming(BrightnessFor(target, light, colorIds));
+                body["dimming"] = Dimming(brightness);
                 if (colorIds.Contains(light.Id)) { AddColor(body, light, target); }
                 else if (_colored.Contains(light.Id) && _snapshot != null)
                 {
@@ -742,9 +749,8 @@ namespace User.SimDaylightPlugin
                 if (body == null)
                 {
                     // After an error, the current value has to be sent first.
-                    if (!_lastSent.HasValue || _lastSent.Value.IsOff) { continue; }
                     var light = _plan != null ? _plan.Lights.FirstOrDefault(l => l.Id == id) : null;
-                    if (light == null) { continue; }
+                    if (light == null || !_lastSent.HasValue || BrightnessFor(_lastSent.Value, light, _lastColorIds) <= 0) { continue; }
                     // Continue a running fade instead of jumping to its end.
                     body = TargetBody(_lastSent.Value, light, _lastColorIds, true, (int)Math.Max(400, (_fadeEndUtc - utcNow).TotalMilliseconds));
                 }

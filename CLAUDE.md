@@ -61,7 +61,14 @@
 - Settings for sunrise and sunset (`SunGroupsPanel`, decided by the user, replaces the unlimited gaps, which are still in the styleguide): the fields keep
   their size, the gaps between them grow from 10 to 30 and the one before sunset from 25 to 50. If the chart is wide enough, sunset starts in its middle
   (12:00) and only this gap grows on. If the smallest gaps do not fit, sunset is below sunrise with gaps of 30.
-- Color control: the glow column is never narrower than 434 (`MinSecondWidth` of `ColumnsPanel`, only here, not in the styleguide), as the names were covered.
+- Smallest width for all tests of the UI: 412 for the page (a card is 366 wide), as in the SimHub window of the user. Tests of widths use few, well-chosen
+  widths (five in `CheckNarrow`, decided by the user), not small steps.
+- Narrow window (decided by the user, only here, not in the styleguide): `StatusPanel` moves time, brightness and color into a second row if the distances
+  would be less than 10. `GlowGrid` first shortens the names ("Sunrise..." must stay readable), then the test buttons and gaps, then the colors; the headings
+  "Start" and "End" always stay. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
+  (`MinSecondWidth`). `ContentButtonPanel` puts the reset button below the lights. Headings of cards and links (`ShortText`) end with "..." and have a
+  tooltip then; info symbol and switch stay visible.
+- The switch of the color control shows "Enabled" / "Disabled", its former text is the tooltip (decided by the user).
 - Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
   plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.
 - The main switch has the text "Enabled" / "Disabled" (German "Aktiv" / "Inaktiv") beside it, unlike the styleguide (decided by the user, only here).

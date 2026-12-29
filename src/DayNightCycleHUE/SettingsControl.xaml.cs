@@ -581,6 +581,7 @@ namespace User.DayNightCycleHuePlugin
             {
                 if (_roomsLoaded) { ShowRooms(Rooms.Select(r => r.Room).ToList(), _allLights); }
                 Settings.RefreshTexts();
+                HeadStatus.MeasureAgain();
                 AddActionEditor();
                 Refresh();
             }));

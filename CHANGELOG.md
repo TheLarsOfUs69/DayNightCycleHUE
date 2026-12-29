@@ -14,10 +14,13 @@ changed yourself are replaced, so keep a copy of them.
 ### Changed
 
 - The fields for sunrise and sunset stay closer together in a wide window, and sunset starts in the middle of the chart.
+- Narrow window: time, brightness and color of the light are in a second row at the top, names and buttons of the glow colors get smaller, and the button to
+  reset the colors is below the lights.
+- The switch of the color control shows **Enabled** or **Disabled**; its tooltip explains it.
 
 ### Fixed
 
-- In a narrow window, the names of the glow colors were partly covered by the color fields.
+- In a narrow window, values at the top, names of the glow colors and names of lights were partly covered; long headings and links were cut off.
 
 ## [0.8.1] - 2026-12-28
 

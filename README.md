@@ -132,7 +132,7 @@ brightness**, and then the lamps are switched off together. The last step remain
 
 ### Color control
 
-With **Adjust the color to the time of day**, the lights also change their color. The colors apply to all sims; the round color
+With the switch in **Color Control**, the lights also change their color. The colors apply to all sims; the round color
 button of each sim determines whether it uses them. Without color control, no color commands are sent: the lights keep
 the color they have.
 

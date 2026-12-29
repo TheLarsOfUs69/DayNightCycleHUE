@@ -848,6 +848,7 @@ namespace UiTest
             Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(((FrameworkElement)control.FindName("TransferButtons")).TranslatePoint(new Point(0, 28), details).Y - details.ActualHeight + 6) < 3 && list.ActualHeight < details.ActualHeight - 40, "list scrolls, its buttons end with the details: " + list.ActualHeight + "/" + details.ActualHeight);
 
             CheckWidths(plugin, control, folder);
+            CheckNarrow(control, folder);
 
             var controller = plugin.Controller;
             controller.Schedule = active;
@@ -894,7 +895,7 @@ namespace UiTest
             var before = window.Width;
             var selected = control.SelectedSimulation;
             control.SelectedSimulation = plugin.Settings.Simulations.Last();
-            foreach (var width in new[] { 1000, 1500, 1130, 1080, 940, 930, 700, 630, 560, 700 })
+            foreach (var width in new[] { 1000, 1500, 1130, 1080, 940, 930, 700, 630, 560, 412, 700 })
             {
                 window.Width = width;
                 Pump();
@@ -919,7 +920,7 @@ namespace UiTest
                 // Smallest gaps 10 and 25 with a width of 581, largest ones 30 and 50 from 726 on; from 776 on, sunset starts in the middle.
                 var space = details.ActualWidth;
                 var growth = Math.Min(1, (space - 581) / 145);
-                double fieldGap = space < 581 ? 30 : 10 + 20 * growth, groupGap = 25 + 25 * growth;
+                double fieldGap = space < 581 ? Math.Min(30, (space - 248) / 3) : 10 + 20 * growth, groupGap = 25 + 25 * growth;
                 var start = space < 581 ? 0 : Math.Max(248 + 3 * fieldGap + groupGap, space >= 776 ? space / 2 : 0);
                 Check((group.X > 0) == (space >= 581), name + "sunset beside or below sunrise " + space);
                 Check(left[0] < 0.1 && Math.Abs(left[4] - start) < 1.5, name + "start of the groups " + left[4] + " instead of " + start);
@@ -947,7 +948,7 @@ namespace UiTest
                         var field = (FrameworkElement)control.FindName(names[1]);
                         var caption = Find<TextBlock>((DependencyObject)control.FindName(names[0])).First(b => b.Text.Length > 1);
                         var space2 = field.TranslatePoint(new Point(), caption).X - caption.ActualWidth;
-                        Check(HasWholeText(caption) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
+                        Check((HasWholeText(caption) || width == 412) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
                     }
                     if (language == "de" && width == 940) { SavePage(control, folder, "2-width-940-de"); }
                     if (language == "de" && width == 630) { SavePage(control, folder, "2-width-630-de"); }
@@ -964,6 +965,125 @@ namespace UiTest
             window.Width = before;
             control.SelectedSimulation = selected;
             Pump();
+        }
+
+        /// <summary>Status, heading and glow colors in all widths down to the smallest one used by the user: nothing covers anything else.</summary>
+        private static void CheckNarrow(SettingsControl control, string folder)
+        {
+            const int smallest = 412;
+            var window = Window.GetWindow(control);
+            var before = window.Width;
+            Func<string, FrameworkElement> part = n => (FrameworkElement)control.FindName(n);
+            Func<FrameworkElement, Rect> area = e => new Rect(e.TranslatePoint(new Point(), control), new Size(e.ActualWidth, e.ActualHeight));
+            var tabs = (TabControl)part("MainTabs");
+            foreach (var language in new[] { "de", "en" })
+            {
+                Loc.Activate(language);
+                var rows = new List<bool>();
+                // 545 and 515: just before and after the second row of the status; 470: some of the glow colors are smaller
+                foreach (var width in new[] { 1000, 545, 515, 470, smallest })
+                {
+                    window.Width = width;
+                    Pump();
+                    var name = language + " " + width + ": ";
+                    var right = control.ActualWidth - 34;
+                    // Status
+                    var columns = ((Panel)part("HeadStatus")).Children.Cast<FrameworkElement>().ToList();
+                    var places = columns.Select(area).ToList();
+                    var twoRows = places[2].Top > places[0].Top + 5;
+                    rows.Add(twoRows);
+                    var texts = columns.Select(c => Find<TextBlock>(c).Max(b => area(b).Left + Math.Min(b.ActualWidth, Wide(b)))).ToList();
+                    foreach (var i in twoRows ? new[] { 0, 2, 3 } : new[] { 0, 1, 2, 3 })
+                    {
+                        Check(places[i + 1].Left - texts[i] > 9.4, name + "distance in the status after column " + i + ": " + (places[i + 1].Left - texts[i]));
+                    }
+                    Check(Math.Abs(texts[4] - right) < 1.5 && texts[1] < right + 1, name + "status ends at the right edge " + texts[4] + " " + right);
+                    Check(!twoRows || places[2].Left == places[0].Left && places[2].Top > places[0].Bottom + 5, name + "second row of the status " + places[2]);
+                    // Heading of the color control
+                    var check = (CheckBox)part("ColorCheck");
+                    var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Color"));
+                    var info = (FrameworkElement)card.Template.FindName("Info", card);
+                    var switchArea = area(check);
+                    Check(switchArea.Left - area(info).Right > 9.4 && HasWholeText((TextBlock)card.Template.FindName("Heading", card)), name + "distance before the switch " + (switchArea.Left - area(info).Right));
+                    var states = Find<TextBlock>(check).ToList();
+                    Check(states.Count == 2 && states.All(HasWholeText) && states.Single(b => b.IsVisible).Text == Loc.T(check.IsChecked == true ? "UI_Enabled" : "UI_Disabled") && (string)check.ToolTip == Loc.T("UI_Color_Enabled"), name + "text and tooltip of the switch");
+                    Check(Math.Abs(switchArea.Right - area(card).Right + 18) < 1.5, name + "switch at the right edge " + switchArea.Right);
+                    // Headings of all sections, their info symbols are always visible
+                    foreach (var c in Find<Card>(control).Where(c => c.IsVisible))
+                    {
+                        var title = (ShortText)c.Template.FindName("Heading", c);
+                        var symbol = (FrameworkElement)c.Template.FindName("Info", c);
+                        Check(title.IsShortened == !HasWholeText(title) && ((string)title.ToolTip == title.Text) == title.IsShortened, name + "tooltip of the heading " + title.Text);
+                        Check((symbol.IsVisible ? area(symbol) : area(title)).Right < area(c).Right - 17 && title.ActualWidth > 60, name + "end of the heading " + title.Text);
+                    }
+                    // Lights
+                    var reset = area(part("ResetColors"));
+                    var names2 = Find<CheckBox>(card).Where(c => c.Content is StackPanel).SelectMany(c => Find<TextBlock>(c)).Where(b => b.IsVisible && b.Text.Length > 1).ToList();
+                    Check(names2.Count > 2 && names2.All(b => HasWholeText(b) && !area(b).IntersectsWith(reset) && area(b).Right < area(card).Right - 17), name + "names of the lights are not covered " + reset);
+                    // Main switch
+                    Check(HasWholeText((TextBlock)part("EnabledState")) && Math.Abs(area(part("EnabledCheck")).Right - right) < 1.5, name + "main switch " + area(part("EnabledCheck")).Right);
+                    // Glow
+                    foreach (var row in new[] { "Sunrise Morgen", "Sunset Abend", "Menu Menü" })
+                    {
+                        var names = row.Split(' ');
+                        var text = Find<ShortText>(part(names[0] + "Check")).First();
+                        var first = area(part(names[0] == "Menu" ? "MenuField" : names[0] + "StartField"));
+                        var last = area(part(names[0] == "Menu" ? "MenuField" : names[0] + "EndField"));
+                        var test = area(part(names[0] + "Test"));
+                        var needed = new TextBlock { Text = (language == "de" ? names[1] : names[0]) + "\u2026", FontFamily = text.FontFamily, FontSize = text.FontSize };
+                        TextOptions.SetTextFormattingMode(needed, TextFormattingMode.Display);
+                        needed.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                        Check(HasWholeText(text) || text.ActualWidth >= needed.DesiredSize.Width, name + "readable name " + needed.Text + " " + text.ActualWidth + " of " + needed.DesiredSize.Width);
+                        Check(first.Left - area(text).Right > 5.4, name + "distance after the name " + names[0] + " " + (first.Left - area(text).Right));
+                        Check(test.Left - last.Right > 5.4 && test.Width > 39, name + "test button " + names[0] + " " + test);
+                        var caption = Find<TextOrSymbol>(part(names[0] + "Test")).First();
+                        Check(!caption.ShowsSymbol, name + "caption of the test");
+                        if (names[0] == "Menu") { continue; }
+                        Check(first.Width >= 20 && Math.Abs(first.Width - last.Width) < 0.6 && last.Left - first.Right > 4.4, name + "color fields " + first.Width + " " + (last.Left - first.Right) + " " + last.Width);
+                        var switchBoost = area(part(names[0] + "BoostCheck"));
+                        var box = area(part(names[0] + "BoostBox"));
+                        Check(switchBoost.Left - test.Right > 7.4 && box.Left - switchBoost.Right > 5.4 && box.Right < area(card).Right - 17, name + "boost " + switchBoost + " " + box);
+                    }
+                    var glow = (GlowGrid)part("GlowGrid");
+                    var titles = glow.Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).ToList();
+                    Check(titles.Count == 3 && titles.All(HasWholeText) && Enumerable.Range(0, 2).All(i => area(titles[i + 1]).Left - area(titles[i]).Left - Wide(titles[i]) > 4), name + "headings of the colors " + string.Join(" ", titles.Select(b => area(b).Left + "+" + Wide(b))));
+                    // The longer caption while a test is running
+                    var button = (Button)part("SunriseTest");
+                    var normal = button.ActualHeight;
+                    System.Windows.Data.BindingOperations.ClearBinding(button, ContentControl.ContentProperty);
+                    button.Content = Loc.T("UI_Test_Cancel");
+                    Pump();
+                    var running = Find<TextOrSymbol>(button).First();
+                    Check(((TextBlock)running.Children[0]).Text == Loc.T("UI_Test_Cancel") && running.ShowsSymbol == (Wide((TextBlock)running.Children[0]) > button.ActualWidth - 8) && button.ActualHeight == normal, name + "caption while the test is running " + button.ActualWidth + " " + button.ActualHeight);
+                    Check(running.ShowsSymbol == (width == smallest) || width == 470, name + "symbol only in a narrow button");
+                    if (width < 1000) { SavePage(control, folder, "narrow-" + language + "-" + width); }
+                    button.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding("SunriseTestText"));
+                    Pump();
+                    Check((string)button.Content == "Test", name + "caption after the test");
+                }
+                Check(rows.SequenceEqual(new[] { false, false, true, true, true }), language + ": second row of the status " + string.Join(" ", rows));
+                for (var i = 0; i < tabs.Items.Count; i++)
+                {
+                    tabs.SelectedIndex = i;
+                    Pump();
+                    SavePage(control, folder, "narrow-" + language + "-tab" + (i + 1));
+                    foreach (var link in Find<ShortText>(control).Where(b => b.IsVisible && b.Inlines.OfType<System.Windows.Documents.Hyperlink>().Any()))
+                    {
+                        Check(area(link).Right < control.ActualWidth - 33 && (string)link.ToolTip == (link.IsShortened ? link.FullText : null) && link.FullText.Length > 5, language + " link " + link.FullText + " " + link.IsShortened + " " + area(link));
+                    }
+                }
+                tabs.SelectedIndex = 0;
+            }
+            window.Width = before;
+            Pump();
+        }
+
+        private static double Wide(TextBlock caption)
+        {
+            var full = new TextBlock { Text = caption.Text, FontFamily = caption.FontFamily, FontSize = caption.FontSize, FontWeight = caption.FontWeight };
+            TextOptions.SetTextFormattingMode(full, TextFormattingMode.Display);
+            full.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return full.DesiredSize.Width;
         }
 
         /// <summary>Overview, progress and marker while the day-night cycle test is running.</summary>
@@ -1121,7 +1241,7 @@ namespace UiTest
             var height = window.Height;
             // Windows are limited to the size of the screen; the page alone is not.
             window.Content = null;
-            var host = new Grid { Width = control.ActualWidth, Height = 1500 };
+            var host = new Grid { Width = control.ActualWidth, Height = control.ActualWidth < 500 ? 2300 : 1500 };
             var viewer = new ScrollViewer { Content = host };
             host.Children.Add(control);
             window.Content = viewer;

@@ -280,6 +280,43 @@ namespace User.SimDaylightPlugin
         }
     }
 
+    /// <summary>How many steps per second a Govee light gets during a fade; some models lag behind if there are too many.</summary>
+    public enum GoveeSpeed { Slow, Normal, Fast }
+
+    /// <summary>A Govee light connected with the plugin. Its ID and address are never logged.</summary>
+    public sealed class GoveeLamp : NotifyBase
+    {
+        private string _name = "";
+        private bool _isSelected = true;
+        private bool _useColor = true;
+        private GoveeSpeed _speed = GoveeSpeed.Normal;
+
+        public string Id { get; set; } = "";
+        public string Model { get; set; } = "";
+        /// <summary>Last known address; it is searched again if it is no longer correct.</summary>
+        public string Address { get; set; } = "";
+        /// <summary>The interface does not know the name of the Govee app, so the user can set one.</summary>
+        public string Name { get { return _name; } set { Set(ref _name, (value ?? "").Trim()); Raise(nameof(DisplayName)); } }
+        /// <summary>Otherwise, the light is never switched.</summary>
+        public bool IsSelected { get { return _isSelected; } set { Set(ref _isSelected, value); } }
+        /// <summary>Otherwise, the light is only dimmed.</summary>
+        public bool UseColor { get { return _useColor; } set { Set(ref _useColor, value); } }
+        public GoveeSpeed Speed { get { return _speed; } set { Set(ref _speed, Enum.IsDefined(typeof(GoveeSpeed), value) ? value : GoveeSpeed.Normal); } }
+
+        [JsonIgnore] public int StepsPerSecond { get { return _speed == GoveeSpeed.Slow ? 5 : _speed == GoveeSpeed.Fast ? 20 : 10; } }
+        [JsonIgnore] public string ShortId { get { return Shorten(Id); } }
+        /// <summary>Distinguishes several lights of the same model.</summary>
+        [JsonIgnore] public string DefaultName { get { return (Model + " (" + ShortId + ")").Trim(); } }
+        [JsonIgnore] public string DisplayName { get { return _name.Length > 0 ? _name : DefaultName; } }
+
+        /// <summary>The last characters, as the whole ID is private.</summary>
+        internal static string Shorten(string id)
+        {
+            var text = (id ?? "").Replace(":", "");
+            return text.Length > 4 ? text.Substring(text.Length - 4) : text;
+        }
+    }
+
     /// <summary>All settings of the plugin; stored as PluginsData\Common\SimDaylight.Settings.json.</summary>
     public sealed class PluginSettings : NotifyBase
     {
@@ -359,6 +396,9 @@ namespace User.SimDaylightPlugin
         public bool SwitchOffOthers { get { return _switchOffOthers; } set { Set(ref _switchOffOthers, value); } }
         /// <summary>Devices without dimming (smart plugs) that are off during the control; all others are never switched.</summary>
         public List<string> PlugIds { get; set; } = new List<string>();
+
+        /// <summary>Connected Govee lights. Replaced as a whole, never modified.</summary>
+        public List<GoveeLamp> GoveeLamps { get; set; } = new List<GoveeLamp>();
 
         public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
         public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); } }
@@ -488,9 +528,14 @@ namespace User.SimDaylightPlugin
 
         [JsonIgnore] public bool IsPaired { get { return BridgeIp.Length > 0 && !string.IsNullOrEmpty(ProtectedKey); } }
 
+        /// <summary>At least one system has lights to control.</summary>
+        [JsonIgnore] public bool IsConfigured { get { return IsHueConfigured || IsGoveeConfigured; } }
+
+        [JsonIgnore] public bool IsGoveeConfigured { get { return GoveeLamps.Any(l => l.IsSelected); } }
+
         /// <summary>Bridge paired, room selected and at least one light to control.</summary>
         [JsonIgnore]
-        public bool IsConfigured
+        public bool IsHueConfigured
         {
             get { return IsPaired && RoomId.Length > 0 && (WholeRoom || (LightIds != null && LightIds.Count > 0)); }
         }
@@ -501,6 +546,7 @@ namespace User.SimDaylightPlugin
             LightIds = CleanIds(LightIds);
             PlugIds = CleanIds(PlugIds);
             ColorExcludedIds = CleanIds(ColorExcludedIds);
+            GoveeLamps = (GoveeLamps ?? new List<GoveeLamp>()).Where(l => l != null && !string.IsNullOrWhiteSpace(l.Id)).GroupBy(l => l.Id).Select(g => g.First()).ToList();
             var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))
                 .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)

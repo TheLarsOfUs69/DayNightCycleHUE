@@ -51,6 +51,7 @@ namespace LogicTest
                 Run("Errors and crash", () => TestErrors().Wait());
                 Run("Day/night test", () => TestCycle().Wait());
                 Run("Background loop", TestLoop);
+                Run("Govee lights", () => GoveeTests.Run(_folder, Check));
                 Run("HTTPS client", () => TestClient().Wait());
                 Run("Update", () => UpdateTests.Run(_folder, Check).Wait());
             }
@@ -679,7 +680,7 @@ namespace LogicTest
             // Every setting is either exported or excluded on purpose.
             var root = JObject.Parse(json);
             var exported = new[] { "Timing", "Brightness", "Color" }.SelectMany(n => ((JObject)root[n]).Properties().Select(p => p.Name)).ToList();
-            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "Simulations" };
+            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "GoveeLamps", "Simulations" };
             var settings = JObject.FromObject(s).Properties().Select(p => p.Name).ToList();
             Check(settings.OrderBy(n => n).SequenceEqual(exported.Concat(excluded).OrderBy(n => n)), "every setting is considered: " + string.Join(", ", settings.Except(exported).Except(excluded)));
 
@@ -1190,7 +1191,7 @@ namespace LogicTest
 
             // A light with colors, but without white tones
             var body = new JObject();
-            LightController.AddColor(body, new HueLight { X = 0.5, Y = 0.5 }, new LightTarget { Brightness = 50, Mirek = 250 });
+            HueOutput.AddColor(body, new HueLight { X = 0.5, Y = 0.5 }, new LightTarget { Brightness = 50, Mirek = 250 });
             Check(body["color_temperature"] == null && Math.Abs((double)body.SelectToken("color.xy.x") - 0.3805) < 0.002, "white as a color");
 
             // A repeated "on" contains the color; colors in the test
@@ -1700,7 +1701,7 @@ namespace LogicTest
 
         private static void TestRestoreBodies()
         {
-            Func<HueLight, HueLight, string> bodies = (saved, now) => LightController.RestoreBody(saved, now, 2000).ToString(Formatting.None);
+            Func<HueLight, HueLight, string> bodies = (saved, now) => HueOutput.RestoreBody(saved, now, 2000).ToString(Formatting.None);
             var white = new HueLight { On = true, Brightness = 50, Mirek = 300 };
             Check(!bodies(white, white).Contains("mirek"), "unchanged color is not sent");
             Check(bodies(white, new HueLight { On = true, Brightness = 50, X = 0.6, Y = 0.3 }).Contains("\"mirek\":300"), "color temperature");
@@ -1710,8 +1711,8 @@ namespace LogicTest
             red.GradientMode = "interpolated_palette";
             Check(bodies(red, white).Contains("\"gradient\":{\"points\":[{\"color\":{\"xy\":{\"x\":0.6,\"y\":0.3}}},{\"color\":{\"xy\":{\"x\":0.2,\"y\":0.1}}}],\"mode\":\"interpolated_palette\"}"), "gradient");
             Check(!bodies(red, red).Contains("gradient"), "unchanged gradient is not sent");
-            Check(LightController.RestoreBody(white, white, 2000, true).ToString().Contains("mirek"), "a color changed by the plugin is always restored");
-            var off = LightController.RestoreBody(new HueLight { On = false, Brightness = 77, X = 0.7, Y = 0.3 }, white, 2000);
+            Check(HueOutput.RestoreBody(white, white, 2000, true).ToString().Contains("mirek"), "a color changed by the plugin is always restored");
+            var off = HueOutput.RestoreBody(new HueLight { On = false, Brightness = 77, X = 0.7, Y = 0.3 }, white, 2000);
             Check((double)off.SelectToken("dimming.brightness") == 77 && (double)off.SelectToken("color.xy.x") == 0.7 && !(bool)off.SelectToken("on.on") && (int)off.SelectToken("dynamics.duration") == 0, "brightness and color together with off");
             Check(bodies(new HueLight { On = false }, new HueLight { On = true }) == "{\"on\":{\"on\":false}}", "plug: only off");
         }

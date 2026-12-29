@@ -1,0 +1,70 @@
+using System;
+
+namespace User.SimDaylightPlugin
+{
+    /// <summary>Color shown steadily by the color lights while it is being chosen or tested.</summary>
+    public sealed class ColorPreview
+    {
+        private const int MinBrightness = 30;
+
+        /// <param name="isMenu">Shown exactly as in the menu, with its brightness.</param>
+        public ColorPreview(Xy color, bool isMenu = false)
+        {
+            Color = color;
+            IsMenu = isMenu;
+        }
+
+        public Xy Color { get; private set; }
+        public bool IsMenu { get; private set; }
+
+        public double Brightness(PluginSettings settings)
+        {
+            return IsMenu ? settings.IdleBrightness : Math.Max(MinBrightness, settings.IdleBrightness);
+        }
+    }
+
+    /// <summary>What the lights are supposed to do at one moment. It is the same for all systems (Hue, Govee), which only differ in how they do it.</summary>
+    public sealed class LightFrame
+    {
+        public ControlMode Mode;
+        /// <summary>Time of the simulation or of the running test in minutes.</summary>
+        public double? Time;
+        public SimSchedule Schedule;
+        /// <summary>The running test; null if there is none.</summary>
+        public LightTest Test;
+        /// <summary>Has priority for the color lights; null if there is none.</summary>
+        public ColorPreview Preview;
+        /// <summary>The lights follow the simulation or a test.</summary>
+        public bool IsActive;
+
+        public bool UsesColor(PluginSettings settings)
+        {
+            return settings.ColorEnabled && Schedule != null && Schedule.UseColor;
+        }
+
+        /// <summary>The mode is delayed a little; the last value is kept while the time is missing for a moment.</summary>
+        public bool HasTarget { get { return Mode != ControlMode.Driving || (Time.HasValue && Schedule != null); } }
+
+        /// <param name="withColor">At least one light uses the color control.</param>
+        public LightTarget Target(PluginSettings settings, bool withColor)
+        {
+            var followsDaylight = Mode == ControlMode.Driving;
+            var target = followsDaylight
+                ? DaylightCurve.Target(Time.Value, Schedule, settings.NightBrightness, settings.DayBrightness, settings.MinimumBrightness)
+                : new LightTarget { Brightness = settings.IdleBrightness };
+            if (withColor)
+            {
+                if (followsDaylight) { ColorCurve.Apply(ref target, Time.Value, Schedule, settings); }
+                else { target.Mirek = ColorMath.Mirek(settings.IdleKelvin); }
+                // On track without a time of day, the white tone stays.
+                if (Mode == ControlMode.Idle && settings.MenuGlow)
+                {
+                    target.Glow = 1;
+                    target.GlowColor = ColorMath.FromHex(settings.MenuGlowColor);
+                }
+            }
+            if (followsDaylight) { CurveSmoothing.Apply(ref target, Time.Value, Schedule, settings); }
+            return target;
+        }
+    }
+}

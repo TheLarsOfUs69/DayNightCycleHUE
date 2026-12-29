@@ -5,12 +5,11 @@ namespace User.SimDaylightPlugin
     public enum CycleTestResult { None, Completed, Cancelled, GameStarted, Failed }
 
     /// <summary>
-    /// Simulated race for checking the settings with the real lights: a moment in the menu, start at 16:00,
-    /// then 24 hours in fast motion. The night is cut short, as nothing changes in it.
+    /// Simulated day for checking the settings with the real lights: 24 hours in fast motion from 16:00, without the menu.
+    /// The night is cut short, as nothing changes in it.
     /// </summary>
     public sealed class CycleTest : LightTest
     {
-        public const double MenuSeconds = 3;
         /// <summary>After this time in the dark, the clock jumps to the beginning of dawn.</summary>
         public const double NightSeconds = 5;
         /// <summary>From here to darkness it takes about 35 seconds.</summary>
@@ -35,9 +34,7 @@ namespace User.SimDaylightPlugin
         {
             if (!_startUtc.HasValue) { _startUtc = _lastUtc = utcNow; }
             var elapsed = (utcNow - _startUtc.Value).TotalSeconds;
-            var driving = elapsed >= MenuSeconds;
-            if (driving) { Advance(Math.Min((utcNow - _lastUtc).TotalSeconds, elapsed - MenuSeconds)); }
-            IsDriving = driving;
+            Advance((utcNow - _lastUtc).TotalSeconds);
             _lastUtc = utcNow;
             if (_travelled >= ClockTime.MinutesPerDay)
             {
@@ -45,11 +42,10 @@ namespace User.SimDaylightPlugin
                 return null;
             }
 
-            var remaining = RemainingSeconds() + Math.Max(0, MenuSeconds - elapsed);
-            _progress = (float)(elapsed / (elapsed + remaining));
+            _progress = (float)(elapsed / (elapsed + RemainingSeconds()));
             var time = Time(_travelled);
             TimeOfDay = (int)time;
-            return new GameSnapshot { GameActive = true, OnTrack = driving, TimeOfDay = time, Utc = utcNow };
+            return new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = time, Utc = utcNow };
         }
 
         /// <summary>The times are read on every step, as they may be changed during the test.</summary>

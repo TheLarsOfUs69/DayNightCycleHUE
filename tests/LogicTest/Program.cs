@@ -1063,6 +1063,23 @@ namespace LogicTest
             await r.Run(190, false, false, null);
             Check(r.Bridge.Commands.Any(c => c.StartsWith("light color ") && c.Contains("\"xy\"")) && r.Controller.TestResult == CycleTestResult.Completed && r.State() == before, "test with colors");
 
+            // Neither the menu glow nor the old color of a light that was off appears at the beginning or end of the test
+            r = ColorRig();
+            before = r.State();
+            r.Settings.MenuGlow = true;
+            r.Settings.NightBrightness = 0;
+            r.Controller.StartTest(new SimSchedule());
+            await r.Run(0.5, false, false, null);
+            var first = r.Bridge.Commands.Where(c => c.StartsWith("light off ")).Select(c => JObject.Parse(c.Substring(10))).ToList();
+            Check(first.Count == 2 && (bool)first[0].SelectToken("on.on") && (double)first[0].SelectToken("dimming.brightness") == 0 && (int)first[0].SelectToken("dynamics.duration") == 0
+                && (int)first[0].SelectToken("color_temperature.mirek") == 182 && first[1]["on"] == null && (double)first[1].SelectToken("dimming.brightness") > 50, "goes on in the right color: " + string.Join(" ", first));
+            await r.Run(190, false, false, null);
+            var menuGlow = ColorMath.FromHex(r.Settings.MenuGlowColor);
+            Check(r.Controller.TestResult == CycleTestResult.Completed && r.State() == before
+                && r.Bridge.Commands.Select(c => JObject.Parse(c.Substring(c.IndexOf("{", StringComparison.Ordinal)))).Where(c => c.SelectToken("color.xy") != null)
+                    .All(c => new Xy((double)c.SelectToken("color.xy.x"), (double)c.SelectToken("color.xy.y")).Differs(menuGlow, 0.005)), "test without the menu glow");
+            CheckNoFlash(r, "off", 2000);
+
             // Crash with colored lights
             await r.Run(3, true, true, 750);
             var next = new Rig(r.Path) { Bridge = r.Bridge };
@@ -1184,7 +1201,7 @@ namespace LogicTest
             await r.Run(5, false, false, null);
             r.Controller.StartTest(new SimSchedule());
             await r.Run(2, false, false, null);
-            Check(r.Bridge.Light("color").X > 0.69 && r.Bridge.Light("white").Mirek == 250, "color test during the day/night test");
+            Check(r.Bridge.Light("color").X > 0.69 && r.Bridge.Light("white").Mirek == 182, "color test during the day/night test: " + r.Bridge.Light("white").Mirek);
             r.Controller.Preview = null;
             r.Controller.Test.Cancel();
             await r.Run(1, false, false, null);
@@ -1457,7 +1474,7 @@ namespace LogicTest
 
         private static void TestRestoreBodies()
         {
-            Func<HueLight, HueLight, string> bodies = (saved, now) => string.Join(" ", LightController.RestoreBodies(saved, now, 2000).Select(b => b.ToString(Formatting.None)));
+            Func<HueLight, HueLight, string> bodies = (saved, now) => LightController.RestoreBody(saved, now, 2000).ToString(Formatting.None);
             var white = new HueLight { On = true, Brightness = 50, Mirek = 300 };
             Check(!bodies(white, white).Contains("mirek"), "unchanged color is not sent");
             Check(bodies(white, new HueLight { On = true, Brightness = 50, X = 0.6, Y = 0.3 }).Contains("\"mirek\":300"), "color temperature");
@@ -1467,9 +1484,10 @@ namespace LogicTest
             red.GradientMode = "interpolated_palette";
             Check(bodies(red, white).Contains("\"gradient\":{\"points\":[{\"color\":{\"xy\":{\"x\":0.6,\"y\":0.3}}},{\"color\":{\"xy\":{\"x\":0.2,\"y\":0.1}}}],\"mode\":\"interpolated_palette\"}"), "gradient");
             Check(!bodies(red, red).Contains("gradient"), "unchanged gradient is not sent");
-            Check(string.Join("", LightController.RestoreBodies(white, white, 2000, true)).Contains("mirek"), "a color changed by the plugin is always restored");
-            var off = LightController.RestoreBodies(new HueLight { On = false, Brightness = 77 }, white, 2000).ToList();
-            Check(off.Count == 2 && (double)off[0].SelectToken("dimming.brightness") == 77 && !(bool)off[1].SelectToken("on.on"), "brightness first, then off");
+            Check(LightController.RestoreBody(white, white, 2000, true).ToString().Contains("mirek"), "a color changed by the plugin is always restored");
+            var off = LightController.RestoreBody(new HueLight { On = false, Brightness = 77, X = 0.7, Y = 0.3 }, white, 2000);
+            Check((double)off.SelectToken("dimming.brightness") == 77 && (double)off.SelectToken("color.xy.x") == 0.7 && !(bool)off.SelectToken("on.on") && (int)off.SelectToken("dynamics.duration") == 0, "brightness and color together with off");
+            Check(bodies(new HueLight { On = false }, new HueLight { On = true }) == "{\"on\":{\"on\":false}}", "plug: only off");
         }
 
         private static async Task TestErrors()
@@ -1541,7 +1559,7 @@ namespace LogicTest
                 Check(longest >= 4.5 && longest <= 5.5, times + ": night of " + longest + " s");
                 Check(seen.Count >= brightMinutes / 10 - 1, times + ": the whole day is shown");
                 var nights = schedule.SunsetMinutes == 14 * 60 ? 2 : 1;
-                Check(Math.Abs(seconds - (3 + brightMinutes / 8.0 + 5 * nights)) < 1.5, times + ": duration " + seconds);
+                Check(Math.Abs(seconds - (brightMinutes / 8.0 + 5 * nights)) < 1.5, times + ": duration " + seconds);
                 Check(progress > 0.98 && test.Progress == 1, times + ": progress " + progress);
             }
         }
@@ -1555,12 +1573,11 @@ namespace LogicTest
             r.Settings.NightBrightness = 0;
             var schedule = new SimSchedule { Name = "Test" };
             Check(r.Controller.StartTest(schedule) && !r.Controller.StartTest(schedule), "starts only once, without the main switch");
-            await r.Run(2, false, false, null);
-            Near(60, r.Bridge.Light("desk").Brightness.Value, "menu first");
-            await r.Run(4, false, false, null);
+            await r.Run(0.5, false, false, null);
             var start = r.Bridge.Light("desk").Brightness.Value;
-            Check(start > 75 && start < 90, "race start in the afternoon: " + start);
-            Check(r.Controller.Test.TimeOfDay >= 960 && r.Controller.Test.TimeOfDay < 1000, "starts at 16:00");
+            Check(start > 75 && start < 90, "afternoon at once: " + start);
+            Check(r.Controller.Test.TimeOfDay >= 960 && r.Controller.Test.TimeOfDay < 970, "starts at 16:00");
+            await r.Run(5.5, false, false, null);
             await r.Run(34, false, false, null);
             Check(!r.Bridge.Light("desk").On, "off at night");
             var dusk = r.Bridge.Commands.Where(c => c.Contains("\"duration\":1250")).ToList();
@@ -1570,6 +1587,8 @@ namespace LogicTest
             await r.Run(45, false, false, null);
             Check(r.Controller.Test == null && r.Controller.TestResult == CycleTestResult.Completed, "completed");
             Check(r.State() == before && !r.Settings.Enabled, "state restored, switch unchanged");
+            Check(r.Bridge.Commands.All(c => !c.Contains("\"brightness\":60.0") && !c.Contains("\"brightness\":60}")), "never the brightness of the menu");
+            CheckNoFlash(r, "wall", 2000);
 
             r.Controller.StartTest(schedule);
             await r.Run(20, false, false, null);
@@ -1601,6 +1620,15 @@ namespace LogicTest
             Check(SimDaylight.IdentifyBody(new HueLight()).SelectToken("identify.action") != null, "light without signaling");
         }
 
+        /// <summary>A light that was off fades out and gets its own brightness and color only together with "off".</summary>
+        private static void CheckNoFlash(Rig r, string id, int fadeMs)
+        {
+            var last = r.Bridge.Commands.Where(c => c.StartsWith("light " + id + " ")).Select(c => JObject.Parse(c.Substring(c.IndexOf("{", StringComparison.Ordinal)))).ToList();
+            var fade = last.Count > 1 ? last[last.Count - 2] : new JObject();
+            Check((double?)fade.SelectToken("dimming.brightness") == 0 && fade["on"] == null && fade["color"] == null && (int)fade.SelectToken("dynamics.duration") == fadeMs, id + " fades out first: " + fade.ToString(Formatting.None));
+            Check((bool?)last.Last().SelectToken("on.on") == false, id + " is switched off with its own values: " + last.Last().ToString(Formatting.None));
+        }
+
         private static void TestLoop()
         {
             var r = new Rig();
@@ -1611,6 +1639,7 @@ namespace LogicTest
             Check(r.Bridge.Light("desk").Brightness == 100, "loop controls the lights");
             r.Controller.Stop(TimeSpan.FromSeconds(5));
             Check(r.State() == before, "restored when SimHub closes");
+            CheckNoFlash(r, "wall", 500);
 
             r = RepeatRig(true, 1);
             before = r.State();

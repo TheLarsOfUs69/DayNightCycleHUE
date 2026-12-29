@@ -9,6 +9,17 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.9.1] - 2026-12-29
+
+### Changed
+
+- The day-night cycle test starts directly at 16:00; the menu and its glow are no longer part of it.
+
+### Fixed
+
+- Lights that were off before a drive or a test lit up in their old color for a moment, e.g. in the one of the menu glow: at the beginning, they now go on in the right
+  color, and at the end, they fade out in their current one.
+
 ## [0.9.0] - 2026-12-29
 
 ### Changed

@@ -45,6 +45,7 @@ follow the theme and the accent color of SimHub. Hints are behind the info symbo
 - Only the selected room, zone, group or entertainment area is touched. Its lights that are not selected are off during the control (can be switched off).
 - Smart plugs and other devices without dimming are never switched unless they are selected individually. Selected ones are
   off during the control and return to their previous state afterwards.
+- Lights that were off before fade out in their current color. They keep their own brightness and color for the next time they are switched on.
 - Running dynamic scenes may not continue exactly as before.
 
 The time comes from SimHub's `GameData.TimeOfDay`. SimHub provides it for Assetto Corsa EVO, Assetto Corsa Rally,
@@ -173,8 +174,8 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 
 ## Day-night cycle test
 
-The button on the tab **Light & Color Settings** checks the settings with the real lights, without a sim: 3 seconds of idle brightness, start at
-16:00, then 24 hours in fast motion (8 minutes per second), and finally the previous state of the lights. After 5 seconds of
+The button on the tab **Light & Color Settings** checks the settings with the real lights, without a sim: 24 hours in
+fast motion (8 minutes per second), starting at 16:00, and finally the previous state of the lights. The menu is not part of it. After 5 seconds of
 night, the clock jumps to the beginning of dawn; with the default times, the test takes a little more than 2 minutes. It uses the times of the active sim;
 changes apply immediately. Only the interval is fixed: one command per second, longer for many individually selected lights.
 The test does not depend on the main switch or the switch of the sim and ends when a sim starts.

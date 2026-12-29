@@ -48,6 +48,8 @@ namespace User.SimDaylightPlugin
         /// <summary>The preview only concerns a few lights and should follow the mouse.</summary>
         private static readonly TimeSpan PreviewDistance = TimeSpan.FromMilliseconds(400);
         private const int MinPreviewBrightness = 30;
+        /// <summary>Lights that were off fade out in this time when SimHub closes.</summary>
+        private const int ClosingFadeMs = 500;
         /// <summary>Unchanged values are repeated so that lights switched by hand follow again.</summary>
         private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(60);
         /// <summary>Distance of the additional switching commands.</summary>
@@ -244,7 +246,7 @@ namespace User.SimDaylightPlugin
                     Task.Run(async () =>
                     {
                         await _loop.ConfigureAwait(false);
-                        if (_snapshot != null) { await RestoreAsync(DateTime.UtcNow, limit.Token).ConfigureAwait(false); }
+                        if (_snapshot != null) { await RestoreAsync(DateTime.UtcNow, limit.Token, true).ConfigureAwait(false); }
                         await FinishRepeatsAsync(limit.Token).ConfigureAwait(false);
                     }).Wait(timeout + TimeSpan.FromSeconds(1));
                 }
@@ -298,7 +300,7 @@ namespace User.SimDaylightPlugin
                 {
                     game = simulated;
                     schedule = test.Schedule;
-                    mode = simulated.OnTrack ? ControlMode.Driving : ControlMode.Idle;
+                    mode = ControlMode.Driving;
                 }
             }
 
@@ -565,9 +567,16 @@ namespace User.SimDaylightPlugin
 
             // "On" is only sent to lights that are off: some devices of other manufacturers change their
             // brightness for a moment with every "on", which looks like pumping while dimming.
-            var bodies = lights.Select(l => TargetBody(target, l, colorIds, off.Contains(l.Id), BeginsWithGlow(target, l, colorIds) ? 0 : fadeMs)).ToList();
             // Before sending: after an error in between, some of them already show the new color.
             if (!target.IsOff) { _colored.UnionWith(lights.Select(l => l.Id).Where(colorIds.Contains)); }
+            // Color lights that are off would go on in their last color, e.g. the menu glow, and fade from there.
+            var started = new HashSet<string>();
+            foreach (var light in lights.Where(l => !target.IsOff && fadeMs > 0 && off.Contains(l.Id) && l.CanColor && colorIds.Contains(l.Id) && !BeginsWithGlow(target, l, colorIds)))
+            {
+                await PutLightAsync(bridge, light.Id, StartBody(target, light), token).ConfigureAwait(false);
+                started.Add(light.Id);
+            }
+            var bodies = lights.Select(l => TargetBody(target, l, colorIds, off.Contains(l.Id) && !started.Contains(l.Id), BeginsWithGlow(target, l, colorIds) ? 0 : fadeMs)).ToList();
             if (_settings.TurnOnLights && _plan.GroupId.Length > 0 && _shown == null && bodies.All(b => JToken.DeepEquals(b, bodies[0])))
             {
                 try { await bridge.PutGroupAsync(_plan.GroupId, bodies[0], token).ConfigureAwait(false); }
@@ -612,6 +621,16 @@ namespace User.SimDaylightPlugin
         {
             return _switchedOff.Contains(light.Id) && light.CanColor && colorIds.Contains(light.Id)
                 && target.Glow > 0 && !target.IsOff && target.ColorBrightness <= _settings.MinimumBrightness + 10;
+        }
+
+        /// <summary>Switches a light on with the right color at the lowest brightness, from where it fades.</summary>
+        private static JObject StartBody(LightTarget target, HueLight light)
+        {
+            var body = Fade(0);
+            body["on"] = OnState(true);
+            body["dimming"] = Dimming(0);
+            AddColor(body, light, target);
+            return body;
         }
 
         /// <summary>Only lights that can show the glow are boosted.</summary>
@@ -759,7 +778,12 @@ namespace User.SimDaylightPlugin
 
         // ---------- Restore ----------
 
-        private async Task RestoreAsync(DateTime utcNow, CancellationToken token)
+        /// <summary>
+        /// Lights that were off fade out in their current color first. Their own brightness and color are only accepted together with "off"
+        /// or while they are on, which would be visible as a flash at full brightness.
+        /// </summary>
+        /// <param name="closing">SimHub closes: there is only time for a short fade.</param>
+        private async Task RestoreAsync(DateTime utcNow, CancellationToken token, bool closing = false)
         {
             var snapshot = _snapshot;
             if (snapshot == null) { return; }
@@ -770,56 +794,71 @@ namespace User.SimDaylightPlugin
                 return;
             }
 
+            // Nothing is controlled any more, the overview shows no values.
+            _target = null;
+            _highest = null;
             var bridge = Bridge();
             var current = (await bridge.GetLightsAsync(token).ConfigureAwait(false)).ToDictionary(l => l.Id);
-            foreach (var saved in snapshot.Lights)
+            var lights = snapshot.Lights.Where(l => current.ContainsKey(l.Id)).ToList();
+            var fading = lights.Where(l => !l.On && l.CanDim && current[l.Id].On).ToList();
+            var fadeOutMs = closing ? Math.Min(ClosingFadeMs, TransitionMs) : TransitionMs;
+            foreach (var saved in lights)
             {
-                HueLight now;
-                if (!current.TryGetValue(saved.Id, out now)) { continue; }
-                var switched = saved.On != now.On || _repeats.ContainsKey(saved.Id);
-                JObject last = null;
-                foreach (var body in RestoreBodies(saved, now, TransitionMs, _colored.Contains(saved.Id)))
-                {
-                    await PutLightAsync(bridge, saved.Id, body, token).ConfigureAwait(false);
-                    last = body;
-                }
-                if (switched) { QueueRepeat(saved.Id, saved.On, last, saved.On && saved.CanDim ? TransitionMs : 0, utcNow); }
+                if (fading.Contains(saved)) { await PutLightAsync(bridge, saved.Id, FadeOutBody(fadeOutMs), token).ConfigureAwait(false); }
+                else { await RestoreLightAsync(bridge, saved, current[saved.Id], utcNow, token).ConfigureAwait(false); }
             }
+            if (fading.Count > 0) { await _delay(TimeSpan.FromMilliseconds(fadeOutMs), token).ConfigureAwait(false); }
+            foreach (var saved in fading) { await RestoreLightAsync(bridge, saved, current[saved.Id], utcNow, token).ConfigureAwait(false); }
             ClearSnapshot();
             _restored = snapshot;
             _restoredUtc = utcNow;
             Log.Info("Control ended, state of " + snapshot.Lights.Count + " devices restored");
         }
 
+        private async Task RestoreLightAsync(IHueBridge bridge, HueLight saved, HueLight now, DateTime utcNow, CancellationToken token)
+        {
+            var body = RestoreBody(saved, now, TransitionMs, _colored.Contains(saved.Id));
+            await PutLightAsync(bridge, saved.Id, body, token).ConfigureAwait(false);
+            if (saved.On != now.On || _repeats.ContainsKey(saved.Id)) { QueueRepeat(saved.Id, saved.On, body, saved.On && saved.CanDim ? TransitionMs : 0, utcNow); }
+        }
+
+        /// <summary>The bridge replaces 0 % by the lowest brightness of the light. It stays on, as it accepts no color afterwards otherwise.</summary>
+        private static JObject FadeOutBody(int fadeMs)
+        {
+            var body = Fade(fadeMs);
+            body["dimming"] = Dimming(0);
+            return body;
+        }
+
         /// <summary>
-        /// Commands that restore a light. On/off and brightness are always sent, as the bridge may still report
+        /// Command that restores a light. On/off and brightness are always sent, as the bridge may still report
         /// old values shortly after a command; the color only if it differs, so that effects are not interrupted.
         /// </summary>
         /// <param name="colored">The plugin has changed the color: it is always sent.</param>
-        internal static IEnumerable<JObject> RestoreBodies(HueLight saved, HueLight now, int fadeMs, bool colored = false)
+        internal static JObject RestoreBody(HueLight saved, HueLight now, int fadeMs, bool colored = false)
         {
             var restoreColor = colored || ColorDiffers(saved, now);
             if (!saved.On)
             {
-                // Set the old brightness and color first so that they apply when the light is switched on the next time.
-                // If the light is already off, this depends on the lamp; switching it on for this would be a visible flash.
-                var first = Fade(0);
+                // In one command with "off", the light keeps the old brightness and color for the next time it is switched on.
+                // If it is already off, it ignores them; switching it on for this would be a visible flash.
+                var off = Fade(0);
                 if (saved.Brightness.HasValue && saved.Brightness.Value > 0
                     && (now.On || Math.Abs(saved.Brightness.Value - (now.Brightness ?? 0)) >= 0.5))
                 {
-                    first["dimming"] = Dimming(saved.Brightness.Value);
+                    off["dimming"] = Dimming(saved.Brightness.Value);
                 }
-                if (restoreColor) { AddSavedColor(first, saved); }
-                if (first.Count > 1) { yield return first; }
-                yield return new JObject { ["on"] = OnState(false) };
-                yield break;
+                if (restoreColor) { AddSavedColor(off, saved); }
+                if (off.Count == 1) { return SwitchOffBody(); }
+                off["on"] = OnState(false);
+                return off;
             }
 
             var body = saved.CanDim ? Fade(fadeMs) : new JObject();
             body["on"] = OnState(true);
             if (saved.Brightness.HasValue) { body["dimming"] = Dimming(saved.Brightness.Value); }
             if (restoreColor) { AddSavedColor(body, saved); }
-            yield return body;
+            return body;
         }
 
         private static bool ColorDiffers(HueLight saved, HueLight now)

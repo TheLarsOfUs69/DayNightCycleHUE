@@ -114,4 +114,8 @@
   first command of the dawn has no fade, as the lamp would otherwise fade from its last color. The boost still fades.
 - The color wheel uses the gamut of the lights, not sRGB: with sRGB, the colors looked much paler than in the Hue app (confirmed).
 - Brightness and color are sent in one command per light; a room command is only used if it is the same for all lights.
+- The day-night cycle test only shows the day and night: no menu and no menu glow at its beginning or end (decided by the user).
+- Lights that are off ignore brightness and color (`attribute_may_have_no_effect`, confirmed with a lamp of the user), but keep them if they are in the same command as
+  `"on": false`. Lights that were off before therefore fade to the lowest brightness first and then get everything in one command; never send their color separately.
+  When a light with colors is switched on, it starts at the lowest brightness with the right color (`StartBody`), as it would fade from its last color otherwise.
 - After a restore, the saved state counts for a few seconds instead of the bridge's answer, which may still contain the plugin's color.

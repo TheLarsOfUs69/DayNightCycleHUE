@@ -11,7 +11,6 @@ namespace User.SimDaylightPlugin
         public const double Speed = 8;
 
         private volatile int _timeOfDay;
-        private volatile bool _isDriving;
         private volatile bool _cancelled;
 
         protected LightTest(SimSchedule schedule)
@@ -23,9 +22,6 @@ namespace User.SimDaylightPlugin
 
         /// <summary>Simulated time in minutes.</summary>
         public int TimeOfDay { get { return _timeOfDay; } protected set { _timeOfDay = value; } }
-
-        /// <summary>False while the test simulates the menu.</summary>
-        public bool IsDriving { get { return _isDriving; } protected set { _isDriving = value; } }
 
         /// <summary>Counts the restarts; the lights fade back to the beginning.</summary>
         public int Pass { get; protected set; }
@@ -69,7 +65,6 @@ namespace User.SimDaylightPlugin
         {
             _settings = settings;
             IsSunset = isSunset;
-            IsDriving = true;
             TimeOfDay = (int)Time(0);
         }
 

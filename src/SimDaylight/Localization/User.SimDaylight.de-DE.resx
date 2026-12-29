@@ -341,7 +341,7 @@
     <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt, so oft wie daneben eingestellt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Simuliert mit den echten Lichtern einen Rennstart um 16:00 Uhr und läuft dann mit den Zeiten der aktiven Sim im Zeitraffer durch 24 Stunden. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während eine Sim läuft, ist der Test nicht verfügbar.</value>
+    <value>Läuft mit den echten Lichtern im Zeitraffer durch 24 Stunden, beginnend um 16:00 Uhr, mit den Zeiten der aktiven Sim. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während eine Sim läuft, ist der Test nicht verfügbar.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Test starten</value>

@@ -226,7 +226,7 @@ namespace User.SimDaylightPlugin
             else if (brightness > 0 && schedule != null && Settings.ColorEnabled && schedule.UseColor)
             {
                 var time = CurrentTime;
-                var isDriving = time.HasValue && (test != null ? test.IsDriving : controller.Mode == ControlMode.Driving);
+                var isDriving = time.HasValue && (test != null || controller.Mode == ControlMode.Driving);
                 color = isDriving ? ColorCurve.TargetAt(time.Value, schedule, Settings).Color
                     : Settings.MenuGlow ? ColorMath.FromHex(Settings.MenuGlowColor) : ColorMath.FromKelvin(Settings.IdleKelvin);
             }

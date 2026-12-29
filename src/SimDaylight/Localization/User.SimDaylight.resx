@@ -341,7 +341,7 @@
     <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Simulates a race start at 16:00 with the real lights and then runs through 24 hours in fast motion, using the times of the active sim. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a sim is running.</value>
+    <value>Runs through 24 hours in fast motion with the real lights, starting at 16:00, using the times of the active sim. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a sim is running.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Start Test</value>

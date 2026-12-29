@@ -77,22 +77,6 @@ namespace User.SimDaylightPlugin
 
         public bool CanSelect { get { return _changed != null; } }
 
-        /// <summary>Its row also has the headings.</summary>
-        public bool IsFirst { get; set; }
-        /// <summary>Only for the list of the Hue lights.</summary>
-        public PluginSettings Settings { get; set; }
-
-        public int MaxBrightness
-        {
-            get { return Settings != null ? Settings.MaximumOf(Light.Id) : 100; }
-            set
-            {
-                if (Settings == null || value == MaxBrightness) { return; }
-                Settings.SetMaximum(Light.Id, value);
-                Raise(nameof(MaxBrightness));
-            }
-        }
-
         public bool IsSelected
         {
             get { return _isSelected; }
@@ -155,6 +139,7 @@ namespace User.SimDaylightPlugin
             InitializeComponent();
             DataContext = this;
             // The lights are only connected once, but without them, the settings have no effect.
+            CalibrationWheel.SelectedColor = ScreenColor(_calibration.Color);
             MainTabs.SelectedItem = HasConnection ? SettingsTab : BridgeTab;
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
@@ -516,7 +501,7 @@ namespace User.SimDaylightPlugin
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _timer.Stop();
-            _menuTest = false;
+            _menuTest = _isCalibrating = false;
             CancelGlowTest();
             ColorPopup.IsOpen = false;
             EndRename(false);
@@ -546,6 +531,7 @@ namespace User.SimDaylightPlugin
                         CancelGlowTest();
                     }
                     UpdatePreview();
+                    Refresh();
                     break;
                 case nameof(PluginSettings.SunriseGlow):
                     if (!Settings.SunriseGlow) { EndGlow("Sunrise", IsGlowTest(false)); }
@@ -626,7 +612,7 @@ namespace User.SimDaylightPlugin
         private void Refresh()
         {
             // The color test was ended by the plugin, e.g. because the bridge was removed.
-            if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _menuTest = false; }
+            if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _menuTest = _isCalibrating = false; }
             _statusText = BuildStatus();
             _errorText = BuildError();
             UpdateLamps();
@@ -647,6 +633,7 @@ namespace User.SimDaylightPlugin
             if (IsTesting) { return Loc.T("Status_Test"); }
             if (IsGlowTest(false)) { return Loc.T("Status_TestSunrise"); }
             if (IsGlowTest(true)) { return Loc.T("Status_TestSunset"); }
+            if (_isCalibrating) { return Loc.T("Status_Calibration"); }
             if (controller != null && controller.Preview != null && controller.IsControlling && controller.Mode == ControlMode.NoGame) { return Loc.T("Status_Preview"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
             if (controller == null) { return ""; }
@@ -686,14 +673,9 @@ namespace User.SimDaylightPlugin
             {
                 if (!light.CanDim) { Plugs.Add(new LightItem(light, Settings.PlugIds.Contains(light.Id), SaveSelection)); }
                 // While the whole room is controlled, all lights are shown as selected.
-                else
-                {
-                    var whole = Settings.WholeRoom;
-                    Lights.Add(new LightItem(light, whole || Settings.LightIds.Contains(light.Id), whole ? null : (Action)SaveSelection) { Settings = Settings, IsFirst = Lights.Count == 0 });
-                }
+                else if (Settings.WholeRoom) { Lights.Add(new LightItem(light, true, null)); }
+                else { Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), SaveSelection)); }
             }
-            HueNameWidth = NameWidth(Lights.Select(l => l.Name)) + CheckWidth;
-            Raise(nameof(HueNameWidth));
             ShowColorLights();
         }
 
@@ -705,7 +687,8 @@ namespace User.SimDaylightPlugin
                 var capable = light.CanWhite || light.CanColor;
                 ColorLights.Add(new LightItem(light, capable && !Settings.ColorExcludedIds.Contains(light.Id), capable ? SaveColorLights : (Action)null));
             }
-            foreach (var lamp in Settings.GoveeLamps.Where(l => l.IsSelected)) { ColorLights.Add(new LightItem(lamp, SaveColorLights)); }
+            foreach (var lamp in Settings.GoveeLamps.Where(l => l.IsControlled)) { ColorLights.Add(new LightItem(lamp, SaveColorLights)); }
+            ShowCalibration();
             UpdatePreview();
         }
 
@@ -842,6 +825,7 @@ namespace User.SimDaylightPlugin
             if (IsTesting) { _plugin.CancelTest(); }
             else
             {
+                IsCalibrating = false;
                 _plugin.StartTest();
                 SelectedSimulation = _plugin.ActiveSimulation;
             }
@@ -895,6 +879,7 @@ namespace User.SimDaylightPlugin
         private void ColorTest_Click(object sender, RoutedEventArgs e)
         {
             var glow = (string)((FrameworkElement)sender).Tag;
+            IsCalibrating = false;
             if (glow == "Menu")
             {
                 _menuTest = !_menuTest;
@@ -924,13 +909,15 @@ namespace User.SimDaylightPlugin
             var controller = _plugin.Controller;
             if (controller == null) { return; }
             if (!HasColorLight) { _menuTest = false; }
-            controller.Preview = HasColorLight ? BuildPreview() : null;
+            if (!HasCalibration) { _isCalibrating = false; }
+            controller.Preview = BuildPreview();
         }
 
         private ColorPreview BuildPreview()
         {
             // The color being chosen is shown steadily, so that it can be judged.
-            if (ColorPopup.IsOpen) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
+            if (ColorPopup.IsOpen && HasColorLight) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
+            if (_isCalibrating) { return _calibration; }
             return _menuTest ? new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true) : null;
         }
 
@@ -992,7 +979,7 @@ namespace User.SimDaylightPlugin
             foreach (var name in new[]
             {
                 nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(EnabledText), nameof(CanSwitch), nameof(IsIdle), nameof(HasHue), nameof(HasGovee), nameof(HasConnection), nameof(HasNoConnection),
-                nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
+                nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasCalibration), nameof(HasCorrection), nameof(IsCalibrating), nameof(CalibrationText), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
                 nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)

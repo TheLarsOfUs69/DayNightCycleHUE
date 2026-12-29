@@ -2,7 +2,10 @@ using System;
 
 namespace User.SimDaylightPlugin
 {
-    /// <summary>Color shown steadily by the color lights while it is being chosen or tested.</summary>
+    /// <summary>
+    /// Color shown steadily by the color lights while it is being chosen or tested. During the calibration, all controlled lights show it or a white with
+    /// their maximum brightness.
+    /// </summary>
     public sealed class ColorPreview
     {
         private const int MinBrightness = 30;
@@ -14,12 +17,42 @@ namespace User.SimDaylightPlugin
             IsMenu = isMenu;
         }
 
+        public static ColorPreview Calibration(Xy color)
+        {
+            return new ColorPreview(color) { IsCalibration = true };
+        }
+
+        public static ColorPreview Calibration(int kelvin)
+        {
+            return new ColorPreview(ColorMath.FromKelvin(kelvin)) { IsCalibration = true, Kelvin = kelvin };
+        }
+
         public Xy Color { get; private set; }
         public bool IsMenu { get; private set; }
+        public bool IsCalibration { get; private set; }
+        /// <summary>0 for a color.</summary>
+        public int Kelvin { get; private set; }
+
+        /// <summary>For lights that show no colors, there is always a white.</summary>
+        public LightTarget Target
+        {
+            get { return new LightTarget { Mirek = ColorMath.Mirek(Kelvin > 0 ? Kelvin : 4000), Glow = Kelvin > 0 ? 0 : 1, GlowColor = Color }; }
+        }
+
+        /// <param name="usesColor">The light shows the colors of the plugin.</param>
+        public bool Includes(bool usesColor)
+        {
+            return usesColor || IsCalibration;
+        }
+
+        public bool IsSame(ColorPreview other)
+        {
+            return IsCalibration == other.IsCalibration && Kelvin == other.Kelvin && !Color.Differs(other.Color, 0.0005);
+        }
 
         public double Brightness(PluginSettings settings)
         {
-            return IsMenu ? settings.IdleBrightness : Math.Max(MinBrightness, settings.IdleBrightness);
+            return IsCalibration ? 100 : IsMenu ? settings.IdleBrightness : Math.Max(MinBrightness, settings.IdleBrightness);
         }
     }
 

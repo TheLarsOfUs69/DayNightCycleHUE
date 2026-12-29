@@ -248,6 +248,7 @@
 
     <!-- Small bar to choose one of a few steps, looks like the tabs -->
     <Style TargetType="ListBoxItem" x:Key="Step">
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -256,7 +257,7 @@
                     <Grid Background="Transparent">
                         <Border x:Name="Fill" CornerRadius="6" Background="{DynamicResource AccentColorBrush}" Opacity="0" />
                         <Border x:Name="Shine" CornerRadius="6" Background="{StaticResource Sheen}" Opacity="0" />
-                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0">
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" Visibility="Hidden" />
                             <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" HorizontalAlignment="Center" Opacity="0.75" />
                         </Grid>

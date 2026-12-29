@@ -182,7 +182,7 @@ namespace User.SimDaylightPlugin.Hue
             var control = active || onlyPreview;
             try
             {
-                if (_snapshot != null && (!control || _snapshot.Selection != Selection(onlyPreview)))
+                if (_snapshot != null && (!control || _snapshot.Selection != Selection(onlyPreview ? preview : null)))
                 {
                     await RestoreAsync(utcNow, token).ConfigureAwait(false);
                     Succeeded();
@@ -195,9 +195,9 @@ namespace User.SimDaylightPlugin.Hue
                     await RepeatAsync(utcNow, token).ConfigureAwait(false);
                     return;
                 }
-                if (_plan == null) { await TakeOverAsync(onlyPreview, utcNow, token).ConfigureAwait(false); }
+                if (_plan == null) { await TakeOverAsync(onlyPreview ? preview : null, utcNow, token).ConfigureAwait(false); }
                 if (_plan == null) { return; }
-                var shown = preview != null ? _plan.Lights.Where(l => l.CanColor && UsesColor(l)).ToList() : new List<HueLight>();
+                var shown = preview != null ? _plan.Lights.Where(l => preview.Includes(l.CanColor && UsesColor(l))).ToList() : new List<HueLight>();
                 if (_shown != null && !_shown.Ids.SetEquals(shown.Select(l => l.Id))) { await EndPreviewAsync(token).ConfigureAwait(false); }
                 if (shown.Count > 0) { await PreviewAsync(preview, shown, utcNow, token).ConfigureAwait(false); }
                 if (active) { await ApplyAsync(frame, utcNow, token).ConfigureAwait(false); }
@@ -221,12 +221,13 @@ namespace User.SimDaylightPlugin.Hue
 
         // ---------- Take over ----------
 
-        private string Selection(bool preview)
+        /// <param name="preview">Null if the lights follow the daylight.</param>
+        private string Selection(ColorPreview preview)
         {
             var lights = _settings.WholeRoom ? "*" : string.Join(",", _settings.LightIds.OrderBy(x => x, StringComparer.Ordinal));
             var plugs = string.Join(",", _settings.PlugIds.OrderBy(x => x, StringComparer.Ordinal));
             var selection = string.Join("|", _settings.BridgeId, _settings.RoomId, lights, _settings.SwitchOffOthers, plugs);
-            return preview ? "preview|" + string.Join(",", _settings.ColorExcludedIds) + "|" + selection : selection;
+            return preview != null ? (preview.IsCalibration ? "calibration|" : "preview|") + string.Join(",", _settings.ColorExcludedIds) + "|" + selection : selection;
         }
 
         private bool UsesColor(HueLight light)
@@ -241,8 +242,8 @@ namespace User.SimDaylightPlugin.Hue
             return bridge;
         }
 
-        /// <param name="preview">Only the color lights are concerned; nothing else is switched.</param>
-        private async Task TakeOverAsync(bool preview, DateTime utcNow, CancellationToken token)
+        /// <param name="preview">Only its lights are concerned; nothing else is switched. Null if the lights follow the daylight.</param>
+        private async Task TakeOverAsync(ColorPreview preview, DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
             var selection = Selection(preview);
@@ -265,9 +266,9 @@ namespace User.SimDaylightPlugin.Hue
             // Smart plugs count as lights, too. Only those selected explicitly are switched: the sim itself could be connected to one.
             var plugIds = _settings.PlugIds;
             var plugs = inRoom.Where(l => !l.CanDim && plugIds.Contains(l.Id)).ToList();
-            if (preview)
+            if (preview != null)
             {
-                lights = lights.Where(l => l.CanColor && UsesColor(l)).ToList();
+                lights = lights.Where(l => preview.Includes(l.CanColor && UsesColor(l))).ToList();
                 if (lights.Count == 0) { return; }
                 dimmable = lights;
                 plugs.Clear();
@@ -281,7 +282,7 @@ namespace User.SimDaylightPlugin.Hue
                 var snapshot = new LightSnapshot { BridgeId = _settings.BridgeId, Selection = selection, Lights = devices };
                 SaveSnapshot(snapshot);
                 _snapshot = snapshot;
-                Log.Info((preview ? "Color preview started: " : "Control started: ") + lights.Count + " lights, state of " + devices.Count + " devices saved");
+                Log.Info((preview != null ? "Color preview started: " : "Control started: ") + lights.Count + " lights, state of " + devices.Count + " devices saved");
             }
 
             // Everything else that would disturb the effect. Lights switched on by hand later stay on.
@@ -373,14 +374,14 @@ namespace User.SimDaylightPlugin.Hue
                     Ids = new HashSet<string>(lights.Select(l => l.Id)),
                     WereOff = lights.Select(l => l.Id).Where(id => !_settings.TurnOnLights && off.Contains(id) && !_switchedOff.Contains(id)).ToList()
                 };
-                _colored.UnionWith(_shown.Ids);
+                _colored.UnionWith(lights.Where(UsesColor).Select(l => l.Id));
                 // A repeated switching command would replace the preview.
                 foreach (var light in lights) { _repeats.Remove(light.Id); }
             }
-            else if (!preview.Color.Differs(_shown.Preview.Color, 0.0005) && brightness == _shown.Brightness && ReferenceEquals(maximums, _shown.Maximums)) { return; }
+            else if (preview.IsSame(_shown.Preview) && brightness == _shown.Brightness && ReferenceEquals(maximums, _shown.Maximums)) { return; }
             else if (utcNow - _shown.SentUtc < PreviewDistance) { return; }
 
-            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview.Color, PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id)), off.Contains(light.Id)), token).ConfigureAwait(false); }
+            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview, light, PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id)), off.Contains(light.Id)), token).ConfigureAwait(false); }
             _shown.Preview = preview;
             _shown.Brightness = brightness;
             _shown.Maximums = maximums;
@@ -389,12 +390,12 @@ namespace User.SimDaylightPlugin.Hue
         }
 
         /// <summary>The bridge replaces 0 % by the lowest brightness of the light; it stays on.</summary>
-        private static JObject PreviewBody(Xy color, double brightness, bool switchOn)
+        private JObject PreviewBody(ColorPreview preview, HueLight light, double brightness, bool switchOn)
         {
             var body = Fade(0);
             if (switchOn) { body["on"] = OnState(true); }
             body["dimming"] = Dimming(brightness);
-            body["color"] = Color(color);
+            if (UsesColor(light)) { AddColor(body, light, preview.Target); }
             return body;
         }
 

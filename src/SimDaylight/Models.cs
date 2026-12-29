@@ -283,11 +283,14 @@ namespace User.SimDaylightPlugin
     /// <summary>How many steps per second a Govee light gets during a fade; some models lag behind if there are too many.</summary>
     public enum GoveeSpeed { Slow, Normal, Fast }
 
+    /// <summary>The light follows the daylight, is off during the control or is never switched.</summary>
+    public enum GoveeUse { Control, SwitchOff, Ignore }
+
     /// <summary>A Govee light connected with the plugin. Its ID and address are never logged.</summary>
     public sealed class GoveeLamp : NotifyBase
     {
         private string _name = "";
-        private bool _isSelected = true;
+        private GoveeUse _use = GoveeUse.Control;
         private bool _useColor = true;
         private GoveeSpeed _speed = GoveeSpeed.Normal;
         private int _maxBrightness = 100;
@@ -298,8 +301,8 @@ namespace User.SimDaylightPlugin
         public string Address { get; set; } = "";
         /// <summary>The interface does not know the name of the Govee app, so the user can set one.</summary>
         public string Name { get { return _name; } set { Set(ref _name, value ?? ""); Raise(nameof(DisplayName)); } }
-        /// <summary>Otherwise, the light is never switched.</summary>
-        public bool IsSelected { get { return _isSelected; } set { Set(ref _isSelected, value); } }
+        public GoveeUse Use { get { return _use; } set { Set(ref _use, Enum.IsDefined(typeof(GoveeUse), value) ? value : GoveeUse.Control); } }
+        [JsonIgnore] public bool IsControlled { get { return _use == GoveeUse.Control; } }
         /// <summary>Otherwise, the light is only dimmed.</summary>
         public bool UseColor { get { return _useColor; } set { Set(ref _useColor, value); } }
         public GoveeSpeed Speed { get { return _speed; } set { Set(ref _speed, Enum.IsDefined(typeof(GoveeSpeed), value) ? value : GoveeSpeed.Normal); } }
@@ -339,6 +342,7 @@ namespace User.SimDaylightPlugin
         /// <summary>Limits of the glow bias in percent, so that both colors are always fully reached; the slider has the same ones.</summary>
         public const int MinBias = 20, MaxBias = 80;
         private const int DefaultBias = 50;
+        private const int DefaultCorrection = 50;
         private const string DefaultSunriseStartColor = "#6E9BFF";
         private const string DefaultSunriseColor = "#FF8C69";
         private const string DefaultSunsetStartColor = "#FFA820";
@@ -374,6 +378,7 @@ namespace User.SimDaylightPlugin
         private string _sunsetGlowColor = DefaultSunsetColor;
         private int _sunriseGlowBias = DefaultBias;
         private int _sunsetGlowBias = DefaultBias;
+        private int _goveeCorrection = DefaultCorrection;
         private bool _menuGlow;
         private string _menuGlowColor = DefaultMenuColor;
         private bool _sunriseBoostEnabled;
@@ -433,6 +438,11 @@ namespace User.SimDaylightPlugin
 
         /// <summary>Connected Govee lights. Replaced as a whole, never modified.</summary>
         public List<GoveeLamp> GoveeLamps { get; set; } = new List<GoveeLamp>();
+
+        /// <summary>How strongly the colors for Govee lights are corrected in percent, so that they do not look paler than those of the Hue lights.</summary>
+        public int GoveeCorrection { get { return _goveeCorrection; } set { Set(ref _goveeCorrection, Clamp(value, 0, 100)); } }
+        /// <summary>1: values of the screen unchanged; 2.2: the light uses them directly as its power.</summary>
+        [JsonIgnore] public double GoveeExponent { get { return 1 + _goveeCorrection * 0.012; } }
 
         public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
         public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); } }
@@ -565,7 +575,7 @@ namespace User.SimDaylightPlugin
         /// <summary>At least one system has lights to control.</summary>
         [JsonIgnore] public bool IsConfigured { get { return IsHueConfigured || IsGoveeConfigured; } }
 
-        [JsonIgnore] public bool IsGoveeConfigured { get { return GoveeLamps.Any(l => l.IsSelected); } }
+        [JsonIgnore] public bool IsGoveeConfigured { get { return GoveeLamps.Any(l => l.IsControlled); } }
 
         /// <summary>Bridge paired, room selected and at least one light to control.</summary>
         [JsonIgnore]

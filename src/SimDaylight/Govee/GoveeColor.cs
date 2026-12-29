@@ -29,7 +29,8 @@ namespace User.SimDaylightPlugin.Govee
 
         /// <summary>White and glow mixed.</summary>
         /// <param name="glow">Share of the glow from 0 (only white) to 1.</param>
-        public static GoveeColor For(double mirek, double glow, Xy glowColor)
+        /// <param name="exponent">Correction of the glow; the imitated white looks right without it.</param>
+        public static GoveeColor For(double mirek, double glow, Xy glowColor, double exponent = 1)
         {
             var kelvin = ColorMath.Mirek(mirek);
             if (glow < 0.001 && kelvin >= MinKelvin) { return White((int)Math.Round(kelvin / 10) * 10); }
@@ -37,7 +38,21 @@ namespace User.SimDaylightPlugin.Govee
             BlackBody(kelvin, out red, out green, out blue);
             byte r, g, b;
             ColorMath.ToRgb(glowColor, out r, out g, out b);
+            r = Power(r, exponent);
+            g = Power(g, exponent);
+            b = Power(b, exponent);
             return glow < 0.001 ? new GoveeColor(Round(red), Round(green), Round(blue), 0) : new GoveeColor(Mix(red, r, glow), Mix(green, g, glow), Mix(blue, b, glow), 0);
+        }
+
+        /// <summary>The reverse of the correction: the color a light shows with these values.</summary>
+        public static Xy ToXy(int red, int green, int blue, double exponent)
+        {
+            return ColorMath.FromRgb(Power(red, 1 / exponent), Power(green, 1 / exponent), Power(blue, 1 / exponent));
+        }
+
+        private static byte Power(int value, double exponent)
+        {
+            return (byte)Math.Round(255 * Math.Pow(value / 255.0, exponent));
         }
 
         /// <summary>Screen color of a black body (approximation by Tanner Helland). At 2000 K, it was preferred to the white of the light.</summary>

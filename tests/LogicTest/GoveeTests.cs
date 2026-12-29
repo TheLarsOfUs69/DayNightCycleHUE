@@ -26,7 +26,7 @@ namespace LogicTest
             public readonly PluginSettings Settings = new PluginSettings
             {
                 Enabled = true,
-                GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "A" }, new GoveeLamp { Id = "B" }, new GoveeLamp { Id = "C", IsSelected = false } }
+                GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "A" }, new GoveeLamp { Id = "B" }, new GoveeLamp { Id = "C", Use = GoveeUse.Ignore } }
             };
             public readonly FakeGovee Govee = new FakeGovee { Now = new DateTime(2026, 1, 1) };
             public readonly LightController Controller;
@@ -81,6 +81,8 @@ namespace LogicTest
             TestSwitch();
             TestPreview();
             TestMaximum();
+            TestSwitchOff();
+            TestCalibration();
             TestProblems();
             TestCrash();
             TestBoth();
@@ -110,10 +112,10 @@ namespace LogicTest
         {
             var s = new PluginSettings();
             Check(!s.IsConfigured && !s.IsGoveeConfigured, "nothing is connected at first");
-            s.GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "AA:BB:CC:DD:EE:FF:12:34", Model = "H6008", Speed = GoveeSpeed.Slow, IsSelected = false }, null, new GoveeLamp { Id = "AA:BB:CC:DD:EE:FF:12:34" }, new GoveeLamp() };
+            s.GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "AA:BB:CC:DD:EE:FF:12:34", Model = "H6008", Speed = GoveeSpeed.Slow, Use = GoveeUse.Ignore }, null, new GoveeLamp { Id = "AA:BB:CC:DD:EE:FF:12:34" }, new GoveeLamp() };
             s.Normalize();
             Check(s.GoveeLamps.Count == 1 && !s.IsConfigured, "a lamp that is not ticked does not count, double ones are removed");
-            s.GoveeLamps[0].IsSelected = true;
+            s.GoveeLamps[0].Use = GoveeUse.Control;
             Check(s.IsConfigured && !s.IsHueConfigured && !s.IsPaired, "Govee is sufficient");
             var lamp = JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).GoveeLamps.Single();
             Check(lamp.Speed == GoveeSpeed.Slow && lamp.StepsPerSecond == 5 && lamp.DisplayName == "H6008 (1234)", "saved and loaded: " + lamp.DisplayName);
@@ -157,10 +159,10 @@ namespace LogicTest
             r = new Rig();
             before = r.State();
             r.Drive(4, 750);
-            r.Settings.GoveeLamps[0].IsSelected = false;
+            r.Settings.GoveeLamps[0].Use = GoveeUse.Ignore;
             r.Drive(5, 750);
             Check(r.Govee.Lights["A"].Brightness == 73 && r.Govee.Lights["B"].Brightness == 100, "unticked light is restored, the other one stays");
-            r.Settings.GoveeLamps[0].IsSelected = true;
+            r.Settings.GoveeLamps[0].Use = GoveeUse.Control;
             r.Drive(5, 750);
             Check(r.Govee.Lights["A"].Brightness == 100, "ticked again");
             r.Settings.Enabled = false;
@@ -273,6 +275,7 @@ namespace LogicTest
             r.Settings.ColorEnabled = false;
             r.Drive(5, 750);
             Check(r.Govee.Lights["A"].Kelvin == 3000 && r.Govee.Lights["A"].Brightness == 100, "own color without the color control: " + r.Govee.Lights["A"].Kelvin);
+            r.Settings.GoveeCorrection = 0;
             r.Settings.ColorEnabled = r.Settings.MenuGlow = true;
             r.Menu(4);
             var menu = r.Govee.Lights["A"].Color;
@@ -383,6 +386,86 @@ namespace LogicTest
             r.Controller.Preview = null;
             r.End();
             Check(r.State() == before, "restored without the maximum: " + r.State());
+        }
+
+        /// <summary>Lamps that are not controlled, but off during the control.</summary>
+        private static void TestSwitchOff()
+        {
+            var r = new Rig();
+            var before = r.State();
+            r.Lamp("A").Use = GoveeUse.SwitchOff;
+            r.Drive(15, 750);
+            Check(!r.Govee.Lights["A"].On && r.Govee.Lights["B"].Brightness == 100, "off, the other one is controlled");
+            Check(!r.Govee.Of("A").Any(c => c.StartsWith("color") || c.StartsWith("white")) && Math.Abs((r.Controller.HighestBrightness ?? 0) - 100) < 0.01, "without a color: " + string.Join(", ", r.Govee.Of("A").Distinct()) + " " + r.Controller.HighestBrightness);
+            r.Menu(5);
+            Check(!r.Govee.Lights["A"].On, "also in the menu");
+            var count = r.Govee.Of("A").Count;
+            r.Govee.Lights["A"].On = true;
+            r.Drive(30, 750);
+            Check(r.Govee.Lights["A"].On && r.Govee.Of("A").Count == count, "switched on by hand: stays on");
+            r.End();
+            Check(r.State() == before, "restored: " + r.State());
+            CheckNoFlash(r, "B");
+
+            // Changed while driving
+            r.Drive(5, 750);
+            r.Lamp("A").Use = GoveeUse.Control;
+            r.Drive(5, 750);
+            Check(r.Govee.Lights["A"].On && r.Govee.Lights["A"].Brightness == 100, "controlled from now on");
+            r.Lamp("A").Use = GoveeUse.SwitchOff;
+            r.Drive(5, 750);
+            Check(!r.Govee.Lights["A"].On, "off again");
+            r.Lamp("A").Use = GoveeUse.Ignore;
+            r.Drive(6, 750);
+            Check(r.Govee.Lights["A"].On && r.Govee.Lights["A"].Brightness == 73, "ignored: restored at once");
+            r.End();
+            Check(r.State() == before, "restored after the changes");
+
+            // A command gets lost; a lamp that is off gets none
+            r = new Rig();
+            r.Lamp("A").Use = GoveeUse.SwitchOff;
+            for (var i = 0; i < 60 && r.Govee.Lights["A"].On; i++) { r.Drive(0.1, 750); }
+            Check(!r.Govee.Lights["A"].On, "off after the fade");
+            r.Govee.Lights["A"].On = true;
+            r.Drive(3, 750);
+            Check(!r.Govee.Lights["A"].On, "the command is repeated if the lamp has missed it");
+            r = new Rig();
+            r.Lamp("B").Use = GoveeUse.SwitchOff;
+            r.Drive(15, 750);
+            r.End();
+            Check(r.Govee.Of("B").Count == 0, "no command for a lamp that is off already");
+            r.Lamp("A").Use = GoveeUse.SwitchOff;
+            r.Govee.Commands.Clear();
+            r.Drive(5, 750);
+            Check(!r.Settings.IsConfigured, "only switching off is no control");
+        }
+
+        private static void TestCalibration()
+        {
+            var r = new Rig();
+            var before = r.State();
+            r.Lamp("A").UseColor = false;
+            r.Lamp("B").MaxBrightness = 22;
+            r.Controller.Preview = ColorPreview.Calibration(2700);
+            r.End(1);
+            GoveeState a = r.Govee.Lights["A"], b = r.Govee.Lights["B"];
+            Check(a.Brightness == 100 && a.Kelvin == 3000 && b.On && b.Brightness == 22 && b.Kelvin == 2700, "all lamps with their maximum, real white: " + b.Kelvin);
+            r.Settings.GoveeCorrection = 100;
+            r.Controller.Preview = ColorPreview.Calibration(ColorMath.FromHex("#FF6830"));
+            r.End(0.5);
+            Check(b.Red == 255 && Math.Abs(b.Green - 35) <= 2 && Math.Abs(b.Blue - 6) <= 2, "corrected color: " + b.Green + " " + b.Blue);
+            r.Settings.GoveeCorrection = 0;
+            r.End(0.5);
+            Check(Math.Abs(b.Green - 104) <= 2 && Math.Abs(b.Blue - 48) <= 2, "follows the slider: " + b.Green + " " + b.Blue);
+            Check(r.Govee.Of("C").Count == 0, "an ignored lamp stays as it is");
+            r.Controller.Preview = null;
+            r.End();
+            Check(r.State() == before, "restored after the calibration: " + r.State());
+            foreach (var exponent in new[] { 1, 1.6, 2.2 })
+            {
+                var raw = GoveeColor.For(250, 1, GoveeColor.ToXy(255, 120, 60, exponent), exponent);
+                Check(raw.Red == 255 && Math.Abs(raw.Green - 120) <= 2 && Math.Abs(raw.Blue - 60) <= 3, "own color of a lamp: a fade starts without a jump " + raw.Green + " " + raw.Blue);
+            }
         }
 
         private static void TestProblems()

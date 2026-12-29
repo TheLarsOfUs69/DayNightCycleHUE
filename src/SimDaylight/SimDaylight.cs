@@ -356,7 +356,7 @@ namespace User.SimDaylightPlugin
         /// <summary>Restores these Govee lights and removes them.</summary>
         public async Task ForgetGoveeAsync(IList<GoveeLamp> lamps)
         {
-            foreach (var lamp in lamps) { lamp.IsSelected = false; }
+            foreach (var lamp in lamps) { lamp.Use = GoveeUse.Ignore; }
             SettingsChanged();
             await WaitAsync(c => lamps.Any(c.IsHolding));
             _settings.GoveeLamps = _settings.GoveeLamps.Except(lamps).ToList();
@@ -504,7 +504,7 @@ namespace User.SimDaylightPlugin
             this.AttachDelegate("TestRunning", () => _controller.Test != null);
             this.AttachDelegate("Mode", () => _controller.Mode.ToString());
             this.AttachDelegate("BridgeOk", () => _settings.IsPaired && !_controller.LastError.HasValue);
-            this.AttachDelegate("GoveeOk", () => _settings.IsGoveeConfigured && !_controller.GoveeError.HasValue && _settings.GoveeLamps.Any(l => l.IsSelected && Govee.IsReachable(l.Id) != false));
+            this.AttachDelegate("GoveeOk", () => _settings.IsGoveeConfigured && !_controller.GoveeError.HasValue && _settings.GoveeLamps.Any(l => l.IsControlled && Govee.IsReachable(l.Id) != false));
             this.AttachDelegate("TargetBrightness", () => Math.Round(_controller.TargetBrightness ?? 0, 1));
             this.AttachDelegate("SimTime", () => _controller.Game.TimeOfDay.HasValue ? ClockTime.Format(_controller.Game.TimeOfDay.Value) : "");
             this.AttachDelegate("Sunrise", () => _controller.Schedule != null ? _controller.Schedule.Sunrise : "");

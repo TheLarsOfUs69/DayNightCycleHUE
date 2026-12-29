@@ -44,11 +44,12 @@ namespace User.SimDaylightPlugin.Govee
             public Xy GlowColor;
             /// <summary>The color of the light itself, which is only restored at the end of a fade.</summary>
             public GoveeColor? Exact;
+            public double Exponent;
 
             public bool IsOff { get { return Brightness < 0.5; } }
-            public GoveeColor Color { get { return Exact ?? GoveeColor.For(Mirek, Glow, GlowColor); } }
+            public GoveeColor Color { get { return Exact ?? GoveeColor.For(Mirek, Glow, GlowColor, Exponent); } }
 
-            public static Look Of(GoveeState state)
+            public static Look Of(GoveeState state, double exponent)
             {
                 return new Look
                 {
@@ -56,7 +57,8 @@ namespace User.SimDaylightPlugin.Govee
                     HasColor = state.HasColor,
                     Mirek = ColorMath.Mirek(state.Kelvin > 0 ? state.Kelvin : 4000),
                     Glow = state.Kelvin > 0 ? 0 : 1,
-                    GlowColor = ColorMath.FromRgb((byte)state.Red, (byte)state.Green, (byte)state.Blue),
+                    GlowColor = GoveeColor.ToXy(state.Red, state.Green, state.Blue, exponent),
+                    Exponent = exponent,
                     Exact = state.Color
                 };
             }
@@ -111,7 +113,14 @@ namespace User.SimDaylightPlugin.Govee
             public double PreviewBrightness;
             /// <summary>Maximum brightness that applies to the current target.</summary>
             public int Maximum = 100;
+            /// <summary>Correction of the colors that applies to the current target or preview.</summary>
+            public double Exponent;
             public bool StayedOff;
+
+            /// <summary>Not controlled, only off.</summary>
+            public bool IsSwitchedOff;
+            /// <summary>The light has reported that it is off: if it is on later, it has been switched on by hand.</summary>
+            public bool IsOffConfirmed;
 
             public bool IsRestoring;
             /// <summary>The light that was off before has its own color again and only has to go off.</summary>
@@ -207,7 +216,7 @@ namespace User.SimDaylightPlugin.Govee
             var known = _settings.GoveeLamps;
             var active = frame.IsActive;
             var preview = frame.Preview;
-            var wanted = known.Where(l => l.IsSelected && (active || (preview != null && l.UseColor))).ToDictionary(l => l.Id);
+            var wanted = known.Where(l => l.IsControlled ? active || (preview != null && preview.Includes(l.UseColor)) : active && l.Use == GoveeUse.SwitchOff).ToDictionary(l => l.Id);
             foreach (var id in wanted.Keys.Where(id => !_lamps.ContainsKey(id))) { _lamps[id] = new Lamp { Id = id }; }
             foreach (var lamp in _lamps.Values.Where(l => !wanted.ContainsKey(l.Id)).ToList())
             {
@@ -254,12 +263,13 @@ namespace User.SimDaylightPlugin.Govee
         {
             _held = new HashSet<string>(_lamps.Values.Where(l => l.Saved != null && !l.NoAnswer).Select(l => l.Id));
             _isControlling = _held.Count > 0;
-            var controlled = _lamps.Values.Where(l => l.Saved != null && l.IsSynced && wanted.ContainsKey(l.Id)).ToList();
+            var steered = new HashSet<string>(wanted.Values.Where(l => l.IsControlled).Select(l => l.Id));
+            var controlled = _lamps.Values.Where(l => l.Saved != null && l.IsSynced && steered.Contains(l.Id)).ToList();
             var target = _target;
             _targetBrightness = controlled.Count > 0 && target.HasValue ? (target.Value.IsOff ? 0 : target.Value.Brightness) : (double?)null;
             _highest = controlled.Count > 0 && (target.HasValue || controlled.Any(l => l.Preview != null))
                 ? controlled.Select(l => l.To.IsOff ? 0 : l.To.Brightness).Max() : (double?)null;
-            _hasFailed = wanted.Count > 0 && (_error != null || wanted.Keys.All(id => _lamps[id].NoAnswer));
+            _hasFailed = steered.Count > 0 && (_error != null || steered.All(id => _lamps[id].NoAnswer));
             LoopDelay = TimeSpan.FromMilliseconds(_lamps.Values.Any(l => l.Question != null || (l.IsSynced && l.IsFading(utcNow))) ? 20 : 100);
             if (_hasFailed && _failed != null) { _failed(); }
         }
@@ -307,10 +317,26 @@ namespace User.SimDaylightPlugin.Govee
                 lamp.Version = -1;
                 lamp.StaysOff = !lamp.IsOn && !lamp.Saved.On && !_settings.TurnOnLights;
             }
-            if (preview != null && settings.UseColor)
+            if (settings.Use == GoveeUse.SwitchOff)
+            {
+                if (lamp.IsSwitchedOff) { return; }
+                lamp.IsSwitchedOff = true;
+                lamp.StaysOff = false;
+                lamp.Preview = null;
+                Fade(lamp, new Look(), TransitionMs, utcNow);
+                return;
+            }
+            if (lamp.IsSwitchedOff)
+            {
+                lamp.IsSwitchedOff = false;
+                lamp.Version = -1;
+                lamp.StaysOff = !lamp.IsOn && !lamp.Saved.On && !_settings.TurnOnLights;
+            }
+            var exponent = _settings.GoveeExponent;
+            if (preview != null && preview.Includes(settings.UseColor))
             {
                 var brightness = Math.Max(1, PluginSettings.Reduce(preview.Brightness(_settings), settings.MaxBrightness));
-                if (lamp.Preview != null && !lamp.Preview.Color.Differs(preview.Color, 0.0005) && lamp.PreviewBrightness == brightness) { return; }
+                if (lamp.Preview != null && lamp.Preview.IsSame(preview) && lamp.PreviewBrightness == brightness && lamp.Exponent == exponent) { return; }
                 if (lamp.Preview == null)
                 {
                     lamp.StayedOff = lamp.StaysOff;
@@ -318,7 +344,9 @@ namespace User.SimDaylightPlugin.Govee
                 }
                 lamp.Preview = preview;
                 lamp.PreviewBrightness = brightness;
-                Fade(lamp, new Look { Brightness = brightness, HasColor = true, Mirek = ColorMath.Mirek(4000), Glow = 1, GlowColor = preview.Color }, 0, utcNow);
+                lamp.Exponent = exponent;
+                var shown = preview.Target;
+                Fade(lamp, new Look { Brightness = brightness, HasColor = settings.UseColor, Mirek = shown.Mirek, Glow = shown.Glow, GlowColor = shown.GlowColor, Exponent = exponent }, 0, utcNow);
                 return;
             }
             if (lamp.Preview != null)
@@ -328,7 +356,7 @@ namespace User.SimDaylightPlugin.Govee
                 lamp.StaysOff = lamp.StayedOff;
                 if (lamp.StaysOff) { Fade(lamp, new Look(), TransitionMs, utcNow); }
             }
-            var isAdjusted = lamp.Version >= 0 && lamp.Maximum != settings.MaxBrightness;
+            var isAdjusted = lamp.Version >= 0 && (lamp.Maximum != settings.MaxBrightness || lamp.Exponent != exponent);
             if (lamp.StaysOff || !_target.HasValue || (lamp.Version == _version && !isAdjusted)) { return; }
 
             var target = _target.Value;
@@ -336,23 +364,24 @@ namespace User.SimDaylightPlugin.Govee
             var look = new Look
             {
                 Brightness = withColor ? (target.IsColorOff ? 0 : target.ColorBrightness) : (target.IsOff ? 0 : target.Brightness),
-                HasColor = withColor, Mirek = target.Mirek, Glow = target.Glow, GlowColor = target.GlowColor
+                HasColor = withColor, Mirek = target.Mirek, Glow = target.Glow, GlowColor = target.GlowColor, Exponent = exponent
             };
             // However low the maximum is: a light that is on does not go off because of it.
             if (!look.IsOff) { look.Brightness = Math.Max(1, PluginSettings.Reduce(look.Brightness, settings.MaxBrightness)); }
             Fade(lamp, look, isAdjusted ? MaximumFadeMs : lamp.Version < 0 ? TransitionMs : _fadeMs, utcNow);
             lamp.Maximum = settings.MaxBrightness;
+            lamp.Exponent = exponent;
             lamp.Version = _version;
         }
 
-        private static void Fade(Lamp lamp, Look look, int fadeMs, DateTime utcNow)
+        private void Fade(Lamp lamp, Look look, int fadeMs, DateTime utcNow)
         {
             // It goes off in its current color.
             if (look.IsOff) { look.HasColor = false; }
             else if (!look.HasColor && lamp.Colored && lamp.Saved.HasColor)
             {
                 // The color control has been switched off for this light.
-                var own = Look.Of(lamp.Saved);
+                var own = Look.Of(lamp.Saved, _settings.GoveeExponent);
                 own.Brightness = look.Brightness;
                 look = own;
             }
@@ -361,7 +390,7 @@ namespace User.SimDaylightPlugin.Govee
             {
                 // The last color is still visible, whatever its origin.
                 var sent = lamp.SentColor.Value;
-                var shown = Look.Of(new GoveeState { On = true, Red = sent.Red, Green = sent.Green, Blue = sent.Blue, Kelvin = sent.Kelvin });
+                var shown = Look.Of(new GoveeState { On = true, Red = sent.Red, Green = sent.Green, Blue = sent.Blue, Kelvin = sent.Kelvin }, _settings.GoveeExponent);
                 shown.Brightness = now.Brightness;
                 now = shown;
             }
@@ -469,6 +498,7 @@ namespace User.SimDaylightPlugin.Govee
             if (lamp.IsRestoring && lamp.Saved.Brightness > 0) { _link.Brightness(lamp.Id, lamp.Saved.Brightness); }
             _link.Turn(lamp.Id, false);
             lamp.IsOn = false;
+            lamp.IsOffConfirmed = false;
             lamp.CommandUtc = lamp.SwitchUtc = utcNow;
             Check(lamp, utcNow + CheckAfterSwitch);
         }
@@ -524,9 +554,11 @@ namespace User.SimDaylightPlugin.Govee
         {
             lamp.StaysOff = !state.On && !_settings.TurnOnLights && (lamp.IsOn || lamp.StaysOff || !lamp.Saved.On);
             lamp.IsSynced = true;
+            lamp.IsSwitchedOff = false;
+            lamp.IsOffConfirmed = !state.On;
             lamp.IsOn = state.On;
             lamp.Stage = Stage.None;
-            lamp.From = lamp.To = Look.Of(state);
+            lamp.From = lamp.To = Look.Of(state, _settings.GoveeExponent);
             lamp.StartUtc = lamp.EndUtc = lamp.NextUtc = utcNow;
             lamp.SentBrightness = state.Brightness;
             lamp.SentColor = state.HasColor ? state.Color : (GoveeColor?)null;
@@ -538,6 +570,19 @@ namespace User.SimDaylightPlugin.Govee
         private void CheckControlled(Lamp lamp, GoveeState state, DateTime utcNow)
         {
             if (lamp.Stage != Stage.None || lamp.AskedUtc - lamp.SwitchUtc < Settled) { return; }
+            if (lamp.IsSwitchedOff)
+            {
+                if (lamp.IsOn) { return; }
+                if (!state.On) { lamp.IsOffConfirmed = true; }
+                else if (lamp.IsOffConfirmed)
+                {
+                    // Switched on by hand: it stays on, without any commands.
+                    Synchronize(lamp, state, utcNow);
+                    lamp.IsSwitchedOff = true;
+                }
+                else if (MayCorrect(lamp, utcNow)) { SwitchOff(lamp, utcNow); }
+                return;
+            }
             if (lamp.StaysOff)
             {
                 // Switched on by hand: it follows from now on.
@@ -601,6 +646,7 @@ namespace User.SimDaylightPlugin.Govee
                 lamp.IsPrepared = false;
                 lamp.Preview = null;
                 lamp.StaysOff = false;
+                lamp.IsSwitchedOff = false;
                 lamp.Corrections = 0;
                 Fade(lamp, Own(lamp), TransitionMs, utcNow);
                 if (!lamp.IsOn && !lamp.Saved.On && lamp.Stage == Stage.None && HasOtherValues(lamp))
@@ -626,9 +672,9 @@ namespace User.SimDaylightPlugin.Govee
         }
 
         /// <summary>The state before the control; a color that has not been changed is not sent.</summary>
-        private static Look Own(Lamp lamp)
+        private Look Own(Lamp lamp)
         {
-            var look = Look.Of(lamp.Saved);
+            var look = Look.Of(lamp.Saved, _settings.GoveeExponent);
             look.HasColor &= lamp.Colored;
             return look;
         }

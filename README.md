@@ -64,10 +64,16 @@ not provide it.
    you can adjust.
 5. Switch on the plugin with the switch at the top right (**Enabled**).
 
-### Lights of different strength
+### Light calibration
 
-**Max. Brightness** beside each Hue and Govee light reduces all its brightnesses, including glow and boost: with 30 %, it reaches 30 % at noon and 15 % when the others have 50 %.
-This way, a strong bulb matches a weak lamp. Govee lamps only know whole percents, so with a low maximum, single steps may be visible during slow fades. The state before the sim
+The section **Light Calibration** on the tab **Connection & Lights** contains all controlled lights of both systems. While its switch is on, they show the same color with their
+maximum brightness, chosen with five buttons (red, green, blue, 2700 K, 5000 K) or the color wheel. It also works while driving and ends when you leave the page.
+
+- **Max. Brightness** reduces all brightnesses of a light, including glow and boost: with 30 %, it reaches 30 % at noon and 15 % when the others have 50 %. This way, a strong bulb
+  matches a weak lamp. The values always apply.
+- **Govee Color Correction** is only shown if color lights of both systems are controlled: without correction, Govee lamps show colors paler than Hue lights. White tones are not affected.
+
+Govee lamps only know whole percents, so with a low maximum, single steps may be visible during slow fades. The state before the sim
 is restored unchanged.
 
 ### Govee lights
@@ -76,7 +82,8 @@ is restored unchanged.
   same network, not in a guest network.
 - Tested with the bulb **H6008**. Other Wi-Fi models with LAN Control should work, but are untested; models with Bluetooth only are not supported. Feedback is
   welcome as an [issue](https://github.com/TheLarsOfUs69/SimDaylight/issues).
-- Only lamps with a checkmark are controlled. The pencil beside a lamp changes its name (the network interface does not know the one of the app). **Speed**: if a lamp lags
+- **Use** of each lamp: **Control** (follows the daylight), **Switch off** (off as long as the light control is active, then restored; a lamp switched on by hand meanwhile stays on) or
+  **Ignore** (never switched). The pencil beside a lamp changes its name (the network interface does not know the one of the app). **Speed**: if a lamp lags
   behind while dimming, choose **Slow**; if steps are visible, choose **Fast**. The bin at the end of a row, visible while the mouse is over it, removes the lamp.
 - The lamps know no fades, so the plugin sends every step in between (5, 10 or 20 per second). As they do not confirm any command, their state is checked regularly and missed
   commands are repeated.

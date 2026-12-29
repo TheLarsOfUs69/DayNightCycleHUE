@@ -34,7 +34,7 @@ namespace User.SimDaylightPlugin
         private bool _isEditing;
         private string _newName = "";
 
-        /// <param name="changed">The light has been ticked or unticked.</param>
+        /// <param name="changed">The light is used in another way.</param>
         /// <param name="save">Another setting has changed.</param>
         public LampItem(GoveeLamp lamp, bool isFirst, Action changed, Action save)
         {
@@ -55,18 +55,6 @@ namespace User.SimDaylightPlugin
             {
                 Lamp.Speed = value;
                 Raise(nameof(Speed));
-                _save();
-            }
-        }
-
-        public int MaxBrightness
-        {
-            get { return Lamp.MaxBrightness; }
-            set
-            {
-                if (Lamp.MaxBrightness == value) { return; }
-                Lamp.MaxBrightness = value;
-                Raise(nameof(MaxBrightness));
                 _save();
             }
         }
@@ -96,17 +84,20 @@ namespace User.SimDaylightPlugin
         /// <summary>The whole name, and the model if it is not contained.</summary>
         public string NameHint { get { return Lamp.DisplayName == Lamp.DefaultName ? Lamp.DefaultName : Lamp.DisplayName + "\n" + Lamp.DefaultName; } }
 
-        public bool IsSelected
+        public GoveeUse Use
         {
-            get { return Lamp.IsSelected; }
+            get { return Lamp.Use; }
             set
             {
-                if (Lamp.IsSelected == value) { return; }
-                Lamp.IsSelected = value;
-                Raise(nameof(IsSelected));
+                if (Lamp.Use == value) { return; }
+                Lamp.Use = value;
+                Raise(nameof(Use));
+                Raise(nameof(IsControlled));
                 _changed();
             }
         }
+
+        public bool IsControlled { get { return Lamp.IsControlled; } }
 
         /// <summary>Null as long as it is not known.</summary>
         public bool? IsReachable
@@ -129,7 +120,36 @@ namespace User.SimDaylightPlugin
         public string StateText { get { return Loc.T(_isReachable == null ? "Govee_Checking" : _isReachable.Value ? "Govee_Answers" : "Govee_Unreachable"); } }
     }
 
-    /// <summary>The part of the page for search, connections and Govee lights.</summary>
+    /// <summary>Row of a controlled light in the calibration.</summary>
+    public sealed class CalibrationItem : NotifyBase
+    {
+        private readonly Func<int> _get;
+        private readonly Action<int> _set;
+
+        public CalibrationItem(string name, Func<int> get, Action<int> set)
+        {
+            Name = name;
+            _get = get;
+            _set = set;
+        }
+
+        public string Name { get; private set; }
+        /// <summary>The same in all rows, so that the sliders begin below each other.</summary>
+        public double NameWidth { get; set; }
+
+        public int MaxBrightness
+        {
+            get { return _get(); }
+            set
+            {
+                if (value == _get()) { return; }
+                _set(value);
+                Raise(nameof(MaxBrightness));
+            }
+        }
+    }
+
+    /// <summary>The part of the page for search, connections, Govee lights and calibration.</summary>
     public partial class SettingsControl
     {
         private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(30);
@@ -147,7 +167,6 @@ namespace User.SimDaylightPlugin
 
         /// <summary>The longest name decides on the position of everything behind it in all rows.</summary>
         public double LampNameWidth { get; private set; }
-        public double HueNameWidth { get; private set; }
 
         public bool HasHue { get { return Settings.IsPaired; } }
         public bool HasGovee { get { return Settings.GoveeLamps.Count > 0; } }
@@ -163,13 +182,13 @@ namespace User.SimDaylightPlugin
             get { return !HasHue ? LinkState.None : HasBridgeError ? LinkState.Error : IsBridgeOk ? LinkState.Ok : LinkState.Connecting; }
         }
 
-        /// <summary>Lights that are not ticked are no problem.</summary>
+        /// <summary>Lights that are ignored are no problem.</summary>
         private List<GoveeLamp> RelevantLamps
         {
             get
             {
                 var lamps = Settings.GoveeLamps;
-                return lamps.Any(l => l.IsSelected) ? lamps.Where(l => l.IsSelected).ToList() : lamps;
+                return lamps.Any(l => l.Use != GoveeUse.Ignore) ? lamps.Where(l => l.Use != GoveeUse.Ignore).ToList() : lamps;
             }
         }
 
@@ -342,8 +361,6 @@ namespace User.SimDaylightPlugin
         private const double MaxNameWidth = 220;
         /// <summary>Space for typing.</summary>
         private const double MinLampNameWidth = 160;
-        /// <summary>Box in front of the name and the gap behind it.</summary>
-        private const double CheckWidth = 50;
 
         private double NameWidth(IEnumerable<string> names)
         {
@@ -351,6 +368,7 @@ namespace User.SimDaylightPlugin
             foreach (var name in names)
             {
                 var text = new TextBlock { Text = name, FontFamily = FontFamily, FontSize = FontSize };
+                TextOptions.SetTextFormattingMode(text, TextOptions.GetTextFormattingMode(this));
                 text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 longest = Math.Max(longest, text.DesiredSize.Width);
             }
@@ -441,6 +459,77 @@ namespace User.SimDaylightPlugin
         {
             var item = (LampItem)((FrameworkElement)sender).DataContext;
             RunAsync(token => _plugin.Govee.IdentifyAsync(item.Lamp.Id, token));
+        }
+
+        // ---------- Calibration ----------
+
+        private bool _isCalibrating;
+        private ColorPreview _calibration = ColorPreview.Calibration(5000);
+
+        /// <summary>All controlled lights of both systems.</summary>
+        public ObservableCollection<CalibrationItem> CalibrationLights { get; private set; } = new ObservableCollection<CalibrationItem>();
+        public bool HasCalibration { get { return CalibrationLights.Count > 0; } }
+        /// <summary>Without a color light of the other system, there is nothing to compare; the value still applies.</summary>
+        public bool HasCorrection
+        {
+            get { return Settings.ColorEnabled && ColorLights.Any(l => l.Lamp != null && l.IsSelected) && ColorLights.Any(l => l.Light != null && l.CanColor && l.IsSelected); }
+        }
+
+        public string CalibrationText { get { return Loc.T(_isCalibrating ? "UI_Enabled" : "UI_Disabled"); } }
+
+        /// <summary>The lights show the chosen color; it replaces a running test.</summary>
+        public bool IsCalibrating
+        {
+            get { return _isCalibrating; }
+            set
+            {
+                if (_isCalibrating == value) { return; }
+                _isCalibrating = value;
+                if (value)
+                {
+                    _menuTest = false;
+                    if (Test != null) { _plugin.CancelTest(); }
+                }
+                UpdatePreview();
+                Refresh();
+            }
+        }
+
+        private void ShowCalibration()
+        {
+            CalibrationLights.Clear();
+            foreach (var light in ColorLights)
+            {
+                var lamp = light.Lamp;
+                var id = lamp == null ? light.Light.Id : null;
+                CalibrationLights.Add(lamp != null
+                    ? new CalibrationItem(light.Name, () => lamp.MaxBrightness, value => { lamp.MaxBrightness = value; _plugin.RequestSave(); })
+                    : new CalibrationItem(light.Name, () => Settings.MaximumOf(id), value => Settings.SetMaximum(id, value)));
+            }
+            var width = NameWidth(CalibrationLights.Select(l => l.Name)) + 16;
+            foreach (var item in CalibrationLights) { item.NameWidth = width; }
+        }
+
+        private static string ScreenColor(Xy color)
+        {
+            var c = DayLayer.ScreenColor(color);
+            return "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+        }
+
+        /// <summary>The Tag is a color or the color temperature of a white, for which the lights use their real white.</summary>
+        private void CalibrationColor_Click(object sender, RoutedEventArgs e)
+        {
+            var tag = (string)((FrameworkElement)sender).Tag;
+            int kelvin;
+            _calibration = int.TryParse(tag, out kelvin) ? ColorPreview.Calibration(kelvin) : ColorPreview.Calibration(ColorMath.FromHex(tag));
+            CalibrationWheel.SelectedColor = kelvin > 0 ? ScreenColor(_calibration.Color) : tag;
+            UpdatePreview();
+        }
+
+        private void CalibrationWheel_ColorPicked(object sender, EventArgs e)
+        {
+            _calibration = ColorPreview.Calibration(ColorMath.FromHex(CalibrationWheel.SelectedColor));
+            UpdatePreview();
         }
 
         // ---------- Search and connections ----------

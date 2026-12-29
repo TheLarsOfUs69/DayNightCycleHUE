@@ -131,7 +131,7 @@
     <value>{detail}  ·  nur eine Bridge möglich</value>
   </data>
   <data name="UI_Govee_Hint" xml:space="preserve">
-    <value>Die Lampen werden direkt über das WLAN gesteuert, ohne die Govee-Cloud. Nach der Sim wird ihr vorheriger Zustand wiederhergestellt. Lampen ohne Haken werden nie geschaltet. Szenen und mehrere Farben eines Lichtbands können nicht wiederhergestellt werden.</value>
+    <value>Die Lampen werden direkt über das WLAN gesteuert, ohne die Govee-Cloud. Nach der Sim wird ihr vorheriger Zustand wiederhergestellt. Szenen und mehrere Farben eines Lichtbands können nicht wiederhergestellt werden.</value>
   </data>
   <data name="UI_Govee_Flash" xml:space="preserve">
     <value>Blinken</value>
@@ -163,11 +163,61 @@
   <data name="UI_Govee_Remove" xml:space="preserve">
     <value>Lampe entfernen</value>
   </data>
+  <data name="UI_Govee_Use" xml:space="preserve">
+    <value>Verwendung</value>
+  </data>
+  <data name="UI_Govee_Use_Hint" xml:space="preserve">
+    <value>Steuern: Die Lampe folgt dem Tageslicht.
+Ausschalten: Die Lampe ist aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehrt sie in ihren vorherigen Zustand zurück.
+Ignorieren: Die Lampe wird nie geschaltet.</value>
+  </data>
+  <data name="UI_Govee_Control" xml:space="preserve">
+    <value>Steuern</value>
+  </data>
+  <data name="UI_Govee_SwitchOff" xml:space="preserve">
+    <value>Ausschalten</value>
+  </data>
+  <data name="UI_Govee_Ignore" xml:space="preserve">
+    <value>Ignorieren</value>
+  </data>
+  <data name="UI_Section_Calibration" xml:space="preserve">
+    <value>Licht-Kalibrierung</value>
+  </data>
+  <data name="UI_Calibration_Hint" xml:space="preserve">
+    <value>Zum Angleichen unterschiedlich starker Lichter. Solange sie aktiv ist, zeigen alle gesteuerten Lichter die gewählte Farbe mit ihrer maximalen Helligkeit, auch beim Fahren. Sie endet, wenn du diese Seite verlässt.</value>
+  </data>
+  <data name="UI_Calibration_Switch" xml:space="preserve">
+    <value>Gewählte Farbe auf allen gesteuerten Lichtern zeigen</value>
+  </data>
+  <data name="UI_Calibration_Correction" xml:space="preserve">
+    <value>Farbkorrektur Govee</value>
+  </data>
+  <data name="UI_Calibration_Correction_Hint" xml:space="preserve">
+    <value>Ohne Korrektur zeigen Govee-Lampen Farben blasser als Hue-Lichter. Wähle eine Farbe und verschiebe den Regler, bis beide gleich aussehen. Weißtöne sind nicht betroffen.</value>
+  </data>
+  <data name="UI_Calibration_Red" xml:space="preserve">
+    <value>Rot</value>
+  </data>
+  <data name="UI_Calibration_Green" xml:space="preserve">
+    <value>Grün</value>
+  </data>
+  <data name="UI_Calibration_Blue" xml:space="preserve">
+    <value>Blau</value>
+  </data>
+  <data name="UI_Calibration_Warm" xml:space="preserve">
+    <value>2700 K</value>
+  </data>
+  <data name="UI_Calibration_Cool" xml:space="preserve">
+    <value>5000 K</value>
+  </data>
+  <data name="Status_Calibration" xml:space="preserve">
+    <value>Kalibrierung: Alle gesteuerten Lichter zeigen die gewählte Farbe.</value>
+  </data>
   <data name="UI_Lights_Maximum" xml:space="preserve">
     <value>Max. Helligkeit</value>
   </data>
   <data name="UI_Lights_Maximum_Hint" xml:space="preserve">
-    <value>Verringert jede Helligkeit dieses Lichts, damit unterschiedlich starke Lichter gleich hell wirken. Der Zustand vor der Sim wird unverändert wiederhergestellt.</value>
+    <value>Verringert jede Helligkeit eines Lichts, damit unterschiedlich starke Lichter gleich hell wirken. Die Werte gelten immer, nicht nur während der Kalibrierung. Der Zustand vor der Sim wird unverändert wiederhergestellt.</value>
   </data>
   <data name="Govee_Answers" xml:space="preserve">
     <value>Erreichbar</value>

@@ -639,23 +639,7 @@
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WholeRoom, Mode=TwoWay}">
                                         <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="345" />
                                     </CheckBox>
-                                    <ItemsControl x:Name="HueList" ItemsSource="{Binding Lights}" Margin="0,10,0,10" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <loc:LampRow HorizontalAlignment="Left" IsFirst="{Binding IsFirst}" NameWidth="{Binding HueNameWidth, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
-                                                    <StackPanel loc:LampRow.Part="HeadMaximum" Orientation="Horizontal">
-                                                        <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Small}" />
-                                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
-                                                    </StackPanel>
-                                                    <CheckBox loc:LampRow.Part="Name" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Center" Margin="0,0,14,0">
-                                                        <loc:ShortText Text="{Binding Name}" />
-                                                    </CheckBox>
-                                                    <Slider loc:LampRow.Part="Maximum" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" IsEnabled="{Binding IsSelected}" />
-                                                    <TextBlock loc:LampRow.Part="Value" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                                </loc:LampRow>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
                                     <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
                                     <!-- Without effect while all lights are controlled -->
                                     <DockPanel IsEnabled="{Binding HasOtherLights}" HorizontalAlignment="Left" Margin="0,14,0,0">
@@ -680,11 +664,10 @@
                                                     <TextBlock Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource Small}" />
                                                     <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Speed_Hint}" />
                                                 </StackPanel>
-                                                <StackPanel loc:LampRow.Part="HeadMaximum" Orientation="Horizontal">
-                                                    <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Small}" />
-                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
+                                                <StackPanel loc:LampRow.Part="HeadUse" Orientation="Horizontal">
+                                                    <TextBlock Text="{loc:Loc UI_Govee_Use}" Style="{StaticResource Small}" />
+                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Use_Hint}" />
                                                 </StackPanel>
-                                                <CheckBox loc:LampRow.Part="Select" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
                                                 <Border loc:LampRow.Part="Dot" Background="Transparent" Padding="0,4,9,4" VerticalAlignment="Center" ToolTip="{Binding StateText}">
                                                     <Ellipse Style="{StaticResource StateDot}" Tag="{Binding State}" />
                                                 </Border>
@@ -716,7 +699,7 @@
                                                         </Style>
                                                     </Button.Style>
                                                 </Button>
-                                                <Button loc:LampRow.Part="Flash" Content="{loc:Loc UI_Govee_Flash}" Click="FlashLamp_Click" Padding="10,5" VerticalAlignment="Center" Margin="6,0,18,0">
+                                                <Button loc:LampRow.Part="Flash" Content="{loc:Loc UI_Govee_Flash}" Click="FlashLamp_Click" Padding="10,5" VerticalAlignment="Center" Margin="6,0,14,0">
                                                     <Button.Style>
                                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                             <Setter Property="IsEnabled" Value="False" />
@@ -732,14 +715,18 @@
                                                         </Style>
                                                     </Button.Style>
                                                 </Button>
-                                                <ListBox loc:LampRow.Part="Speed" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsSelected}"
-                                                         VerticalAlignment="Center" Margin="0,0,18,0" ToolTip="{loc:Loc UI_Govee_Speed_Hint}">
+                                                <ListBox loc:LampRow.Part="Use" Style="{StaticResource Steps}" SelectedValue="{Binding Use, Mode=TwoWay}" SelectedValuePath="Tag"
+                                                         VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="{loc:Loc UI_Govee_Use_Hint}">
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Control}" Tag="{x:Static loc:GoveeUse.Control}" Padding="5,0" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_SwitchOff}" Tag="{x:Static loc:GoveeUse.SwitchOff}" Padding="5,0" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Ignore}" Tag="{x:Static loc:GoveeUse.Ignore}" Padding="5,0" />
+                                                </ListBox>
+                                                <ListBox loc:LampRow.Part="Speed" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsControlled}"
+                                                         VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{loc:Loc UI_Govee_Speed_Hint}">
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Slow}" Tag="{x:Static loc:GoveeSpeed.Slow}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Normal}" Tag="{x:Static loc:GoveeSpeed.Normal}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Fast}" Tag="{x:Static loc:GoveeSpeed.Fast}" />
                                                 </ListBox>
-                                                <Slider loc:LampRow.Part="Maximum" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" IsEnabled="{Binding IsSelected}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
-                                                <TextBlock loc:LampRow.Part="Value" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
                                                 <Button x:Name="Remove" loc:LampRow.Part="Remove" Style="{StaticResource RowButton}" Content="&#xE74D;" Click="RemoveLamp_Click" ToolTip="{loc:Loc UI_Govee_Remove}"
                                                         IsEnabled="{Binding IsIdle, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}" VerticalAlignment="Center" Visibility="Hidden" />
                                             </loc:LampRow>
@@ -751,6 +738,81 @@
                                 </ItemsControl>
                                 <TextBlock Text="{Binding GoveeHint}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState}" Margin="0,8,0,0" />
                             </StackPanel>
+                        </loc:Card>
+
+                        <!-- All controlled lights beside each other -->
+                        <loc:Card x:Name="CalibrationCard" Icon="&#xE706;" Header="{loc:Loc UI_Section_Calibration}" Info="{loc:Loc UI_Calibration_Hint}" Margin="0,12,0,0" Visibility="{Binding HasCalibration, Converter={StaticResource BoolToVis}}">
+                            <loc:Card.Actions>
+                                <CheckBox x:Name="CalibrationCheck" Style="{StaticResource Switch}" ToolTip="{loc:Loc UI_Calibration_Switch}" AutomationProperties.Name="{loc:Loc UI_Calibration_Switch}" IsChecked="{Binding IsCalibrating, Mode=TwoWay}">
+                                    <!-- The hidden texts reserve the width of the longer one, so that the switch does not move -->
+                                    <Grid>
+                                        <TextBlock Text="{loc:Loc UI_Enabled}" Visibility="Hidden" />
+                                        <TextBlock Text="{loc:Loc UI_Disabled}" Visibility="Hidden" />
+                                        <TextBlock Text="{Binding CalibrationText}" />
+                                    </Grid>
+                                </CheckBox>
+                            </loc:Card.Actions>
+                            <loc:ColumnsPanel ColumnGap="44">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Sub}" Margin="0" />
+                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
+                                    </StackPanel>
+                                    <ItemsControl x:Name="CalibrationList" ItemsSource="{Binding CalibrationLights}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid MinHeight="34">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="{Binding NameWidth}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <loc:ShortText Text="{Binding Name}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                    <Slider Grid.Column="1" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- Only useful for comparing both systems -->
+                                    <StackPanel x:Name="CorrectionPart" Margin="0,14,0,0" Visibility="{Binding HasCorrection, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{loc:Loc UI_Calibration_Correction}" Style="{StaticResource Sub}" Margin="0" />
+                                            <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Calibration_Correction_Hint}" />
+                                        </StackPanel>
+                                        <Grid MinHeight="34">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <Slider x:Name="CorrectionSlider" Minimum="0" Maximum="100" Value="{Binding Settings.GoveeCorrection}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Settings.GoveeCorrection, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel x:Name="CalibrationColors" Orientation="Horizontal" HorizontalAlignment="Center" IsEnabled="{Binding IsCalibrating}">
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <StackPanel.Resources>
+                                            <Style TargetType="Button" BasedOn="{StaticResource ColorField}">
+                                                <Setter Property="Width" Value="64" />
+                                                <Setter Property="Height" Value="28" />
+                                            </Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
+                                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                                <Setter Property="Margin" Value="0,1,0,6" />
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <Button Tag="#FF0000" Background="#FF0000" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Red}" />
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Red}" />
+                                        <Button Tag="#00FF00" Background="#00FF00" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Green}" />
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Green}" />
+                                        <Button Tag="#0000FF" Background="#0000FF" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Blue}" />
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Blue}" />
+                                        <Button Tag="2700" Background="#FFC98A" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Warm}" />
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Warm}" />
+                                        <Button Tag="5000" Background="#FFEBDC" Click="CalibrationColor_Click" AutomationProperties.Name="{loc:Loc UI_Calibration_Cool}" />
+                                        <TextBlock Text="{loc:Loc UI_Calibration_Cool}" />
+                                    </StackPanel>
+                                    <loc:ColorWheel x:Name="CalibrationWheel" Width="256" Height="256" VerticalAlignment="Center" Margin="0,0,-12,0" ColorPicked="CalibrationWheel_ColorPicked">
+                                        <loc:ColorWheel.Style>
+                                            <Style TargetType="loc:ColorWheel"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35" /></Trigger></Style.Triggers></Style>
+                                        </loc:ColorWheel.Style>
+                                    </loc:ColorWheel>
+                                </StackPanel>
+                            </loc:ColumnsPanel>
                         </loc:Card>
                     </StackPanel>
                 </ScrollViewer>

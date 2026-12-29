@@ -46,7 +46,8 @@ namespace LogicTest
                 Run("Color control", () => TestColorControl().Wait());
                 Run("Color preview", () => TestPreview().Wait());
                 Run("Highest brightness", () => TestHighest().Wait());
-                Run("Highest brightness", () => TestMaximum().Wait());
+                Run("Maximum brightness", () => TestMaximum().Wait());
+                Run("Calibration", () => TestCalibration().Wait());
                 Run("Sunrise and sunset test", () => TestGlow().Wait());
                 Run("Repeated switching commands", () => TestRepeat().Wait());
                 Run("Restore", TestRestoreBodies);
@@ -682,7 +683,7 @@ namespace LogicTest
             // Every setting is either exported or excluded on purpose.
             var root = JObject.Parse(json);
             var exported = new[] { "Timing", "Brightness", "Color" }.SelectMany(n => ((JObject)root[n]).Properties().Select(p => p.Name)).ToList();
-            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "GoveeLamps", "LightMaximums", "Simulations" };
+            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "GoveeLamps", "GoveeCorrection", "LightMaximums", "Simulations" };
             var settings = JObject.FromObject(s).Properties().Select(p => p.Name).ToList();
             Check(settings.OrderBy(n => n).SequenceEqual(exported.Concat(excluded).OrderBy(n => n)), "every setting is considered: " + string.Join(", ", settings.Except(exported).Except(excluded)));
 
@@ -1296,6 +1297,32 @@ namespace LogicTest
             r.Controller.Preview = null;
             await r.Run(7, false, false, null);
             Check(r.State() == before, "restored without the maximum");
+        }
+
+        /// <summary>All controlled lights show the same, whatever they are capable of.</summary>
+        private static async Task TestCalibration()
+        {
+            var r = ColorRig();
+            var before = r.State();
+            r.Settings.Enabled = false;
+            r.Settings.ColorExcludedIds = new List<string> { "gradient" };
+            r.Settings.SetMaximum("strip", 40);
+            r.Controller.Preview = ColorPreview.Calibration(ColorMath.FromHex("#FF0000"));
+            await r.Run(0.5, false, false, null);
+            Check(r.Bridge.Lights.All(l => l.On && l.Brightness == (l.Id == "strip" ? 40 : 100)), "all lights with their maximum: " + string.Join(" ", r.Bridge.Lights.Select(l => l.Id + l.Brightness)));
+            Check(Math.Abs(r.Bridge.Light("color").X.Value - 0.6915) < 0.001 && Math.Abs(r.Bridge.Light("off").X.Value - 0.6915) < 0.001, "color lights show the color");
+            Check(r.Bridge.Light("white").Mirek.HasValue && r.Bridge.Light("gradient").X == 0.6, "white for lights without colors, lights that are only dimmed keep theirs");
+            r.Controller.Preview = ColorPreview.Calibration(5000);
+            await r.Run(1, false, false, null);
+            Check(r.Bridge.Light("color").Mirek == 200 && r.Bridge.Light("white").Mirek == 200, "real white: " + r.Bridge.Light("color").Mirek);
+            r.Settings.Enabled = true;
+            await r.Run(4, true, true, 750);
+            Check(r.Bridge.Light("color").Mirek == 200 && r.Bridge.Light("strip").Brightness == 40, "also while driving");
+            r.Controller.Preview = null;
+            await r.Run(4, true, true, 750);
+            Check(r.Bridge.Light("color").Mirek < 200, "then the lights follow the daylight");
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "restored after the calibration");
         }
 
         private static async Task TestPreview()

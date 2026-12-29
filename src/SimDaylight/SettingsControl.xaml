@@ -31,8 +31,27 @@
 
             <!-- Light or device with its type -->
             <DataTemplate x:Key="Device">
-                <CheckBox Content="{Binding Light.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,4" />
+                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,4" />
             </DataTemplate>
+
+            <!-- State of a connection: green, yellow if single lights are missing, red; the Tag is the state -->
+            <Style x:Key="StateDot" TargetType="Ellipse">
+                <Setter Property="Width" Value="9" />
+                <Setter Property="Height" Value="9" />
+                <Setter Property="Fill" Value="#909090" />
+                <Style.Triggers>
+                    <Trigger Property="Tag" Value="{x:Static loc:LinkState.Ok}"><Setter Property="Fill" Value="#2EA043" /></Trigger>
+                    <Trigger Property="Tag" Value="{x:Static loc:LinkState.Partly}"><Setter Property="Fill" Value="#D29922" /></Trigger>
+                    <Trigger Property="Tag" Value="{x:Static loc:LinkState.Error}"><Setter Property="Fill" Value="#E5534B" /></Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="StateWarn" TargetType="TextBlock" BasedOn="{StaticResource Warn}">
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Foreground" Value="#D29922" />
+                <Style.Triggers>
+                    <Trigger Property="Tag" Value="{x:Static loc:LinkState.Error}"><Setter Property="Foreground" Value="#E5534B" /></Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -60,19 +79,9 @@
                 <!-- No column depends on a value, so that nothing moves while driving -->
                 <loc:StatusPanel x:Name="HeadStatus">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc UI_Section_Bridge}" Style="{StaticResource Small}" />
+                        <TextBlock Text="{loc:Loc UI_Head_Connection}" Style="{StaticResource Small}" />
                         <DockPanel Margin="0,3,10,0">
-                            <Ellipse Width="9" Height="9" Margin="0,1,7,0">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#909090" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsBridgeOk}" Value="True"><Setter Property="Fill" Value="#2EA043" /></DataTrigger>
-                                            <DataTrigger Binding="{Binding HasBridgeError}" Value="True"><Setter Property="Fill" Value="#E5534B" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
+                            <Ellipse x:Name="HeadDot" Style="{StaticResource StateDot}" Tag="{Binding HeadState}" Margin="0,1,7,0" />
                             <TextBlock x:Name="HeadBridgeText" Text="{Binding HeadBridge}" ToolTip="{Binding HeadBridge}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </StackPanel>
@@ -502,7 +511,7 @@
                                             <DataTemplate>
                                                 <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" Margin="0,4,24,4">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Light.Name}" />
+                                                        <TextBlock Text="{Binding Name}" />
                                                         <TextBlock Text="{Binding KindText}" Style="{StaticResource Small}" Margin="7,1,0,0" />
                                                     </StackPanel>
                                                 </CheckBox>
@@ -556,81 +565,154 @@
             </TabItem>
 
             <!-- ============================================================ -->
-            <!-- TAB 2: bridge, room and lights                               -->
+            <!-- TAB 2: connections, room and lights                          -->
             <!-- ============================================================ -->
             <TabItem x:Name="BridgeTab" Header="{loc:Loc UI_Tab_Bridge}" Tag="&#xE71B;">
                 <ScrollViewer Style="{StaticResource Page}">
                     <StackPanel>
-                        <loc:ColumnsPanel ColumnGap="12">
-                            <loc:Card Icon="&#xE71B;" Header="{loc:Loc UI_Section_Bridge}" Info="{loc:Loc UI_Bridge_Hint}">
+                        <!-- Nothing connected yet: only this card -->
+                        <loc:Card x:Name="StartCard" Icon="&#xE71B;" Header="{loc:Loc UI_Section_Connections}" Info="{loc:Loc UI_Connections_Hint}" Visibility="{Binding HasNoConnection, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc UI_Connections_None}" TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Loc UI_Connections_Lan}" TextWrapping="Wrap" Opacity="0.7" Margin="0,8,0,14" />
+                                <Button x:Name="StartSearch" Style="{StaticResource Accent}" Content="{loc:Loc UI_Connections_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" />
+                                <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource Warn}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </loc:Card>
+
+                        <loc:Card x:Name="ConnectionCard" Icon="&#xE71B;" Header="{loc:Loc UI_Section_Connections}" Info="{loc:Loc UI_Connections_Hint}" Visibility="{Binding HasConnection, Converter={StaticResource BoolToVis}}">
+                            <loc:Card.Actions>
+                                <Button x:Name="SearchButton" Content="{loc:Loc UI_Connections_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" />
+                            </loc:Card.Actions>
+                            <StackPanel Margin="0,-4,0,-4">
+                                <DockPanel x:Name="HueRow" MinHeight="36" Visibility="{Binding HasHue, Converter={StaticResource BoolToVis}}">
+                                    <Button x:Name="ForgetBridge" DockPanel.Dock="Right" Content="{loc:Loc UI_Bridge_Forget}" Click="ForgetBridge_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" />
+                                    <Ellipse Style="{StaticResource StateDot}" Tag="{Binding HueState}" Margin="0,1,10,0" />
+                                    <TextBlock Text="{loc:Loc Found_Bridge}" FontWeight="SemiBold" Width="86" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                </DockPanel>
+                                <DockPanel x:Name="GoveeRow" MinHeight="36" Visibility="{Binding HasGovee, Converter={StaticResource BoolToVis}}">
+                                    <Button x:Name="ForgetGovee" DockPanel.Dock="Right" Content="{loc:Loc UI_Bridge_Forget}" Click="ForgetGovee_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" />
+                                    <Ellipse Style="{StaticResource StateDot}" Tag="{Binding GoveeState}" Margin="0,1,10,0" />
+                                    <TextBlock Text="{loc:Loc Head_Govee}" FontWeight="SemiBold" Width="86" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="GoveeInfo" Text="{Binding GoveeText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource Warn}" Margin="0,4,0,6" />
+                            </StackPanel>
+                        </loc:Card>
+
+                        <loc:Card x:Name="HueCard" Icon="&#xEA80;" Header="{loc:Loc UI_Section_Hue}" Margin="0,12,0,0" Visibility="{Binding HasHue, Converter={StaticResource BoolToVis}}">
+                            <loc:RoomLightsPanel x:Name="HueParts">
                                 <StackPanel>
-                                    <!-- Green only while the connection is really working -->
-                                    <TextBlock x:Name="BridgeInfo" Text="{Binding BridgeText}" TextWrapping="Wrap">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsBridgeOk}" Value="True">
-                                                        <Setter Property="Foreground" Value="#2EA043" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding HasBridgeError}" Value="True">
-                                                        <Setter Property="Foreground" Value="#E5534B" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <WrapPanel Margin="0,12,0,0">
-                                        <TextBlock Text="{loc:Loc UI_Bridge_Address}" Style="{StaticResource Label}" Margin="0,0,10,6" />
-                                        <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="Address_LostKeyboardFocus" Style="{StaticResource Field}" Width="116" Margin="0,0,8,6" />
-                                        <Button Content="{loc:Loc UI_Bridge_Search}" Click="Search_Click" IsEnabled="{Binding IsIdle}" Padding="10,6" Margin="0,0,5,6" />
-                                        <Button Style="{StaticResource Accent}" Content="{loc:Loc UI_Bridge_Pair}" Click="Pair_Click" IsEnabled="{Binding CanPair}" Padding="10,6" Margin="0,0,5,6" />
-                                        <Button Content="{loc:Loc UI_Bridge_Forget}" Click="Forget_Click" IsEnabled="{Binding CanForget}" Padding="10,6" Margin="0,0,0,6" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="{loc:Loc UI_Section_Room}" Style="{StaticResource Sub}" Margin="0" />
+                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Room_Hint}" />
+                                    </StackPanel>
+                                    <WrapPanel IsEnabled="{Binding CanUseBridge}">
+                                        <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
+                                                  SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="260" Margin="0,0,8,6" />
+                                        <Button Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,0,6" />
                                     </WrapPanel>
-                                    <WrapPanel Visibility="{Binding HasSeveralBridges, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
-                                        <TextBlock Text="{loc:Loc UI_Bridge_Found}" Style="{StaticResource Label}" />
-                                        <ComboBox ItemsSource="{Binding FoundBridges}" SelectedItem="{Binding Address, Mode=OneWayToSource}" Width="160" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding BridgeMessage}" Style="{StaticResource Warn}" />
                                 </StackPanel>
-                            </loc:Card>
-
-                            <loc:Card Icon="&#xE80F;" Header="{loc:Loc UI_Section_Room}" Info="{loc:Loc UI_Room_Hint}" IsEnabled="{Binding HasRooms}">
-                                <WrapPanel>
-                                    <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
-                                              SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="300" Margin="0,0,8,6" />
-                                    <Button Content="{loc:Loc UI_Room_Reload}" Click="Reload_Click" IsEnabled="{Binding IsIdle}" Margin="0,0,0,6" />
-                                </WrapPanel>
-                            </loc:Card>
-                        </loc:ColumnsPanel>
-
-                        <loc:ColumnsPanel ColumnGap="12" Margin="0,12,0,0">
-                            <loc:Card Icon="&#xEA80;" Header="{loc:Loc UI_Section_Lights}" IsEnabled="{Binding HasRoom}">
+                                <StackPanel Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
+                                    <DockPanel Margin="0,0,0,8" LastChildFill="False">
+                                        <TextBlock Text="{loc:Loc UI_Section_Plugs}" Style="{StaticResource Sub}" Margin="0" />
+                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Plugs_Hint}" />
+                                    </DockPanel>
+                                    <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource Warn}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Plugs}" ItemTemplate="{StaticResource Device}" IsEnabled="{Binding CanUseBridge}" Focusable="False" />
+                                </StackPanel>
+                                <Border Background="{DynamicResource AccentColorBrush}" Opacity="0.22" />
                                 <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions><Condition Binding="{Binding CanUseBridge}" Value="True" /><Condition Binding="{Binding HasRoom}" Value="True" /></MultiDataTrigger.Conditions>
+                                                    <Setter Property="IsEnabled" Value="True" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="{loc:Loc UI_Section_Lights}" Style="{StaticResource Sub}" />
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WholeRoom, Mode=TwoWay}">
-                                        <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="370" />
+                                        <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="345" />
                                     </CheckBox>
                                     <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
                                     <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
                                     <!-- Without effect while all lights are controlled -->
-                                    <DockPanel IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" LastChildFill="False">
+                                    <DockPanel IsEnabled="{Binding HasOtherLights}" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Hint}" ToolTipService.ShowOnDisabled="True" />
                                         <CheckBox x:Name="OthersCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SwitchOffOthers}">
-                                            <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="345" />
+                                            <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="330" />
                                         </CheckBox>
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Hint}" ToolTipService.ShowOnDisabled="True" />
                                     </DockPanel>
                                 </StackPanel>
-                            </loc:Card>
+                            </loc:RoomLightsPanel>
+                        </loc:Card>
 
-                            <loc:Card Icon="&#xE945;" Header="{loc:Loc UI_Section_Plugs}" Info="{loc:Loc UI_Plugs_Hint}"
-                                      Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource Warn}" Margin="0,0,0,6" />
-                                    <ItemsControl ItemsSource="{Binding Plugs}" ItemTemplate="{StaticResource Device}" Focusable="False" />
-                                </StackPanel>
-                            </loc:Card>
-                        </loc:ColumnsPanel>
+                        <loc:Card x:Name="GoveeCard" Icon="&#xEA80;" Header="{loc:Loc UI_Section_Govee}" Info="{loc:Loc UI_Govee_Hint}" Margin="0,12,0,0" Visibility="{Binding HasGovee, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding Lamps}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid MinHeight="34">
+                                                <!-- The state is always at the same place, unless a name needs the space -->
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MaxWidth="260" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource RowButton}" Content="&#xE70F;" Click="EditLamp_Click" ToolTip="{loc:Loc UI_Govee_Edit}" Margin="8,0,14,0" />
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Lamp.DisplayName}" ToolTip="{Binding Lamp.DisplayName}" TextTrimming="CharacterEllipsis" />
+                                                    </CheckBox>
+                                                </DockPanel>
+                                                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding KindText}" Style="{StaticResource Small}" Margin="0,0,16,0" />
+                                                    <TextBlock Text="{Binding Problem}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}" TextWrapping="NoWrap" />
+                                                </WrapPanel>
+                                                <Button Grid.Column="2" Content="{loc:Loc UI_Govee_Flash}" Click="FlashLamp_Click" Padding="10,5" VerticalAlignment="Center">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                            <Style.Triggers>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding CanFlash}" Value="True" />
+                                                                        <Condition Binding="{Binding IsIdle, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}" Value="True" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="IsEnabled" Value="True" />
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding GoveeHint}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState}" Margin="0,8,0,0" />
+                                <Popup x:Name="LampPopup" DataContext="{x:Null}" StaysOpen="False" Placement="Bottom" HorizontalOffset="-24" VerticalOffset="-16" AllowsTransparency="True" Closed="LampPopup_Closed">
+                                    <Grid>
+                                        <Grid x:Name="LampPanel" Margin="24,20,24,28">
+                                            <Border Style="{StaticResource PopupBack}" />
+                                            <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentColorBrush}" Opacity="0.6" />
+                                            <StackPanel Width="250" Margin="16,14" TextElement.Foreground="{DynamicResource BlackBrush}">
+                                                <TextBlock Text="{loc:Loc UI_Govee_Name}" Style="{StaticResource Sub}" Margin="0,0,0,6" />
+                                                <TextBox x:Name="LampName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="250" MaxLength="40" TextAlignment="Left"
+                                                         PreviewKeyDown="LampName_PreviewKeyDown" />
+                                                <TextBlock Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource Sub}" Margin="0,14,0,6" />
+                                                <ListBox x:Name="LampSpeed" HorizontalAlignment="Left" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag">
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Slow}" Tag="{x:Static loc:GoveeSpeed.Slow}" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Normal}" Tag="{x:Static loc:GoveeSpeed.Normal}" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Fast}" Tag="{x:Static loc:GoveeSpeed.Fast}" />
+                                                </ListBox>
+                                                <TextBlock Text="{loc:Loc UI_Govee_Speed_Hint}" TextWrapping="Wrap" FontSize="12" Opacity="0.75" Margin="0,10,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Popup>
+                            </StackPanel>
+                        </loc:Card>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

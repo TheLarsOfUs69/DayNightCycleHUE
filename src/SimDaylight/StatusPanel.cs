@@ -6,13 +6,13 @@ using System.Windows.Controls;
 namespace User.SimDaylightPlugin
 {
     /// <summary>
-    /// The live values at the top: bridge, sim, time, brightness and color of the light. If there is not enough space, the last three are in a second row
+    /// The live values at the top: connection, sim, time, brightness and color of the light. If there is not enough space, the last three are in a second row
     /// and the first two share the first one.
     /// </summary>
     public sealed class StatusPanel : Panel
     {
-        /// <summary>Room for the longest state of the bridge and for a usual name of a sim, with the distance to the next column.</summary>
-        private const double MinBridgeWidth = 158;
+        /// <summary>Room for the longest state of the connection and for a usual name of a sim, with the distance to the next column.</summary>
+        private const double MinBridgeWidth = 215;
         private const double MinSimWidth = 126;
         private const double Gap = 10;
         private const double RowGap = 10;
@@ -63,7 +63,7 @@ namespace User.SimDaylightPlugin
 
         private static double BridgeWidth(double width)
         {
-            return Math.Max(width / 2, Math.Min(MinBridgeWidth, width * 0.6));
+            return Math.Max(width / 2, Math.Min(MinBridgeWidth, width * 0.65));
         }
 
         protected override Size MeasureOverride(Size available)

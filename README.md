@@ -1,6 +1,6 @@
 # SimDaylight – SimHub Plugin
 
-SimHub plugin (`User.SimDaylight.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
+SimHub plugin (`User.SimDaylight.dll`) that adjusts the brightness and optionally the color of Philips Hue and Govee lights to the
 time of day in the running sim.
 
 Click a picture to enlarge it in the gallery.
@@ -9,40 +9,40 @@ Click a picture to enlarge it in the gallery.
   <tr>
     <td><a href="https://thelarsofus69.github.io/SimDaylight/#settings"><img src="docs/screenshots/settings.png" width="210" alt="Sims and course of the day"></a></td>
     <td><a href="https://thelarsofus69.github.io/SimDaylight/#color"><img src="docs/screenshots/color.png" width="210" alt="Color control and test"></a></td>
-    <td><a href="https://thelarsofus69.github.io/SimDaylight/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Bridge, room and lights"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Connections and lights"></a></td>
     <td><a href="https://thelarsofus69.github.io/SimDaylight/#about"><img src="docs/screenshots/about.png" width="210" alt="Version and release notes"></a></td>
   </tr>
   <tr>
     <td align="center">Sims and course of the day</td>
     <td align="center">Color control and test</td>
-    <td align="center">Bridge, room and lights</td>
+    <td align="center">Connections and lights</td>
     <td align="center">Version and release notes</td>
   </tr>
 </table>
 
 ## Settings page
 
-The top shows the bridge, the active sim, its time and the current brightness (the highest one of the controlled lights) and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
+The top shows the connection, the active sim, its time and the current brightness (the highest one of the controlled lights) and color of the lights (an empty circle: no color control). The tab **Light & Color Settings**
 lists the sims; a gamepad symbol marks the active one. The round button of an entry switches its color control, the buttons to
 reset and remove it appear when the mouse points at it. For the selected sim, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
 while driving and during the day-night cycle test. A screen can only approximate the colors of the lights. All colors of the page
-follow the theme and the accent color of SimHub. Hints are behind the info symbols. Until a bridge is paired, the page opens on the tab **Hue Bridge & Lights**.
+follow the theme and the accent color of SimHub. Hints are behind the info symbols. Until lights are connected, the page opens on the tab **Connection & Lights**.
 
 ## Behavior
 
 | Situation | Lights |
 | --- | --- |
-| Sim starts | the state of all lights in the sim room is saved, then the control begins |
+| Sim starts | the state of all lights in the sim room and of the selected Govee lights is saved, then the control begins |
 | On track | follow the daylight of a cloudless summer day |
 | Menu, pause, replay | adjustable idle brightness |
 | Sim provides no time of day | idle brightness |
 | Sim ends, plugin switched off, SimHub closed | saved state is restored |
 
-- If SimHub crashes or the bridge is not reachable, the lights are restored as soon as possible, at the latest at the next
+- If SimHub crashes or the lights are not reachable, they are restored as soon as possible, at the latest at the next
   start of SimHub.
 - The lights are only controlled for sims that are switched on in the list; new ones are switched off at first.
-- Only the selected room, zone, group or entertainment area is touched. Its lights that are not selected are off during the control (can be switched off).
+- Of the Hue lights, only the selected room, zone, group or entertainment area is touched. Its lights that are not selected are off during the control (can be switched off).
 - Smart plugs and other devices without dimming are never switched unless they are selected individually. Selected ones are
   off during the control and return to their previous state afterwards.
 - Lights that were off before fade out in their current color. They keep their own brightness and color for the next time they are switched on.
@@ -56,13 +56,28 @@ not provide it.
 
 1. Close SimHub, extract the ZIP of the latest [release](https://github.com/TheLarsOfUs69/SimDaylight/releases) into the SimHub
    folder (or see [Build](#build)), start SimHub and enable **SimDaylight** in SimHub.
-2. Tab **Hue Bridge & Lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
-   the bridge within 30 seconds.
-3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
+2. Tab **Connection & Lights**: click **Search Devices**, select what the plugin should control and click **Connect**. For a Hue Bridge, press its round
+   button within 30 seconds; if it is not found, enter its IP address. For Govee, see [Govee lights](#govee-lights).
+3. Hue only: select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
    lights. Groups are those created by other apps such as iConnectHue; the Hue app does not show them.
 4. Tab **Light & Color Settings**: switch on your sims in the list. A click on a sim shows its times, which
    you can adjust.
 5. Switch on the plugin with the switch at the top right (**Enabled**).
+
+### Govee lights
+
+- In the Govee app, switch on **LAN Control** in the settings of each lamp. Without this switch, the lamp cannot be controlled over the network. Lamp and PC have to be in the
+  same network, not in a guest network.
+- Tested with the bulb **H6008**. Other Wi-Fi models with LAN Control should work, but are untested; models with Bluetooth only are not supported. Feedback is
+  welcome as an [issue](https://github.com/TheLarsOfUs69/SimDaylight/issues).
+- Only lamps with a checkmark are controlled. The pencil beside a lamp sets its name (the network interface does not know the one of the app) and its speed: if a lamp lags
+  behind while dimming, choose **Slow**; if steps are visible, choose **Fast**.
+- The lamps know no fades, so the plugin sends every step in between (5, 10 or 20 per second). As they do not confirm any command, their state is checked regularly and missed
+  commands are repeated.
+- White tones below 2700 K are imitated with a color. Scenes and several colors of a light strip cannot be restored after the sim, only on/off, brightness and one color.
+- Only one program at a time can receive the answers of Govee lamps (UDP port 4002). If another one uses it, the plugin shows a message and tries again.
+
+### Defaults
 
 | Setting | Default |
 | --- | --- |
@@ -95,7 +110,7 @@ JSON file. **Import** shows the sections of a file; only the selected ones are a
 replaced, a backup is offered: it contains all three global sections and the sim and is imported in the same way. If the backup is canceled or fails, nothing
 is imported. A file is checked completely before anything is changed; values outside of the limits are corrected.
 
-The sim is stored with its code in SimHub (e.g. `AssettoCorsaEVO`). If it is not in the list yet, it is added. Its switches are imported, too. Bridge, room, lights
+The sim is stored with its code in SimHub (e.g. `AssettoCorsaEVO`). If it is not in the list yet, it is added. Its switches are imported, too. Connections, room, lights
 (including the selection for the color control) and the main switch are never part of a file.
 
 ### Timing
@@ -147,7 +162,7 @@ With the switch in **Color Control**, the lights also change their color. The co
 button of each sim determines whether it uses them. Without color control, no color commands are sent: the lights keep
 the color they have.
 
-The bridge reports what a light is capable of; it is shown in the list of lights. Lights without a checkmark are only dimmed.
+The bridge reports what a Hue light is capable of; it is shown in the list of lights. Govee lights are always treated as color lights. Lights without a checkmark are only dimmed.
 
 | Type | Behavior |
 | --- | --- |
@@ -226,7 +241,8 @@ Assign a button to `SimDaylight.ToggleActive` on the tab **Light & Color Setting
 | `Controlling` | the lights are currently controlled |
 | `Mode` | `NoGame`, `Idle`, `NoTime` or `Driving` |
 | `TestRunning` | the day-night cycle test or a sunrise or sunset test is running |
-| `BridgeOk` | paired and without an error |
+| `BridgeOk` | Hue Bridge paired and without an error |
+| `GoveeOk` | at least one of the selected Govee lights is reachable |
 | `TargetBrightness` | brightness last sent in %, without glow in the dark and Light Boost |
 | `SimTime`, `Sunrise`, `Sunset` | times of the active sim (HH:mm) |
 
@@ -237,10 +253,11 @@ Files in `SimHub\PluginsData\Common\`:
 | File | Content |
 | --- | --- |
 | `SimDaylight.Settings.json` | settings |
-| `SimDaylight.LightState.json` | saved state of the lights, only exists during the control |
+| `SimDaylight.LightState.json`, `SimDaylight.GoveeState.json` | saved state of the Hue and Govee lights, only exist during the control |
 
 - The access key of the bridge is encrypted for the Windows user and never logged.
 - The certificate of the bridge is remembered when pairing and checked on every connection.
+- The local interface of Govee has neither access data nor encryption; every device in the network can control the lamps.
 - All commands to the lights stay in the local network. The search asks `discovery.meethue.com` if no bridge is found locally, and the check for updates
   asks `api.github.com`. It sends nothing but the name and version of the plugin.
 
@@ -259,7 +276,7 @@ Requirements: .NET SDK and an installed SimHub.
 | Script | Purpose |
 | --- | --- |
 | `tools\build.ps1` | builds the plugin |
-| `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed. `-Only LogicTest,UiTest` runs only these, `-IfChanged` skips them if exactly this state has already passed all tests |
+| `tools\test.ps1` | builds and runs all tests with a simulated bridge and simulated Govee lamps; SimHub is not changed. `-Only LogicTest,UiTest` runs only these, `-IfChanged` skips them if exactly this state has already passed all tests |
 | `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
 | `tools\screenshots.ps1` | replaces the pictures at the top of this page, with the settings of this PC and a simulated drive |
 | `tools\gallery.ps1` | creates the gallery `docs\index.html` (GitHub Pages) from the pictures at the top of this page and links them to it; called by `screenshots.ps1` |
@@ -274,8 +291,11 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `LightColor.cs` | color of the light by the height of the sun, color conversions |
 | `SettingsFile.cs`, `TransferDialog.xaml` | exported files, popups of export and import |
 | `LightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test and the day-night cycle test |
-| `LightController.cs` | saves, controls and restores the lights |
+| `LightController.cs`, `LightFrame.cs` | common part of the control: situation, tests, what the lights should show |
+| `Hue\HueOutput.cs`, `Govee\GoveeOutput.cs` | save, control and restore the lights of one system, each in its own loop |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
+| `Govee\GoveeClient.cs`, `Govee\GoveeHub.cs`, `Govee\GoveeColor.cs` | local interface of Govee, one shared connection with search, colors |
+| `DeviceDialog.xaml(.cs)`, `SettingsControl.Connection.cs`, `RoomLightsPanel.cs` | popup of the search, tab with the connections |
 | `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
 | `Theme.xaml`, `Card.cs`, `DayChart.cs` | look of the page, sections, chart over 24 hours with the marker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

@@ -9,6 +9,22 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.11.0] - 2026-12-29
+
+### Added
+
+- **Govee lights**, alone or together with Philips Hue. They are controlled directly over Wi-Fi, without the Govee cloud, and follow brightness, colors, glow and boost like the
+  Hue lights. **LAN Control** has to be switched on for each lamp in the Govee app. Tested with the H6008 (bulb); other Wi-Fi models with LAN Control should work, but are
+  untested. Models with Bluetooth only are not supported. Feedback on GitHub is welcome.
+- The pencil beside a Govee light sets its name and its speed, i.e. how many steps it gets while dimming.
+- Property `GoveeOk`.
+
+### Changed
+
+- The tab **Connection & Lights** replaces **Hue Bridge & Lights**: one search finds Hue Bridges and Govee lights at the same time, a popup shows them for selection. An existing
+  connection to a Hue Bridge is kept.
+- The top names the system that is connected or has a problem. If one of them is not reachable, the lights of the other one are still controlled.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added

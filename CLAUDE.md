@@ -94,6 +94,22 @@
 - Decided by the user: sections are chosen in both directions, at first only the sim; the backup is ticked, contains all global sections and the existing sim,
   and nothing is imported unless it has been written. Buttons below the list, `TransferDialog` and the icons are also in the styleguide.
 
+## Govee
+
+- Common part (`LightController`, `LightFrame`) plus one output with its own loop per system: a system that is not reachable never holds up the other one. A test only fails if
+  no system in use works. Hue alone must behave exactly as before Govee.
+- Local interface only, never the cloud. Protocol and test results with two H6008 are in `C:\Users\Lars\DEV\DayNightCycleHUE-Govee\GOVEE.md` (only a source, never merge or install it).
+- `brightness` and `colorwc` switch on a light that is off (confirmed): send nothing to a light that has to stay off. Order when going on: brightness, 100 ms later the color,
+  then `turn` (confirmed: no flash). Dim down before switching off.
+- Commands are not confirmed: check with `devStatus`, repeat a few times at most (`MaxCorrections`). One light did not go off once (confirmed).
+- White below 2700 K is imitated with the color of a black body, not with `ColorMath.ToRgb` (tested by the user, looks better).
+- Port 4002 is opened by `GoveeHub` only while lamps are connected or searched; only one program can use it. Never log addresses or whole IDs (`GoveeLamp.Shorten`).
+- Speed per lamp: 5, 10 or 20 steps per second, default 10 (decided by the user). Lamps, connections and speeds are never exported.
+- Tests only use imitated lamps on this computer (127.0.0.x, ports 24001 to 24003). A test that uses a `GoveeHub` must always pass its `create` function, so that no real lamp is switched.
+- Decided by the user: public texts say tested with H6008, other Wi-Fi models with LAN Control untested, Bluetooth only not supported, feedback welcome.
+- Tab "Connection & Lights" (draft approved by the user): one search for both systems, its popup appears after every search; a card with the connections, one with three parts for Hue
+  (`RoomLightsPanel`), one for Govee. The top names the system; yellow if single lamps are missing, red if a whole system is missing. Not in the styleguide (ask the user).
+
 ## Color control
 
 - The colors apply to all simulations, `SimSchedule.UseColor` only decides whether a simulation uses them. Without color control

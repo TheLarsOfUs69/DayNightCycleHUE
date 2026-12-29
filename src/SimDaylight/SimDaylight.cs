@@ -11,15 +11,25 @@ using System.Windows.Threading;
 using GameReaderCommon;
 using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
+using User.SimDaylightPlugin.Govee;
 using User.SimDaylightPlugin.Hue;
 
 namespace User.SimDaylightPlugin
 {
+    /// <summary>Result of a search.</summary>
+    public sealed class DeviceSearch
+    {
+        public List<BridgeInfo> Bridges = new List<BridgeInfo>();
+        public List<GoveeDevice> Lamps = new List<GoveeDevice>();
+        /// <summary>Why no Govee light can be found at all.</summary>
+        public GoveeError? GoveeError;
+    }
+
     /// <summary>
-    /// SimHub plugin "SimDaylight": adjusts the brightness of Philips Hue lights to the time of day
+    /// SimHub plugin "SimDaylight": adjusts the brightness of Philips Hue and Govee lights to the time of day
     /// in the running simulation. The class name is the prefix of all properties, actions and settings files.
     /// </summary>
-    [PluginDescription("Adjusts Philips Hue lights to the time of day in the simulation")]
+    [PluginDescription("Adjusts Philips Hue and Govee lights to the time of day in the simulation")]
     [PluginAuthor("Lars")]
     [PluginName(DisplayName)]
     public class SimDaylight : IPlugin, IDataPlugin, IWPFSettingsV2
@@ -28,6 +38,7 @@ namespace User.SimDaylightPlugin
         internal const string DisplayName = "SimDaylight";
         private const string StoreSettings = "Settings";
         private const string SnapshotFile = "SimDaylight.LightState.json";
+        private const string GoveeSnapshotFile = "SimDaylight.GoveeState.json";
         private const int MaxBackupVersions = 10;
 
         private readonly object _clientSync = new object();
@@ -39,6 +50,11 @@ namespace User.SimDaylightPlugin
         private volatile bool _initialized;
         private volatile bool _saveRequested;
         private ImageSource _pictureIcon;
+
+        public SimDaylight()
+        {
+            Govee = new GoveeHub(() => _settings.GoveeLamps, RequestSave);
+        }
 
         public PluginManager PluginManager { get; set; }
 
@@ -67,6 +83,9 @@ namespace User.SimDaylightPlugin
         /// <summary>Null until the plugin has been initialized by SimHub.</summary>
         public LightController Controller { get { return _controller; } internal set { _controller = value; } }
 
+        /// <summary>Connection to the Govee lights; it only uses the network once there are lights or a search is running.</summary>
+        internal GoveeHub Govee { get; set; }
+
         public SimSchedule ActiveSimulation { get; private set; }
 
         public UpdateService Updates { get; internal set; } = new UpdateService(new UpdateSource
@@ -90,7 +109,7 @@ namespace User.SimDaylightPlugin
                 _settings.Normalize();
 
                 var folder = Path.GetDirectoryName(Path.GetFullPath(PluginManager.GetCommonStoragePath(SnapshotFile)));
-                _controller = new LightController(_settings, GetBridge, Path.Combine(folder, SnapshotFile), RediscoverAsync);
+                _controller = new LightController(_settings, GetBridge, Path.Combine(folder, SnapshotFile), RediscoverAsync, null, Govee, Path.Combine(folder, GoveeSnapshotFile));
                 AttachProperties();
                 AddActions();
 
@@ -120,6 +139,7 @@ namespace User.SimDaylightPlugin
                 if (_initialized) { Save(); }
                 _initialized = false;
                 if (_controller != null) { _controller.Stop(TimeSpan.FromSeconds(8)); }
+                Govee.Dispose();
                 lock (_clientSync)
                 {
                     if (_client != null) { _client.Dispose(); }
@@ -188,12 +208,12 @@ namespace User.SimDaylightPlugin
             if (_initialized) { this.SaveCommonSettings(StoreSettings, _settings, MaxBackupVersions); }
         }
 
-        /// <summary>Main switch; can only be switched on once bridge, room and lights are set up.</summary>
+        /// <summary>Main switch; can only be switched on once there are lights to control.</summary>
         public void SetEnabled(bool enabled)
         {
             if (enabled && !_settings.IsConfigured)
             {
-                Log.Warn("Cannot be switched on: bridge, room or lights are not set up yet");
+                Log.Warn("Cannot be switched on: no lights are set up yet");
                 enabled = false;
             }
             if (_settings.Enabled != enabled) { Log.Info(enabled ? "switched on" : "switched off"); }
@@ -297,6 +317,61 @@ namespace User.SimDaylightPlugin
             RequestSave();
         }
 
+        // ---------- Search ----------
+
+        /// <summary>Searches bridges and Govee lights at the same time.</summary>
+        public async Task<DeviceSearch> SearchAsync(CancellationToken token)
+        {
+            var result = new DeviceSearch();
+            var bridges = Task.Run(() => HueDiscovery.FindAsync(true, token), token);
+            try { result.Lamps = await Task.Run(() => Govee.SearchAsync(token), token); }
+            catch (GoveeException ex)
+            {
+                Log.Warn("Govee search: " + ex.Message);
+                result.GoveeError = ex.Error;
+            }
+            result.Bridges = await bridges;
+            Log.Info("Search: " + result.Bridges.Count + " bridges, " + result.Lamps.Count + " Govee lights");
+            var known = result.Bridges.FirstOrDefault(b => _settings.IsPaired && b.Id == _settings.BridgeId && b.Ip != _settings.BridgeIp);
+            if (known != null)
+            {
+                _settings.BridgeIp = known.Ip;
+                SettingsChanged();
+            }
+            return result;
+        }
+
+        // ---------- Govee ----------
+
+        /// <summary>The lights are controlled from now on.</summary>
+        public void ConnectGovee(IEnumerable<GoveeDevice> devices)
+        {
+            var added = devices.Where(d => _settings.GoveeLamps.All(l => l.Id != d.Id)).Select(d => new GoveeLamp { Id = d.Id, Model = d.Model, Address = d.Address.ToString() }).ToList();
+            if (added.Count == 0) { return; }
+            _settings.GoveeLamps = _settings.GoveeLamps.Concat(added).ToList();
+            Log.Info(added.Count + " Govee lights connected");
+            SettingsChanged();
+        }
+
+        /// <summary>Restores the Govee lights and removes them.</summary>
+        public async Task ForgetGoveeAsync()
+        {
+            foreach (var lamp in _settings.GoveeLamps) { lamp.IsSelected = false; }
+            SettingsChanged();
+            await WaitAsync(c => c.IsGoveeControlling);
+            _settings.GoveeLamps = new List<GoveeLamp>();
+            Govee.CloseIfUnused();
+            Log.Info("Govee lights removed");
+            SettingsChanged();
+        }
+
+        /// <summary>Up to 10 seconds until the control has ended.</summary>
+        private async Task WaitAsync(Func<LightController, bool> isControlling)
+        {
+            // The loop needs a moment to notice the change.
+            for (var i = 0; i < 40 && _controller != null && isControlling(_controller); i++) { await Task.Delay(250); }
+        }
+
         // ---------- Bridge ----------
 
         /// <summary>Connection to the paired bridge; null if none is paired.</summary>
@@ -359,15 +434,15 @@ namespace User.SimDaylightPlugin
         /// <summary>Restores the lights and removes the access data of the bridge.</summary>
         public async Task ForgetBridgeAsync()
         {
-            SetEnabled(false);
-            CancelTest();
-            if (_controller != null) { _controller.Preview = null; }
-            for (var i = 0; i < 40 && _controller != null && _controller.IsControlling; i++) { await Task.Delay(250); }
+            // Without a room, the control of the Hue lights ends; Govee lights are still controlled.
+            _settings.SelectRoom("", "");
+            SettingsChanged();
+            await WaitAsync(c => c.IsHueControlling);
             _settings.ProtectedKey = "";
             _settings.BridgeCertificate = "";
             _settings.BridgeId = "";
             _settings.BridgeName = "";
-            _settings.SelectRoom("", "");
+            _settings.BridgeIp = "";
             Log.Info("Bridge removed");
             SettingsChanged();
         }
@@ -429,6 +504,7 @@ namespace User.SimDaylightPlugin
             this.AttachDelegate("TestRunning", () => _controller.Test != null);
             this.AttachDelegate("Mode", () => _controller.Mode.ToString());
             this.AttachDelegate("BridgeOk", () => _settings.IsPaired && !_controller.LastError.HasValue);
+            this.AttachDelegate("GoveeOk", () => _settings.IsGoveeConfigured && !_controller.GoveeError.HasValue && _settings.GoveeLamps.Any(l => l.IsSelected && Govee.IsReachable(l.Id) != false));
             this.AttachDelegate("TargetBrightness", () => Math.Round(_controller.TargetBrightness ?? 0, 1));
             this.AttachDelegate("SimTime", () => _controller.Game.TimeOfDay.HasValue ? ClockTime.Format(_controller.Game.TimeOfDay.Value) : "");
             this.AttachDelegate("Sunrise", () => _controller.Schedule != null ? _controller.Schedule.Sunrise : "");

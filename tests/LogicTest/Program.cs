@@ -11,6 +11,7 @@ using GameReaderCommon;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using User.SimDaylightPlugin;
+using User.SimDaylightPlugin.Govee;
 using User.SimDaylightPlugin.Hue;
 
 namespace LogicTest
@@ -749,10 +750,10 @@ namespace LogicTest
             }
 
             // Every key used in the source must exist, and every entry must be used.
-            var used = new HashSet<string>(Enum.GetNames(typeof(HueError)).Select(e => "Error_" + e));
+            var used = new HashSet<string>(Enum.GetNames(typeof(HueError)).Select(e => "Error_" + e).Concat(Enum.GetNames(typeof(GoveeError)).Select(e => "Govee_" + e)));
             foreach (var file in Directory.GetFiles(source, "*.*", SearchOption.TopDirectoryOnly).Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml")))
             {
-                foreach (Match m in Regex.Matches(File.ReadAllText(file), "(?<=\\{loc:Loc )\\w+(?=\\})|(?<=\")(UI|Bridge|Room|Light|Status|Head|Error)_[A-Za-z_]+(?=\")")) { used.Add(m.Value); }
+                foreach (Match m in Regex.Matches(File.ReadAllText(file), "(?<=\\{loc:Loc )\\w+(?=\\})|(?<=\")(UI|Bridge|Room|Light|Status|Head|Error|Govee|Found)_[A-Za-z_]+(?=\")")) { used.Add(m.Value); }
             }
             // "Error_" is only the prefix of a composed key, "Key" an example in a comment.
             used.Remove("Error_");

@@ -103,7 +103,11 @@ namespace User.SimDaylightPlugin.Govee
         public async Task<List<GoveeDevice>> SearchAsync(CancellationToken token)
         {
             var devices = await Client().SearchAsync(SearchTime, token).ConfigureAwait(false);
-            foreach (var device in devices) { Remember(device); }
+            foreach (var device in devices)
+            {
+                _reachable[device.Id] = true;
+                Remember(device);
+            }
             return devices;
         }
 

@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using SimHub.Plugins.UI;
+using User.SimDaylightPlugin.Govee;
 using User.SimDaylightPlugin.Hue;
 
 namespace User.SimDaylightPlugin
@@ -37,13 +38,29 @@ namespace User.SimDaylightPlugin
             _changed = changed;
         }
 
+        /// <summary>Govee light in the section for the color control.</summary>
+        public LightItem(GoveeLamp lamp, Action changed)
+        {
+            Lamp = lamp;
+            _isSelected = lamp.UseColor;
+            _changed = changed;
+        }
+
+        /// <summary>Null for a Govee light.</summary>
         public HueLight Light { get; private set; }
+        /// <summary>Null for a Hue light.</summary>
+        public GoveeLamp Lamp { get; private set; }
+
+        public string Name { get { return Lamp != null ? Lamp.DisplayName : Light.Name; } }
+        /// <summary>The local interface of Govee does not tell what a light is capable of; almost all of them show colors.</summary>
+        public bool CanColor { get { return Lamp != null || Light.CanColor; } }
 
         /// <summary>What the light is capable of.</summary>
         public string KindText
         {
             get
             {
+                if (Lamp != null) { return Loc.T("Light_Govee"); }
                 switch (Light.Kind)
                 {
                     case LightKind.Color: return Loc.T("Light_Color");
@@ -68,7 +85,7 @@ namespace User.SimDaylightPlugin
     }
 
     /// <summary>
-    /// Settings page of the plugin. Tab 1: bridge, room and lights. Tab 2: times, brightness and timing.
+    /// Settings page of the plugin. Tab 1: times, brightness, colors and timing. Tab 2: connections and lights (SettingsControl.Connection.cs).
     /// Tab 3: version and links.
     /// Every change applies immediately and is saved automatically.
     /// </summary>
@@ -88,12 +105,11 @@ namespace User.SimDaylightPlugin
         private readonly DispatcherTimer _timer;
         private readonly HashSet<SimSchedule> _hooked = new HashSet<SimSchedule>();
 
-        private string _address;
         private string _statusText = "";
         private string _errorText = "";
         private bool _isBusy;
         private bool _roomsLoaded;
-        private bool _connectionFailed;
+        private HueError? _connectionError;
         private bool _isChecking;
         private DateTime _nextCheckUtc;
         private List<HueLight> _allLights = new List<HueLight>();
@@ -115,20 +131,18 @@ namespace User.SimDaylightPlugin
         public SettingsControl(SimDaylight plugin)
         {
             _plugin = plugin;
-            _address = Settings.BridgeIp;
             Rooms = new ObservableCollection<RoomItem>();
             Lights = new ObservableCollection<LightItem>();
             Plugs = new ObservableCollection<LightItem>();
             ColorLights = new ObservableCollection<LightItem>();
-            FoundBridges = new ObservableCollection<string>();
             ReleaseNotes = ReleaseNote.Load(typeof(SimDaylight).Assembly, "changelog.md", AboutVersion);
             InitializeComponent();
             DataContext = this;
-            // The bridge is only set up once, but without it, the settings have no effect.
-            MainTabs.SelectedItem = Settings.IsPaired ? SettingsTab : BridgeTab;
+            // The lights are only connected once, but without them, the settings have no effect.
+            MainTabs.SelectedItem = HasConnection ? SettingsTab : BridgeTab;
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
-            _timer.Tick += delegate { Refresh(); CheckConnection(); };
+            _timer.Tick += delegate { Refresh(); CheckConnection(); CheckGovee(); };
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             AddActionEditor();
@@ -145,7 +159,6 @@ namespace User.SimDaylightPlugin
         public ObservableCollection<LightItem> ColorLights { get; private set; }
         public IEnumerable<int> RepeatCounts { get { return Enumerable.Range(1, PluginSettings.MaxRepeatCount); } }
         public bool HasPlugs { get { return Plugs.Count > 0; } }
-        public ObservableCollection<string> FoundBridges { get; private set; }
 
         public bool IsPluginEnabled
         {
@@ -158,22 +171,7 @@ namespace User.SimDaylightPlugin
         /// <summary>Switching off is always possible.</summary>
         public bool CanSwitch { get { return Settings.Enabled || Settings.IsConfigured; } }
 
-        public string Address
-        {
-            get { return _address; }
-            set
-            {
-                if (value == null) { return; }
-                _address = value.Trim();
-                Raise();
-                Raise(nameof(CanPair));
-            }
-        }
-
         public bool IsIdle { get { return !_isBusy; } }
-        public bool CanPair { get { return !_isBusy && _address.Length > 0; } }
-        public bool CanForget { get { return !_isBusy && Settings.IsPaired; } }
-        public bool HasSeveralBridges { get { return FoundBridges.Count > 1; } }
         public bool HasRooms { get { return Settings.IsPaired && Rooms.Count > 0; } }
         public bool HasRoom { get { return _selectedRoom != null; } }
         public string BridgeMessage { get { return _bridgeMessage(); } }
@@ -181,15 +179,6 @@ namespace User.SimDaylightPlugin
         public string ErrorText { get { return _errorText; } }
 
         // ---------- Overview at the top ----------
-
-        public string HeadBridge
-        {
-            get
-            {
-                if (!Settings.IsPaired) { return Loc.T("Head_NotPaired"); }
-                return Loc.T(HasBridgeError ? "Head_BridgeError" : IsBridgeOk ? "Head_Connected" : "Head_Connecting");
-            }
-        }
 
         public string HeadSimulation { get { return _plugin.ActiveSimulation != null ? _plugin.ActiveSimulation.Name : NoValue; } }
         public string HeadTime { get { return CurrentTime.HasValue ? ClockTime.Format(CurrentTime.Value) : NoTime; } }
@@ -324,16 +313,6 @@ namespace User.SimDaylightPlugin
             ((UIElement)SimulationList.Parent).RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
         }
 
-        public string BridgeText
-        {
-            get
-            {
-                return Settings.IsPaired
-                    ? Loc.F("Bridge_Paired", "name", Settings.BridgeName, "ip", Settings.BridgeIp)
-                    : Loc.T("Bridge_NotPaired");
-            }
-        }
-
         public bool IsBridgeOk { get { return Settings.IsPaired && _roomsLoaded && !HasBridgeError; } }
 
         public bool HasBridgeError
@@ -341,7 +320,7 @@ namespace User.SimDaylightPlugin
             get
             {
                 var controller = _plugin.Controller;
-                return Settings.IsPaired && (_connectionFailed || (controller != null && IsConnectionError(controller.LastError)));
+                return Settings.IsPaired && (_connectionError.HasValue || (controller != null && IsConnectionError(controller.LastError)));
             }
         }
 
@@ -360,7 +339,7 @@ namespace User.SimDaylightPlugin
         public bool CanUseTest { get { return IsTesting || _plugin.CanStartTest; } }
         public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
 
-        private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.Light.CanColor); } }
+        private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.CanColor); } }
         public bool CanTestMenu { get { return Settings.MenuGlow && (_menuTest || HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
         /// <summary>The tests belong to the glow: without it, the day-night cycle test shows the course.</summary>
         public bool CanTestSunrise { get { return Settings.SunriseGlow && CanTestGlow; } }
@@ -524,6 +503,7 @@ namespace User.SimDaylightPlugin
             _menuTest = false;
             CancelGlowTest();
             ColorPopup.IsOpen = false;
+            LampPopup.IsOpen = false;
             UpdatePreview();
             _cancel.Cancel();
             Loc.LanguageChanged -= OnLanguageChanged;
@@ -610,6 +590,7 @@ namespace User.SimDaylightPlugin
             {
                 if (_roomsLoaded) { ShowRooms(Rooms.Select(r => r.Room).ToList(), _allLights); }
                 Settings.RefreshTexts();
+                Lamps.Clear();
                 HeadStatus.MeasureAgain();
                 AddActionEditor();
                 Refresh();
@@ -632,6 +613,7 @@ namespace User.SimDaylightPlugin
             if (_plugin.Controller == null || _plugin.Controller.Preview == null) { _menuTest = false; }
             _statusText = BuildStatus();
             _errorText = BuildError();
+            UpdateLamps();
             UpdateSelection();
             UpdateHead();
             UpdateMarker();
@@ -640,9 +622,11 @@ namespace User.SimDaylightPlugin
 
         private string BuildStatus()
         {
-            if (!Settings.IsPaired) { return Loc.T("Status_NeedBridge"); }
-            if (Settings.RoomId.Length == 0) { return Loc.T("Status_NeedRoom"); }
-            if (!Settings.IsConfigured) { return Loc.T("Status_NeedLights"); }
+            if (HasNoConnection) { return Loc.T("Status_NeedConnection"); }
+            // The problem is more important than what the other lights do.
+            var problem = BuildProblem();
+            if (problem.Length > 0) { return problem; }
+            if (!Settings.IsConfigured) { return Loc.T(HasHue && Settings.RoomId.Length == 0 ? "Status_NeedRoom" : "Status_NeedLights"); }
             var controller = _plugin.Controller;
             if (IsTesting) { return Loc.T("Status_Test"); }
             if (IsGlowTest(false)) { return Loc.T("Status_TestSunrise"); }
@@ -668,7 +652,8 @@ namespace User.SimDaylightPlugin
         private string BuildError()
         {
             var controller = _plugin.Controller;
-            return controller != null && controller.LastError.HasValue ? ErrorMessage(controller.LastError.Value) : "";
+            // Problems with the connection are already part of the status.
+            return controller != null && controller.LastError.HasValue && !IsConnectionError(controller.LastError) ? ErrorMessage(controller.LastError.Value) : "";
         }
 
         private static string ErrorMessage(HueError error)
@@ -680,9 +665,8 @@ namespace User.SimDaylightPlugin
         {
             Lights.Clear();
             Plugs.Clear();
-            ColorLights.Clear();
-            if (_selectedRoom == null) { return; }
-            foreach (var light in _allLights.Where(_selectedRoom.Room.Contains).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
+            var lights = _selectedRoom != null ? _allLights.Where(_selectedRoom.Room.Contains) : Enumerable.Empty<HueLight>();
+            foreach (var light in lights.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 if (!light.CanDim) { Plugs.Add(new LightItem(light, Settings.PlugIds.Contains(light.Id), SaveSelection)); }
                 // While the whole room is controlled, all lights are shown as selected.
@@ -700,14 +684,17 @@ namespace User.SimDaylightPlugin
                 var capable = light.CanWhite || light.CanColor;
                 ColorLights.Add(new LightItem(light, capable && !Settings.ColorExcludedIds.Contains(light.Id), capable ? SaveColorLights : (Action)null));
             }
+            foreach (var lamp in Settings.GoveeLamps.Where(l => l.IsSelected)) { ColorLights.Add(new LightItem(lamp, SaveColorLights)); }
             UpdatePreview();
         }
 
         private void SaveColorLights()
         {
             // Lights that are not controlled at the moment keep their setting.
-            var others = Settings.ColorExcludedIds.Where(id => ColorLights.All(l => l.Light.Id != id));
-            Settings.ColorExcludedIds = others.Concat(ColorLights.Where(l => l.CanSelect && !l.IsSelected).Select(l => l.Light.Id)).ToList();
+            var hue = ColorLights.Where(l => l.Light != null).ToList();
+            var others = Settings.ColorExcludedIds.Where(id => hue.All(l => l.Light.Id != id));
+            Settings.ColorExcludedIds = others.Concat(hue.Where(l => l.CanSelect && !l.IsSelected).Select(l => l.Light.Id)).ToList();
+            foreach (var item in ColorLights.Where(l => l.Lamp != null)) { item.Lamp.UseColor = item.IsSelected; }
             _plugin.RequestSave();
             UpdatePreview();
             Refresh();
@@ -743,7 +730,7 @@ namespace User.SimDaylightPlugin
                 Rooms.Add(new RoomItem { Room = room, Name = Loc.F(RoomText(room.Kind), "name", room.Name) });
             }
             _roomsLoaded = true;
-            _connectionFailed = false;
+            _connectionError = null;
             _nextCheckUtc = DateTime.UtcNow.AddSeconds(30);
             _selectedRoom = Rooms.FirstOrDefault(r => r.Room.Id == Settings.RoomId);
             ShowLights();
@@ -752,7 +739,7 @@ namespace User.SimDaylightPlugin
 
         // ---------- Actions ----------
 
-        /// <summary>Runs an action for the bridge; the buttons are disabled meanwhile and errors are shown.</summary>
+        /// <summary>Runs an action for the lights; the buttons are disabled meanwhile and errors are shown.</summary>
         private async void RunAsync(Func<CancellationToken, Task> action)
         {
             if (_isBusy) { return; }
@@ -763,13 +750,18 @@ namespace User.SimDaylightPlugin
             catch (HueException ex)
             {
                 var error = ex.Error;
-                if (IsConnectionError(error)) { _connectionFailed = true; }
+                if (IsConnectionError(error)) { _connectionError = error; }
                 Log.Warn("Bridge: " + ex.Message);
                 SetMessage(() => ErrorMessage(error));
             }
+            catch (GoveeException ex)
+            {
+                var error = ex.Error;
+                SetMessage(() => Loc.T("Govee_" + error));
+            }
             catch (Exception ex)
             {
-                Log.Error("Bridge: " + ex);
+                Log.Error("Connection: " + ex);
                 SetMessage(() => Loc.T("Error_Unexpected"));
             }
             _isBusy = false;
@@ -789,12 +781,12 @@ namespace User.SimDaylightPlugin
             try
             {
                 await _plugin.CheckBridgeAsync(_cancel.Token);
-                _connectionFailed = false;
+                _connectionError = null;
                 // The first attempt to load the rooms may have failed.
                 if (!_roomsLoaded) { RunAsync(LoadRoomsAsync); }
             }
             catch (OperationCanceledException) { }
-            catch (HueException ex) { _connectionFailed = IsConnectionError(ex.Error); }
+            catch (HueException ex) { _connectionError = IsConnectionError(ex.Error) ? ex.Error : (HueError?)null; }
             catch (Exception ex) { Log.Warn("Connection check: " + ex.Message); }
             _nextCheckUtc = DateTime.UtcNow.AddSeconds(30);
             _isChecking = false;
@@ -811,45 +803,6 @@ namespace User.SimDaylightPlugin
             var data = await _plugin.LoadRoomsAsync(token);
             ShowRooms(data.Item1, data.Item2);
             SetMessage(() => "");
-        }
-
-        /// <summary>An empty field shows the address of the paired bridge again, as this one still applies.</summary>
-        private void Address_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-        {
-            if (_address.Length == 0 && Settings.IsPaired && !(e.NewFocus is ContextMenu) && !(e.NewFocus is MenuItem)) { Address = Settings.BridgeIp; }
-        }
-
-        private void Search_Click(object sender, RoutedEventArgs e)
-        {
-            RunAsync(async token =>
-            {
-                SetMessage(() => Loc.T("Bridge_Searching"));
-                var bridges = await Task.Run(() => HueDiscovery.FindAsync(true, token), token);
-                FoundBridges.Clear();
-                foreach (var bridge in bridges) { FoundBridges.Add(bridge.Ip); }
-                if (bridges.Count > 0) { Address = bridges[0].Ip; }
-                SetMessage(() => Loc.T(bridges.Count == 0 ? "Bridge_NoneFound" : "Bridge_FoundHint"));
-            });
-        }
-
-        private void Pair_Click(object sender, RoutedEventArgs e)
-        {
-            RunAsync(async token =>
-            {
-                SetMessage(() => Loc.T("Bridge_PressButton"));
-                await _plugin.PairAsync(_address, token);
-                await LoadRoomsAsync(token);
-            });
-        }
-
-        private void Forget_Click(object sender, RoutedEventArgs e)
-        {
-            RunAsync(async token =>
-            {
-                await _plugin.ForgetBridgeAsync();
-                ShowRooms(new List<HueRoom>(), new List<HueLight>());
-                SetMessage(() => Loc.T("Bridge_Forgotten"));
-            });
         }
 
         private void Reload_Click(object sender, RoutedEventArgs e)
@@ -1017,8 +970,8 @@ namespace User.SimDaylightPlugin
         {
             foreach (var name in new[]
             {
-                nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(EnabledText), nameof(CanSwitch), nameof(IsIdle), nameof(CanPair), nameof(CanForget),
-                nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
+                nameof(UpdateState), nameof(UpdateText), nameof(UpdateHint), nameof(CanUpdate), nameof(IsPluginEnabled), nameof(EnabledText), nameof(CanSwitch), nameof(IsIdle), nameof(HasHue), nameof(HasGovee), nameof(HasConnection), nameof(HasNoConnection),
+                nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
                 nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)

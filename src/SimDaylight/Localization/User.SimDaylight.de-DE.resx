@@ -20,7 +20,7 @@
     <value>Lichtfarbe</value>
   </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
-    <value>Hue Bridge &amp; Lichter</value>
+    <value>Verbindung &amp; Lichter</value>
   </data>
   <data name="UI_Tab_Times" xml:space="preserve">
     <value>Licht- &amp; Farbeinstellungen</value>
@@ -28,14 +28,23 @@
   <data name="UI_Tab_About" xml:space="preserve">
     <value>Info</value>
   </data>
-  <data name="UI_Section_Bridge" xml:space="preserve">
-    <value>Hue Bridge</value>
+  <data name="UI_Head_Connection" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="UI_Section_Connections" xml:space="preserve">
+    <value>Verbindungen</value>
+  </data>
+  <data name="UI_Section_Hue" xml:space="preserve">
+    <value>HUE-Lichter</value>
+  </data>
+  <data name="UI_Section_Govee" xml:space="preserve">
+    <value>Govee-Lichter</value>
   </data>
   <data name="UI_Section_Room" xml:space="preserve">
     <value>Sim-Zimmer</value>
   </data>
   <data name="UI_Section_Lights" xml:space="preserve">
-    <value>Zu steuernde Lichter</value>
+    <value>Zu steuernde HUE-Lichter</value>
   </data>
   <data name="UI_Section_Plugs" xml:space="preserve">
     <value>Steckdosen / Nicht dimmbare Geräte</value>
@@ -58,23 +67,125 @@
   <data name="UI_Section_Button" xml:space="preserve">
     <value>Fernsteuerung</value>
   </data>
+  <data name="UI_Connections_Hint" xml:space="preserve">
+    <value>Gesucht wird im lokalen Netzwerk nach Hue Bridges und Govee-Lampen. Nur wenn dort keine Bridge gefunden wird, wird der Suchdienst von Philips (discovery.meethue.com) gefragt. Beide Systeme funktionieren allein oder zusammen.</value>
+  </data>
+  <data name="UI_Connections_None" xml:space="preserve">
+    <value>Noch keine Lichter verbunden. Das Plugin sucht gleichzeitig nach Hue Bridges und Govee-Lampen in deinem Netzwerk.</value>
+  </data>
+  <data name="UI_Connections_Lan" xml:space="preserve">
+    <value>Govee-Lampen werden nur gefunden, wenn in der Govee-App „LAN Control“ eingeschaltet ist.</value>
+  </data>
+  <data name="UI_Connections_Search" xml:space="preserve">
+    <value>Geräte suchen</value>
+  </data>
+  <data name="UI_Found_Title" xml:space="preserve">
+    <value>Gefundene Geräte</value>
+  </data>
+  <data name="UI_Found_Message" xml:space="preserve">
+    <value>Wähle aus, was das Plugin steuern soll. Beides zusammen ist möglich.</value>
+  </data>
+  <data name="UI_Found_Nothing" xml:space="preserve">
+    <value>Es wurde weder eine Hue Bridge noch eine Govee-Lampe gefunden.</value>
+  </data>
+  <data name="UI_Found_NoLamps" xml:space="preserve">
+    <value>Govee-Lampe nicht dabei? Schalte in der Govee-App in den Einstellungen der Lampe „LAN Control“ ein. Lampe und PC müssen im selben Netzwerk sein, nicht in einem Gast-WLAN, und die Firewall darf SimHub nicht blockieren. Modelle, die nur Bluetooth haben, werden nicht unterstützt.</value>
+  </data>
+  <data name="UI_Found_NoBridge" xml:space="preserve">
+    <value>Hue Bridge nicht dabei?</value>
+  </data>
+  <data name="UI_Found_Add" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
+  <data name="UI_Found_NoAnswer" xml:space="preserve">
+    <value>Unter dieser Adresse antwortet keine Hue Bridge. Du findest sie in der Hue-App.</value>
+  </data>
+  <data name="UI_Found_Connect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="UI_Found_Close" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="UI_Found_Pairing" xml:space="preserve">
+    <value>Hue Bridge koppeln</value>
+  </data>
+  <data name="UI_Found_Seconds" xml:space="preserve">
+    <value>Noch {seconds} Sekunden</value>
+  </data>
+  <data name="UI_Found_LampsReady" xml:space="preserve">
+    <value>Deine Govee-Lampen sind schon verbunden. Sie funktionieren auch, wenn du hier abbrichst.</value>
+  </data>
+  <data name="Found_Bridge" xml:space="preserve">
+    <value>Hue Bridge</value>
+  </data>
+  <data name="Found_Lamp" xml:space="preserve">
+    <value>Govee {model}</value>
+  </data>
+  <data name="Found_LampDetail" xml:space="preserve">
+    <value>...{id}</value>
+  </data>
+  <data name="Found_Connected" xml:space="preserve">
+    <value>{detail}  ·  schon verbunden</value>
+  </data>
+  <data name="Found_OnlyOneBridge" xml:space="preserve">
+    <value>{detail}  ·  nur eine Bridge möglich</value>
+  </data>
+  <data name="UI_Govee_Hint" xml:space="preserve">
+    <value>Die Lampen werden direkt über das WLAN gesteuert, ohne die Govee-Cloud. Nach der Sim wird ihr vorheriger Zustand wiederhergestellt. Lampen ohne Haken werden nie geschaltet. Szenen und mehrere Farben eines Lichtbands können nicht wiederhergestellt werden.</value>
+  </data>
+  <data name="UI_Govee_Flash" xml:space="preserve">
+    <value>Blinken</value>
+  </data>
+  <data name="UI_Govee_Edit" xml:space="preserve">
+    <value>Name und Geschwindigkeit</value>
+  </data>
+  <data name="UI_Govee_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="UI_Govee_Speed" xml:space="preserve">
+    <value>Geschwindigkeit</value>
+  </data>
+  <data name="UI_Govee_Slow" xml:space="preserve">
+    <value>Langsam</value>
+  </data>
+  <data name="UI_Govee_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="UI_Govee_Fast" xml:space="preserve">
+    <value>Schnell</value>
+  </data>
+  <data name="UI_Govee_Speed_Hint" xml:space="preserve">
+    <value>Wie viele Schritte die Lampe beim Dimmen bekommt. Hinkt sie hinterher, wähle langsam; siehst du Stufen, wähle schnell.</value>
+  </data>
+  <data name="Govee_Kind" xml:space="preserve">
+    <value>{model}  ·  Farbe</value>
+  </data>
+  <data name="Govee_Reachable" xml:space="preserve">
+    <value>{count} von {all} Lampen erreichbar</value>
+  </data>
+  <data name="Govee_Unreachable" xml:space="preserve">
+    <value>Nicht erreichbar</value>
+  </data>
+  <data name="Govee_Unavailable" xml:space="preserve">
+    <value>Nicht verfügbar</value>
+  </data>
+  <data name="Govee_Forgotten" xml:space="preserve">
+    <value>Govee-Lampen entfernt.</value>
+  </data>
+  <data name="Govee_PortInUse" xml:space="preserve">
+    <value>Ein anderes Programm belegt den Port 4002, den Govee-Lampen brauchen (z. B. Home Assistant oder ein Govee-Tool). Bitte schließe es. Es wird automatisch erneut versucht.</value>
+  </data>
+  <data name="Govee_NoNetwork" xml:space="preserve">
+    <value>Govee-Lampen sind nicht erreichbar, weil dieser PC keine Netzwerkverbindung hat.</value>
+  </data>
+  <data name="Govee_NoAnswer" xml:space="preserve">
+    <value>Prüfe, ob die Lampe Strom und WLAN hat. Sobald sie wieder antwortet, wird sie automatisch mitgesteuert.</value>
+  </data>
   <data name="UI_Bridge_Address" xml:space="preserve">
     <value>IP-Adresse</value>
   </data>
-  <data name="UI_Bridge_Search" xml:space="preserve">
-    <value>Suchen</value>
-  </data>
-  <data name="UI_Bridge_Pair" xml:space="preserve">
-    <value>Koppeln</value>
-  </data>
   <data name="UI_Bridge_Forget" xml:space="preserve">
     <value>Entfernen</value>
-  </data>
-  <data name="UI_Bridge_Found" xml:space="preserve">
-    <value>Gefundene Bridges</value>
-  </data>
-  <data name="UI_Bridge_Hint" xml:space="preserve">
-    <value>Gesucht wird zuerst im lokalen Netzwerk. Nur wenn dort keine Bridge gefunden wird, wird der Suchdienst von Philips (discovery.meethue.com) gefragt.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
     <value>Wähle den Raum, die Zone, die Gruppe oder den Entertainment-Bereich mit allen Lichtern deines Sim-Zimmers. Genau deren Zustand wird beim Start einer Sim gesichert und danach wiederhergestellt. Alle anderen Lichter bleiben unberührt.</value>
@@ -299,7 +410,7 @@
     <value>Solange dieses Fenster offen ist, zeigen die ausgewählten Farblichter die Farbe an, auch während eine Sim oder ein Test läuft.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
-    <value>Passt Philips-Hue-Lichter an die Tageszeit in der Sim an.</value>
+    <value>Passt Philips-Hue- und Govee-Lichter an die Tageszeit in der Sim an.</value>
   </data>
   <data name="UI_About_Version" xml:space="preserve">
     <value>Version</value>
@@ -371,7 +482,7 @@
     <value>Ein-/Aus-Befehle wiederholen</value>
   </data>
   <data name="UI_Repeat_Hint" xml:space="preserve">
-    <value>Nur einschalten, wenn Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt, so oft wie daneben eingestellt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern.</value>
+    <value>Nur einschalten, wenn Hue-Leuchten oder Steckdosen manchmal nicht an- oder ausgehen. Jeder Schaltbefehl wird dann etwa alle 2 Sekunden wiederholt, so oft wie daneben eingestellt; Schalten von Hand wird in dieser Zeit überschrieben. Einzelne Leuchten können dabei kurz flackern. Govee-Lampen brauchen das nicht: Sie werden immer geprüft.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Läuft mit den echten Lichtern im Zeitraffer durch 24 Stunden, beginnend um 16:00 Uhr, mit den Zeiten der aktiven Sim. Die Nacht wird auf etwa 5 Sekunden verkürzt. Geänderte Einstellungen wirken sofort. Danach wird der vorherige Zustand der Lichter wiederhergestellt. Während eine Sim läuft, ist der Test nicht verfügbar.</value>
@@ -392,31 +503,28 @@
     <value>Test beendet, weil eine Sim gestartet wurde.</value>
   </data>
   <data name="UI_Test_Failed" xml:space="preserve">
-    <value>Test wegen eines Problems mit der Bridge beendet.</value>
+    <value>Test wegen eines Verbindungsproblems beendet.</value>
   </data>
   <data name="UI_Button_Toggle" xml:space="preserve">
     <value>Lichtsteuerung ein-/ausschalten</value>
   </data>
-  <data name="Bridge_NotPaired" xml:space="preserve">
-    <value>Keine Bridge gekoppelt. Suche die Bridge oder gib ihre IP-Adresse ein und klicke dann auf Koppeln.</value>
-  </data>
   <data name="Bridge_Paired" xml:space="preserve">
-    <value>Gekoppelt mit {name} ({ip})</value>
+    <value>Gekoppelt ({ip})</value>
+  </data>
+  <data name="Bridge_Unreachable" xml:space="preserve">
+    <value>Nicht erreichbar ({ip})</value>
+  </data>
+  <data name="Bridge_AccessDenied" xml:space="preserve">
+    <value>Erneut koppeln ({ip})</value>
   </data>
   <data name="Bridge_Searching" xml:space="preserve">
     <value>Suche läuft …</value>
   </data>
-  <data name="Bridge_NoneFound" xml:space="preserve">
-    <value>Keine Bridge gefunden. Gib die IP-Adresse von Hand ein; sie steht in der Hue-App.</value>
-  </data>
-  <data name="Bridge_FoundHint" xml:space="preserve">
-    <value>Bridge gefunden. Klicke auf Koppeln, um sie zu verbinden.</value>
-  </data>
   <data name="Bridge_PressButton" xml:space="preserve">
-    <value>Drücke jetzt die runde Taste auf der Bridge (30 Sekunden) …</value>
+    <value>Drücke jetzt die runde Taste auf der Hue Bridge.</value>
   </data>
   <data name="Bridge_Forgotten" xml:space="preserve">
-    <value>Bridge entfernt.</value>
+    <value>Hue Bridge entfernt.</value>
   </data>
   <data name="Room_Room" xml:space="preserve">
     <value>{name} (Raum)</value>
@@ -439,8 +547,11 @@
   <data name="Light_Color" xml:space="preserve">
     <value>Farbe</value>
   </data>
-  <data name="Status_NeedBridge" xml:space="preserve">
-    <value>Noch nicht eingerichtet: Hue Bridge koppeln.</value>
+  <data name="Light_Govee" xml:space="preserve">
+    <value>Govee, Farbe</value>
+  </data>
+  <data name="Status_NeedConnection" xml:space="preserve">
+    <value>Noch nicht eingerichtet: Lichter verbinden.</value>
   </data>
   <data name="Status_NeedRoom" xml:space="preserve">
     <value>Noch nicht eingerichtet: Sim-Zimmer auswählen.</value>
@@ -481,26 +592,50 @@
   <data name="Status_NoTime" xml:space="preserve">
     <value>Diese Sim liefert keine Uhrzeit: Ruhehelligkeit ({percent} %).</value>
   </data>
-  <data name="Head_NotPaired" xml:space="preserve">
-    <value>Nicht gekoppelt</value>
+  <data name="Status_NothingReachable" xml:space="preserve">
+    <value>Hue Bridge und Govee-Lampen sind nicht erreichbar. Prüfe dein Netzwerk.</value>
+  </data>
+  <data name="Status_NoLamp" xml:space="preserve">
+    <value>Keine Govee-Lampe ist erreichbar.</value>
+  </data>
+  <data name="Status_LampsMissing" xml:space="preserve">
+    <value>Nicht erreichbar: {names}. Alle anderen Lichter werden weiter gesteuert.</value>
+  </data>
+  <data name="Status_GoveeContinues" xml:space="preserve">
+    <value>Die Govee-Lichter werden weiter gesteuert.</value>
+  </data>
+  <data name="Status_HueContinues" xml:space="preserve">
+    <value>Die HUE-Lichter werden weiter gesteuert.</value>
   </data>
   <data name="Head_Connected" xml:space="preserve">
-    <value>Verbunden</value>
+    <value>{system} verbunden</value>
+  </data>
+  <data name="Head_NotConnected" xml:space="preserve">
+    <value>Nicht verbunden</value>
+  </data>
+  <data name="Head_Problem" xml:space="preserve">
+    <value>{system}-Verbindungsproblem</value>
+  </data>
+  <data name="Head_Hue" xml:space="preserve">
+    <value>HUE</value>
+  </data>
+  <data name="Head_Govee" xml:space="preserve">
+    <value>Govee</value>
+  </data>
+  <data name="Head_Both" xml:space="preserve">
+    <value>HUE/Govee</value>
   </data>
   <data name="Head_Connecting" xml:space="preserve">
     <value>Verbindet …</value>
   </data>
-  <data name="Head_BridgeError" xml:space="preserve">
-    <value>Verbindungsproblem</value>
-  </data>
   <data name="Error_Unreachable" xml:space="preserve">
-    <value>Die Bridge ist nicht erreichbar. Es wird automatisch erneut versucht.</value>
+    <value>Die Hue Bridge ist nicht erreichbar. Es wird automatisch erneut versucht.</value>
   </data>
   <data name="Error_Unauthorized" xml:space="preserve">
-    <value>Die Bridge verweigert den Zugriff. Bitte erneut koppeln.</value>
+    <value>Die Hue Bridge verweigert den Zugriff. Bitte suche nach Geräten und koppele sie erneut.</value>
   </data>
   <data name="Error_CertificateChanged" xml:space="preserve">
-    <value>Das Zertifikat der Bridge hat sich geändert. Falls du die Bridge ersetzt oder zurückgesetzt hast, koppele sie erneut.</value>
+    <value>Das Zertifikat der Hue Bridge hat sich geändert. Falls du sie ersetzt oder zurückgesetzt hast, suche nach Geräten und koppele sie erneut.</value>
   </data>
   <data name="Error_LinkButtonNotPressed" xml:space="preserve">
     <value>Die Taste auf der Bridge wurde nicht rechtzeitig gedrückt. Bitte erneut versuchen.</value>

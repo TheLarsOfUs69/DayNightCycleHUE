@@ -20,7 +20,7 @@
     <value>Light Color</value>
   </data>
   <data name="UI_Tab_Bridge" xml:space="preserve">
-    <value>Hue Bridge &amp; Lights</value>
+    <value>Connection &amp; Lights</value>
   </data>
   <data name="UI_Tab_Times" xml:space="preserve">
     <value>Light &amp; Color Settings</value>
@@ -28,14 +28,23 @@
   <data name="UI_Tab_About" xml:space="preserve">
     <value>About</value>
   </data>
-  <data name="UI_Section_Bridge" xml:space="preserve">
-    <value>Hue Bridge</value>
+  <data name="UI_Head_Connection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="UI_Section_Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="UI_Section_Hue" xml:space="preserve">
+    <value>Hue Lights</value>
+  </data>
+  <data name="UI_Section_Govee" xml:space="preserve">
+    <value>Govee Lights</value>
   </data>
   <data name="UI_Section_Room" xml:space="preserve">
     <value>Sim Room</value>
   </data>
   <data name="UI_Section_Lights" xml:space="preserve">
-    <value>Lights To Control</value>
+    <value>Hue Lights To Control</value>
   </data>
   <data name="UI_Section_Plugs" xml:space="preserve">
     <value>Smart Plugs / Non-Dimmable Devices</value>
@@ -58,23 +67,125 @@
   <data name="UI_Section_Button" xml:space="preserve">
     <value>Remote Control</value>
   </data>
+  <data name="UI_Connections_Hint" xml:space="preserve">
+    <value>The search looks for Hue Bridges and Govee lamps in the local network. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked. Both systems can be used alone or together.</value>
+  </data>
+  <data name="UI_Connections_None" xml:space="preserve">
+    <value>No lights connected yet. The plugin searches for Hue Bridges and Govee lamps in your network at the same time.</value>
+  </data>
+  <data name="UI_Connections_Lan" xml:space="preserve">
+    <value>Govee lamps are only found if "LAN Control" is switched on in the Govee app.</value>
+  </data>
+  <data name="UI_Connections_Search" xml:space="preserve">
+    <value>Search Devices</value>
+  </data>
+  <data name="UI_Found_Title" xml:space="preserve">
+    <value>Devices Found</value>
+  </data>
+  <data name="UI_Found_Message" xml:space="preserve">
+    <value>Select what the plugin should control. Both systems together are possible.</value>
+  </data>
+  <data name="UI_Found_Nothing" xml:space="preserve">
+    <value>Neither a Hue Bridge nor a Govee lamp was found.</value>
+  </data>
+  <data name="UI_Found_NoLamps" xml:space="preserve">
+    <value>Govee lamp missing? Switch on "LAN Control" in the settings of the lamp in the Govee app. Lamp and PC have to be in the same network, not in a guest network, and the firewall must not block SimHub. Models with Bluetooth only are not supported.</value>
+  </data>
+  <data name="UI_Found_NoBridge" xml:space="preserve">
+    <value>Hue Bridge missing?</value>
+  </data>
+  <data name="UI_Found_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="UI_Found_NoAnswer" xml:space="preserve">
+    <value>No Hue Bridge answers at this address. It is shown in the Hue app.</value>
+  </data>
+  <data name="UI_Found_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="UI_Found_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="UI_Found_Pairing" xml:space="preserve">
+    <value>Pair Hue Bridge</value>
+  </data>
+  <data name="UI_Found_Seconds" xml:space="preserve">
+    <value>{seconds} seconds left</value>
+  </data>
+  <data name="UI_Found_LampsReady" xml:space="preserve">
+    <value>Your Govee lamps are already connected. They also work if you cancel here.</value>
+  </data>
+  <data name="Found_Bridge" xml:space="preserve">
+    <value>Hue Bridge</value>
+  </data>
+  <data name="Found_Lamp" xml:space="preserve">
+    <value>Govee {model}</value>
+  </data>
+  <data name="Found_LampDetail" xml:space="preserve">
+    <value>...{id}</value>
+  </data>
+  <data name="Found_Connected" xml:space="preserve">
+    <value>{detail}  ·  already connected</value>
+  </data>
+  <data name="Found_OnlyOneBridge" xml:space="preserve">
+    <value>{detail}  ·  only one bridge possible</value>
+  </data>
+  <data name="UI_Govee_Hint" xml:space="preserve">
+    <value>The lamps are controlled directly over Wi-Fi, without the Govee cloud. Their previous state is restored after the sim. Lamps without a checkmark are never switched. Scenes and several colors of a light strip cannot be restored.</value>
+  </data>
+  <data name="UI_Govee_Flash" xml:space="preserve">
+    <value>Flash</value>
+  </data>
+  <data name="UI_Govee_Edit" xml:space="preserve">
+    <value>Name and speed</value>
+  </data>
+  <data name="UI_Govee_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="UI_Govee_Speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="UI_Govee_Slow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="UI_Govee_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="UI_Govee_Fast" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="UI_Govee_Speed_Hint" xml:space="preserve">
+    <value>How many steps the lamp gets while dimming. If it lags behind, choose slow; if you see steps, choose fast.</value>
+  </data>
+  <data name="Govee_Kind" xml:space="preserve">
+    <value>{model}  ·  Color</value>
+  </data>
+  <data name="Govee_Reachable" xml:space="preserve">
+    <value>{count} of {all} lamps reachable</value>
+  </data>
+  <data name="Govee_Unreachable" xml:space="preserve">
+    <value>Not reachable</value>
+  </data>
+  <data name="Govee_Unavailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="Govee_Forgotten" xml:space="preserve">
+    <value>Govee lamps removed.</value>
+  </data>
+  <data name="Govee_PortInUse" xml:space="preserve">
+    <value>Another program uses port 4002, which Govee lamps need (e.g. Home Assistant or a Govee tool). Please close it. Trying again automatically.</value>
+  </data>
+  <data name="Govee_NoNetwork" xml:space="preserve">
+    <value>Govee lamps cannot be reached because this PC has no network connection.</value>
+  </data>
+  <data name="Govee_NoAnswer" xml:space="preserve">
+    <value>Check whether the lamp has power and Wi-Fi. As soon as it answers again, it is controlled automatically.</value>
+  </data>
   <data name="UI_Bridge_Address" xml:space="preserve">
     <value>IP address</value>
   </data>
-  <data name="UI_Bridge_Search" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="UI_Bridge_Pair" xml:space="preserve">
-    <value>Pair</value>
-  </data>
   <data name="UI_Bridge_Forget" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="UI_Bridge_Found" xml:space="preserve">
-    <value>Bridges found</value>
-  </data>
-  <data name="UI_Bridge_Hint" xml:space="preserve">
-    <value>The search looks in the local network first. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked.</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
     <value>Select the room, zone, group or entertainment area that contains all lights of your sim room. The state of exactly these lights is saved when a sim starts and restored afterwards. All other lights are never touched.</value>
@@ -299,7 +410,7 @@
     <value>The selected color lights show the color while this window is open, even while a sim or a test is running.</value>
   </data>
   <data name="UI_About_Description" xml:space="preserve">
-    <value>Adjusts Philips Hue lights to the time of day in the sim.</value>
+    <value>Adjusts Philips Hue and Govee lights to the time of day in the sim.</value>
   </data>
   <data name="UI_About_Version" xml:space="preserve">
     <value>Version</value>
@@ -371,7 +482,7 @@
     <value>Repeat on/off commands</value>
   </data>
   <data name="UI_Repeat_Hint" xml:space="preserve">
-    <value>Only switch this on if lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly.</value>
+    <value>Only switch this on if Hue lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly. Govee lights do not need this: they are always checked.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
     <value>Runs through 24 hours in fast motion with the real lights, starting at 16:00, using the times of the active sim. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a sim is running.</value>
@@ -392,31 +503,28 @@
     <value>Test ended because a sim was started.</value>
   </data>
   <data name="UI_Test_Failed" xml:space="preserve">
-    <value>Test ended because of a problem with the bridge.</value>
+    <value>Test ended because of a problem with the connection.</value>
   </data>
   <data name="UI_Button_Toggle" xml:space="preserve">
     <value>Switch light control on/off</value>
   </data>
-  <data name="Bridge_NotPaired" xml:space="preserve">
-    <value>No bridge paired. Search for the bridge or enter its IP address, then click Pair.</value>
-  </data>
   <data name="Bridge_Paired" xml:space="preserve">
-    <value>Paired with {name} ({ip})</value>
+    <value>Paired ({ip})</value>
+  </data>
+  <data name="Bridge_Unreachable" xml:space="preserve">
+    <value>Not reachable ({ip})</value>
+  </data>
+  <data name="Bridge_AccessDenied" xml:space="preserve">
+    <value>Pair again ({ip})</value>
   </data>
   <data name="Bridge_Searching" xml:space="preserve">
     <value>Searching …</value>
   </data>
-  <data name="Bridge_NoneFound" xml:space="preserve">
-    <value>No bridge found. Enter the IP address by hand; it is shown in the Hue app.</value>
-  </data>
-  <data name="Bridge_FoundHint" xml:space="preserve">
-    <value>Bridge found. Click Pair to connect.</value>
-  </data>
   <data name="Bridge_PressButton" xml:space="preserve">
-    <value>Press the round button on the bridge now (30 seconds) …</value>
+    <value>Press the round button on the Hue Bridge now.</value>
   </data>
   <data name="Bridge_Forgotten" xml:space="preserve">
-    <value>Bridge removed.</value>
+    <value>Hue Bridge removed.</value>
   </data>
   <data name="Room_Room" xml:space="preserve">
     <value>{name} (room)</value>
@@ -439,8 +547,11 @@
   <data name="Light_Color" xml:space="preserve">
     <value>Color</value>
   </data>
-  <data name="Status_NeedBridge" xml:space="preserve">
-    <value>Not set up yet: pair the Hue Bridge.</value>
+  <data name="Light_Govee" xml:space="preserve">
+    <value>Govee, color</value>
+  </data>
+  <data name="Status_NeedConnection" xml:space="preserve">
+    <value>Not set up yet: connect lights.</value>
   </data>
   <data name="Status_NeedRoom" xml:space="preserve">
     <value>Not set up yet: select the sim room.</value>
@@ -481,26 +592,50 @@
   <data name="Status_NoTime" xml:space="preserve">
     <value>This sim does not provide a time of day: idle brightness ({percent} %).</value>
   </data>
-  <data name="Head_NotPaired" xml:space="preserve">
-    <value>Not paired</value>
+  <data name="Status_NothingReachable" xml:space="preserve">
+    <value>Hue Bridge and Govee lamps cannot be reached. Please check your network.</value>
+  </data>
+  <data name="Status_NoLamp" xml:space="preserve">
+    <value>No Govee lamp can be reached.</value>
+  </data>
+  <data name="Status_LampsMissing" xml:space="preserve">
+    <value>Not reachable: {names}. All other lights are still controlled.</value>
+  </data>
+  <data name="Status_GoveeContinues" xml:space="preserve">
+    <value>The Govee lights are still controlled.</value>
+  </data>
+  <data name="Status_HueContinues" xml:space="preserve">
+    <value>The Hue lights are still controlled.</value>
   </data>
   <data name="Head_Connected" xml:space="preserve">
-    <value>Connected</value>
+    <value>{system} connected</value>
+  </data>
+  <data name="Head_NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="Head_Problem" xml:space="preserve">
+    <value>{system} connection problem</value>
+  </data>
+  <data name="Head_Hue" xml:space="preserve">
+    <value>HUE</value>
+  </data>
+  <data name="Head_Govee" xml:space="preserve">
+    <value>Govee</value>
+  </data>
+  <data name="Head_Both" xml:space="preserve">
+    <value>HUE/Govee</value>
   </data>
   <data name="Head_Connecting" xml:space="preserve">
     <value>Connecting …</value>
   </data>
-  <data name="Head_BridgeError" xml:space="preserve">
-    <value>Connection problem</value>
-  </data>
   <data name="Error_Unreachable" xml:space="preserve">
-    <value>The bridge cannot be reached. Trying again automatically.</value>
+    <value>The Hue Bridge cannot be reached. Trying again automatically.</value>
   </data>
   <data name="Error_Unauthorized" xml:space="preserve">
-    <value>The bridge denies access. Please pair it again.</value>
+    <value>The Hue Bridge denies access. Please search for devices and pair it again.</value>
   </data>
   <data name="Error_CertificateChanged" xml:space="preserve">
-    <value>The certificate of the bridge has changed. If you have replaced or reset the bridge, pair it again.</value>
+    <value>The certificate of the Hue Bridge has changed. If you have replaced or reset it, search for devices and pair it again.</value>
   </data>
   <data name="Error_LinkButtonNotPressed" xml:space="preserve">
     <value>The button on the bridge was not pressed in time. Please try again.</value>

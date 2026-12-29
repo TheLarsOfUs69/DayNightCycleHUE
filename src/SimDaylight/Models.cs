@@ -296,7 +296,7 @@ namespace User.SimDaylightPlugin
         /// <summary>Last known address; it is searched again if it is no longer correct.</summary>
         public string Address { get; set; } = "";
         /// <summary>The interface does not know the name of the Govee app, so the user can set one.</summary>
-        public string Name { get { return _name; } set { Set(ref _name, (value ?? "").Trim()); Raise(nameof(DisplayName)); } }
+        public string Name { get { return _name; } set { Set(ref _name, value ?? ""); Raise(nameof(DisplayName)); } }
         /// <summary>Otherwise, the light is never switched.</summary>
         public bool IsSelected { get { return _isSelected; } set { Set(ref _isSelected, value); } }
         /// <summary>Otherwise, the light is only dimmed.</summary>
@@ -307,7 +307,7 @@ namespace User.SimDaylightPlugin
         [JsonIgnore] public string ShortId { get { return Shorten(Id); } }
         /// <summary>Distinguishes several lights of the same model.</summary>
         [JsonIgnore] public string DefaultName { get { return (Model + " (" + ShortId + ")").Trim(); } }
-        [JsonIgnore] public string DisplayName { get { return _name.Length > 0 ? _name : DefaultName; } }
+        [JsonIgnore] public string DisplayName { get { return _name.Trim().Length > 0 ? _name.Trim() : DefaultName; } }
 
         /// <summary>The last characters, as the whole ID is private.</summary>
         internal static string Shorten(string id)

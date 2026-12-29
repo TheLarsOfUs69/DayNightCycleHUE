@@ -57,7 +57,7 @@ namespace UiTest
             window.Show();
             Pump();
             Check(((TabItem)Find<TabControl>(control).First().SelectedItem).Name == "BridgeTab", "opens the setup without a bridge");
-            Check(control.HeadBridge == "Nicht gekoppelt" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && control.HeadColor == null, "overview before the setup");
+            Check(control.HeadBridge == "Nicht verbunden" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && control.HeadColor == null, "overview before the setup");
             Check(!control.CanSwitch, "cannot be switched on before the setup");
             Save(control, folder, "1-new");
 
@@ -83,7 +83,6 @@ namespace UiTest
                     new HueLight { Id = "l5", DeviceId = "d5", Name = "TV-Band", Brightness = 50 },
                     new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
                 });
-            control.Address = "192.168.100.200";
             var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
             Check(string.Join(",", control.Rooms.Select(r => r.Room.Id)) == "r1,r2,z2,z1,g1,g2,e1", "rooms, zones, groups, areas; each sorted by name");
             Check(control.Rooms[4].Name == "Abend (Gruppe)" && control.Rooms[6].Name == "Kino (Entertainment-Bereich)", "kind is shown");
@@ -107,10 +106,10 @@ namespace UiTest
             plug.IsChecked = true;
             Pump();
             Check(string.Join(",", plugin.Settings.PlugIds) == "l3" && string.Join(",", plugin.Settings.LightIds) == "l1,l5", "plug selected");
-            Check(Find<ColumnsPanel>(control).Count(IsSideBySide) == 2, "sections side by side");
+            Check(LightsPlace(control).X > 300 && LightsPlace(control).Y == 0, "room and lights side by side");
             window.Width = 700;
             Pump();
-            Check(!Find<ColumnsPanel>(control).Any(IsSideBySide), "one below the other in a narrow window");
+            Check(LightsPlace(control).X == 0 && LightsPlace(control).Y > 40, "one below the other in a narrow window");
             Save(control, folder, "1-narrow");
             window.Width = 1000;
             Pump();
@@ -122,16 +121,8 @@ namespace UiTest
             Pump();
             Check(plugin.Settings.Enabled && state() == "Aktiv", "main switch: " + state());
             Check(Math.Abs(enabled.TranslatePoint(new Point(), control).X - left) < 0.1, "the switch does not move");
-            var address = Find<TextBox>(control).First(t => t.Name == "AddressBox");
-            address.Text = "";
-            LeaveWindow(address);
-            Check(address.Text == "192.168.1.20", "empty address is replaced by the one of the paired bridge: " + address.Text);
-            address.Text = "192.168.100.200";
-            LeaveWindow(address);
-            Check(control.Address == "192.168.100.200", "another address stays");
-            var info = Find<TextBlock>(control).First(t => t.Name == "BridgeInfo");
-            Check(control.IsBridgeOk && ((SolidColorBrush)info.Foreground).Color == Color.FromRgb(0x2E, 0xA0, 0x43), "bridge line is green");
-            Check(control.HeadBridge == "Verbunden", "bridge in the overview");
+            Check(control.IsBridgeOk && ((SolidColorBrush)((System.Windows.Shapes.Ellipse)control.FindName("HeadDot")).Fill).Color == Color.FromRgb(0x2E, 0xA0, 0x43), "dot is green");
+            Check(control.HeadBridge == "HUE verbunden", "bridge in the overview");
             Save(control, folder, "1-paired");
 
             Check(((TabItem)((TabControl)new SettingsControl(plugin).FindName("MainTabs")).SelectedItem).Name == "SettingsTab", "opens the settings with a bridge");
@@ -145,7 +136,7 @@ namespace UiTest
             }
 
             var tabs = Find<TabControl>(control).First();
-            Check(string.Join(",", tabs.Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Hue Bridge & Lichter,Info", "order of the tabs");
+            Check(string.Join(",", tabs.Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Verbindung & Lichter,Info", "order of the tabs");
             tabs.SelectedIndex = 0;
             Pump();
             var active = plugin.ActiveSimulation;
@@ -578,6 +569,7 @@ namespace UiTest
             CheckUpdate(app, plugin, control, folder);
             window.Close();
 
+            ConnectionTests.Run(app, folder);
             foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
             Console.WriteLine(_failures + " failures");
             return _failures == 0 ? 0 : 1;
@@ -794,7 +786,7 @@ namespace UiTest
             run("ImportButton", new Action<TransferDialog>[0]);
         }
 
-        private static void Click(Button button)
+        internal static void Click(Button button)
         {
             button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         }
@@ -1014,7 +1006,7 @@ namespace UiTest
                     Pump();
                     // The longest state, whether the test has a connection or not.
                     var bridge = (TextBlock)control.FindName("HeadBridgeText");
-                    bridge.SetCurrentValue(TextBlock.TextProperty, Loc.T("Head_BridgeError"));
+                    bridge.SetCurrentValue(TextBlock.TextProperty, Loc.F("Head_Problem", "system", Loc.T("Head_Both")));
                     control.UpdateLayout();
                     Check(bridge.Text.Length > 15 && HasWholeText(bridge), name + "state of the bridge is not cut off: " + bridge.Text + " " + bridge.ActualWidth);
                     if (language == "de" && width == 560) { Save(control, folder, "2-width-560-problem"); }
@@ -1067,8 +1059,8 @@ namespace UiTest
             {
                 Loc.Activate(language);
                 var rows = new List<bool>();
-                // 545 and 515: just before and after the second row of the status; 470: some of the glow colors are smaller
-                foreach (var width in new[] { 1000, 545, 515, 470, smallest })
+                // 605 and 565: just before and after the second row of the status; 470: some of the glow colors are smaller
+                foreach (var width in new[] { 1000, 605, 565, 470, smallest })
                 {
                     window.Width = width;
                     Pump();
@@ -1273,7 +1265,7 @@ namespace UiTest
             return HasWholeText((TextBlock)tab.Template.FindName("Caption", tab));
         }
 
-        private static bool HasWholeText(TextBlock caption)
+        internal static bool HasWholeText(TextBlock caption)
         {
             var full = new TextBlock { Text = caption.Text, FontFamily = caption.FontFamily, FontSize = caption.FontSize, FontWeight = caption.FontWeight };
             TextOptions.SetTextFormattingMode(full, TextFormattingMode.Display);
@@ -1281,7 +1273,7 @@ namespace UiTest
             return caption.ActualWidth >= full.DesiredSize.Width - 1;
         }
 
-        private static void Check(bool condition, string message)
+        internal static void Check(bool condition, string message)
         {
             if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
         }
@@ -1308,6 +1300,12 @@ namespace UiTest
             box.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, box, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
         }
 
+        private static Point LightsPlace(SettingsControl control)
+        {
+            var panel = (RoomLightsPanel)control.FindName("HueParts");
+            return panel.Children[3].TranslatePoint(new Point(), panel);
+        }
+
         private static bool IsSideBySide(ColumnsPanel panel)
         {
             var second = panel.Children[1].TranslatePoint(new Point(), panel);
@@ -1323,7 +1321,7 @@ namespace UiTest
             Dispatcher.PushFrame(frame);
         }
 
-        private static void Save(FrameworkElement control, string folder, string name)
+        internal static void Save(FrameworkElement control, string folder, string name)
         {
             control.UpdateLayout();
             var bitmap = new RenderTargetBitmap((int)control.ActualWidth, (int)control.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -1334,7 +1332,7 @@ namespace UiTest
         }
 
         /// <summary>The whole content of the tab, also the part that would have to be scrolled to.</summary>
-        private static void SavePage(FrameworkElement control, string folder, string name)
+        internal static void SavePage(FrameworkElement control, string folder, string name)
         {
             var window = Window.GetWindow(control);
             var height = window.Height;
@@ -1364,7 +1362,7 @@ namespace UiTest
         }
 
         /// <summary>The theme of SimHub, as it can be selected in its settings.</summary>
-        private static void UseTheme(Application app, string theme, string accent)
+        internal static void UseTheme(Application app, string theme, string accent)
         {
             app.Resources.MergedDictionaries.Clear();
             foreach (var name in new[] { accent, theme })

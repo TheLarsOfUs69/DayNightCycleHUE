@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\LogicTest\FakeBridge.cs" Link="FakeBridge.cs" />
+    <Compile Include="..\LogicTest\FakeGovee.cs" Link="FakeGovee.cs" />
     <Compile Include="..\LogicTest\FakeGitHub.cs" Link="FakeGitHub.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Newtonsoft.Json;
 using User.SimDaylightPlugin;
+using User.SimDaylightPlugin.Govee;
 
 namespace UiTest
 {
@@ -32,8 +33,8 @@ namespace UiTest
             JsonConvert.PopulateObject(File.ReadAllText(settingsFile), plugin.Settings);
             var settings = plugin.Settings;
             settings.Normalize();
-            if (!settings.IsConfigured) { return Fail("The plugin is not set up on this PC."); }
-            var secrets = new[] { settings.BridgeIp, settings.BridgeId, settings.BridgeCertificate, settings.ProtectedKey }.Where(s => !string.IsNullOrEmpty(s)).ToList();
+            if (!settings.IsHueConfigured) { return Fail("The plugin is not set up on this PC."); }
+            var secrets = settings.GoveeLamps.SelectMany(l => new[] { l.Id, l.Address }).Concat(new[] { settings.BridgeIp, settings.BridgeId, settings.BridgeCertificate, settings.ProtectedKey }).Where(s => !string.IsNullOrEmpty(s)).ToList();
 
             Tuple<List<User.SimDaylightPlugin.Hue.HueRoom>, List<User.SimDaylightPlugin.Hue.HueLight>> data;
             try { data = Task.Run(() => plugin.LoadRoomsAsync(new CancellationTokenSource(15000).Token)).Result; }
@@ -67,6 +68,14 @@ namespace UiTest
                 plugin.Updates.CheckAsync().Wait();
             }
 
+            // Govee lights are imitated on this computer, the real ones are never asked.
+            var lamps = settings.GoveeLamps.Select((l, i) => new LogicTest.FakeGoveeDevice(30 + i, l.Id)).ToList();
+            var listener = LogicTest.FakeGoveeDevice.Listen(() => lamps);
+            foreach (var lamp in settings.GoveeLamps) { lamp.Address = ""; }
+            plugin.Govee = new GoveeHub(() => settings.GoveeLamps, () => { },
+                () => new GoveeClient(true, LogicTest.FakeGoveeDevice.ScanPort, LogicTest.FakeGoveeDevice.AnswerPort, LogicTest.FakeGoveeDevice.CommandPort));
+            if (lamps.Count > 0) { Task.Run(() => plugin.Govee.CheckAsync()).Wait(); }
+
             var control = new SettingsControl(plugin);
             control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
             // The page adds SimHub's editor itself only within SimHub.
@@ -91,6 +100,9 @@ namespace UiTest
                 pictures.Add(parts[0], Draw(control));
             }
             window.Close();
+            plugin.Govee.Dispose();
+            listener.Dispose();
+            foreach (var lamp in lamps) { lamp.Dispose(); }
             if (File.Exists(state)) { File.Delete(state); }
 
             // Only complete sets are saved.
@@ -100,7 +112,7 @@ namespace UiTest
                 encoder.Frames.Add(BitmapFrame.Create(picture.Value));
                 using (var file = File.Create(Path.Combine(folder, picture.Key + ".png"))) { encoder.Save(file); }
             }
-            Console.WriteLine("Rooms and lights visible: " + settings.RoomName + ": " + string.Join(", ", control.Lights.Concat(control.Plugs).Select(l => l.Light.Name)));
+            Console.WriteLine("Rooms and lights visible: " + settings.RoomName + ": " + string.Join(", ", control.Lights.Concat(control.Plugs).Select(l => l.Name)));
             return 0;
         }
 

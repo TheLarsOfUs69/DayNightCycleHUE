@@ -137,10 +137,10 @@
     <value>Flash</value>
   </data>
   <data name="UI_Govee_Edit" xml:space="preserve">
-    <value>Name and speed</value>
+    <value>Rename</value>
   </data>
   <data name="UI_Govee_Name" xml:space="preserve">
-    <value>Name</value>
+    <value>Light</value>
   </data>
   <data name="UI_Govee_Speed" xml:space="preserve">
     <value>Speed</value>
@@ -157,8 +157,26 @@
   <data name="UI_Govee_Speed_Hint" xml:space="preserve">
     <value>How many steps the lamp gets while dimming. If it lags behind, choose slow; if you see steps, choose fast.</value>
   </data>
-  <data name="Govee_Kind" xml:space="preserve">
-    <value>{model}  ·  Color</value>
+  <data name="UI_Govee_Save" xml:space="preserve">
+    <value>Apply name (Enter)</value>
+  </data>
+  <data name="UI_Govee_Remove" xml:space="preserve">
+    <value>Remove lamp</value>
+  </data>
+  <data name="UI_Lights_Maximum" xml:space="preserve">
+    <value>Max. Brightness</value>
+  </data>
+  <data name="UI_Lights_Maximum_Hint" xml:space="preserve">
+    <value>Reduces every brightness of this light, so that lights of different strength look equally bright. The state before the sim is restored unchanged.</value>
+  </data>
+  <data name="Govee_Answers" xml:space="preserve">
+    <value>Reachable</value>
+  </data>
+  <data name="Govee_Checking" xml:space="preserve">
+    <value>Being checked</value>
+  </data>
+  <data name="Govee_LampForgotten" xml:space="preserve">
+    <value>{name} removed.</value>
   </data>
   <data name="Govee_Reachable" xml:space="preserve">
     <value>{count} of {all} lamps reachable</value>

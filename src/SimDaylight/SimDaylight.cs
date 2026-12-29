@@ -353,15 +353,15 @@ namespace User.SimDaylightPlugin
             SettingsChanged();
         }
 
-        /// <summary>Restores the Govee lights and removes them.</summary>
-        public async Task ForgetGoveeAsync()
+        /// <summary>Restores these Govee lights and removes them.</summary>
+        public async Task ForgetGoveeAsync(IList<GoveeLamp> lamps)
         {
-            foreach (var lamp in _settings.GoveeLamps) { lamp.IsSelected = false; }
+            foreach (var lamp in lamps) { lamp.IsSelected = false; }
             SettingsChanged();
-            await WaitAsync(c => c.IsGoveeControlling);
-            _settings.GoveeLamps = new List<GoveeLamp>();
+            await WaitAsync(c => lamps.Any(c.IsHolding));
+            _settings.GoveeLamps = _settings.GoveeLamps.Except(lamps).ToList();
             Govee.CloseIfUnused();
-            Log.Info("Govee lights removed");
+            Log.Info(lamps.Count + " Govee lights removed");
             SettingsChanged();
         }
 

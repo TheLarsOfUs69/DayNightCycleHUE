@@ -12,7 +12,7 @@ namespace User.SimDaylightPlugin
     public sealed class StatusPanel : Panel
     {
         /// <summary>Room for the longest state of the connection and for a usual name of a sim, with the distance to the next column.</summary>
-        private const double MinBridgeWidth = 215;
+        private const double MinBridgeWidth = 226;
         private const double MinSimWidth = 126;
         private const double Gap = 10;
         private const double RowGap = 10;
@@ -63,7 +63,7 @@ namespace User.SimDaylightPlugin
 
         private static double BridgeWidth(double width)
         {
-            return Math.Max(width / 2, Math.Min(MinBridgeWidth, width * 0.65));
+            return Math.Max(width / 2, Math.Min(MinBridgeWidth, width * 0.69));
         }
 
         protected override Size MeasureOverride(Size available)

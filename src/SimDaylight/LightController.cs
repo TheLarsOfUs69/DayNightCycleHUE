@@ -57,6 +57,9 @@ namespace User.SimDaylightPlugin
         public bool IsHueControlling { get { return _hue.IsControlling; } }
         public bool IsGoveeControlling { get { return _govee != null && _govee.IsControlling; } }
 
+        /// <summary>This Govee light still has to be restored.</summary>
+        public bool IsHolding(GoveeLamp lamp) { return _govee != null && _govee.IsHolding(lamp.Id); }
+
         /// <summary>Brightness last requested; null while the lights are not controlled.</summary>
         public double? TargetBrightness { get { return Highest(_hue.TargetBrightness, _govee != null ? _govee.TargetBrightness : null); } }
 

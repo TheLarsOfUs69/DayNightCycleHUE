@@ -64,14 +64,20 @@ not provide it.
    you can adjust.
 5. Switch on the plugin with the switch at the top right (**Enabled**).
 
+### Lights of different strength
+
+**Max. Brightness** beside each Hue and Govee light reduces all its brightnesses, including glow and boost: with 30 %, it reaches 30 % at noon and 15 % when the others have 50 %.
+This way, a strong bulb matches a weak lamp. Govee lamps only know whole percents, so with a low maximum, single steps may be visible during slow fades. The state before the sim
+is restored unchanged.
+
 ### Govee lights
 
 - In the Govee app, switch on **LAN Control** in the settings of each lamp. Without this switch, the lamp cannot be controlled over the network. Lamp and PC have to be in the
   same network, not in a guest network.
 - Tested with the bulb **H6008**. Other Wi-Fi models with LAN Control should work, but are untested; models with Bluetooth only are not supported. Feedback is
   welcome as an [issue](https://github.com/TheLarsOfUs69/SimDaylight/issues).
-- Only lamps with a checkmark are controlled. The pencil beside a lamp sets its name (the network interface does not know the one of the app) and its speed: if a lamp lags
-  behind while dimming, choose **Slow**; if steps are visible, choose **Fast**.
+- Only lamps with a checkmark are controlled. The pencil beside a lamp changes its name (the network interface does not know the one of the app). **Speed**: if a lamp lags
+  behind while dimming, choose **Slow**; if steps are visible, choose **Fast**. The bin at the end of a row, visible while the mouse is over it, removes the lamp.
 - The lamps know no fades, so the plugin sends every step in between (5, 10 or 20 per second). As they do not confirm any command, their state is checked regularly and missed
   commands are repeated.
 - White tones below 2700 K are imitated with a color. Scenes and several colors of a light strip cannot be restored after the sim, only on/off, brightness and one color.
@@ -295,7 +301,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `Hue\HueOutput.cs`, `Govee\GoveeOutput.cs` | save, control and restore the lights of one system, each in its own loop |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
 | `Govee\GoveeClient.cs`, `Govee\GoveeHub.cs`, `Govee\GoveeColor.cs` | local interface of Govee, one shared connection with search, colors |
-| `DeviceDialog.xaml(.cs)`, `SettingsControl.Connection.cs`, `RoomLightsPanel.cs` | popup of the search, tab with the connections |
+| `DeviceDialog.xaml(.cs)`, `SettingsControl.Connection.cs`, `RoomLightsPanel.cs`, `LampRow.cs` | popup of the search, tab with the connections |
 | `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
 | `Theme.xaml`, `Card.cs`, `DayChart.cs` | look of the page, sections, chart over 24 hours with the marker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |

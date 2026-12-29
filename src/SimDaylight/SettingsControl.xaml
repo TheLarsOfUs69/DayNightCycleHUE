@@ -639,7 +639,23 @@
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WholeRoom, Mode=TwoWay}">
                                         <TextBlock Text="{loc:Loc UI_Lights_WholeRoom}" TextWrapping="Wrap" MaxWidth="345" />
                                     </CheckBox>
-                                    <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
+                                    <ItemsControl x:Name="HueList" ItemsSource="{Binding Lights}" Margin="0,10,0,10" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <loc:LampRow HorizontalAlignment="Left" IsFirst="{Binding IsFirst}" NameWidth="{Binding HueNameWidth, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
+                                                    <StackPanel loc:LampRow.Part="HeadMaximum" Orientation="Horizontal">
+                                                        <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Small}" />
+                                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
+                                                    </StackPanel>
+                                                    <CheckBox loc:LampRow.Part="Name" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                        <loc:ShortText Text="{Binding Name}" />
+                                                    </CheckBox>
+                                                    <Slider loc:LampRow.Part="Maximum" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" IsEnabled="{Binding IsSelected}" />
+                                                    <TextBlock loc:LampRow.Part="Value" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                                </loc:LampRow>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
                                     <!-- Without effect while all lights are controlled -->
                                     <DockPanel IsEnabled="{Binding HasOtherLights}" HorizontalAlignment="Left" Margin="0,14,0,0">
@@ -654,23 +670,53 @@
 
                         <loc:Card x:Name="GoveeCard" Icon="&#xEA80;" Header="{loc:Loc UI_Section_Govee}" Info="{loc:Loc UI_Govee_Hint}" Margin="0,12,0,0" Visibility="{Binding HasGovee, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
-                                <ItemsControl ItemsSource="{Binding Lamps}" Focusable="False">
+                                <ItemsControl x:Name="LampList" ItemsSource="{Binding Lamps}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid MinHeight="34">
-                                                <!-- The state is always at the same place, unless a name needs the space -->
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MaxWidth="260" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                    <Button DockPanel.Dock="Right" Style="{StaticResource RowButton}" Content="&#xE70F;" Click="EditLamp_Click" ToolTip="{loc:Loc UI_Govee_Edit}" Margin="8,0,14,0" />
-                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Lamp.DisplayName}" ToolTip="{Binding Lamp.DisplayName}" TextTrimming="CharacterEllipsis" />
-                                                    </CheckBox>
-                                                </DockPanel>
-                                                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding KindText}" Style="{StaticResource Small}" Margin="0,0,16,0" />
-                                                    <TextBlock Text="{Binding Problem}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}" TextWrapping="NoWrap" />
-                                                </WrapPanel>
-                                                <Button Grid.Column="2" Content="{loc:Loc UI_Govee_Flash}" Click="FlashLamp_Click" Padding="10,5" VerticalAlignment="Center">
+                                            <loc:LampRow x:Name="Row" Background="Transparent" HorizontalAlignment="Left" IsFirst="{Binding IsFirst}"
+                                                         NameWidth="{Binding LampNameWidth, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
+                                                <TextBlock loc:LampRow.Part="HeadName" Text="{loc:Loc UI_Govee_Name}" Style="{StaticResource Small}" />
+                                                <StackPanel loc:LampRow.Part="HeadSpeed" Orientation="Horizontal">
+                                                    <TextBlock Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource Small}" />
+                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Speed_Hint}" />
+                                                </StackPanel>
+                                                <StackPanel loc:LampRow.Part="HeadMaximum" Orientation="Horizontal">
+                                                    <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Small}" />
+                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
+                                                </StackPanel>
+                                                <CheckBox loc:LampRow.Part="Select" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
+                                                <Border loc:LampRow.Part="Dot" Background="Transparent" Padding="0,4,9,4" VerticalAlignment="Center" ToolTip="{Binding StateText}">
+                                                    <Ellipse Style="{StaticResource StateDot}" Tag="{Binding State}" />
+                                                </Border>
+                                                <!-- While the light is being renamed, a field of the same size replaces its name -->
+                                                <Grid loc:LampRow.Part="Name">
+                                                    <TextBlock Text="{Binding Lamp.DisplayName}" ToolTip="{Binding NameHint}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers><DataTrigger Binding="{Binding IsEditing}" Value="True"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="NaN" MaxLength="40" TextAlignment="Left" Margin="-6,0,0,0"
+                                                             Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}" IsVisibleChanged="LampName_IsVisibleChanged"
+                                                             PreviewKeyDown="LampName_PreviewKeyDown" LostKeyboardFocus="LampName_LostKeyboardFocus" />
+                                                </Grid>
+                                                <!-- It does not take the focus: the field would be closed before the click -->
+                                                <Button x:Name="Edit" loc:LampRow.Part="Edit" Click="EditLamp_Click" Focusable="False" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource RowButton}">
+                                                            <Setter Property="Content" Value="&#xE70F;" />
+                                                            <Setter Property="ToolTip" Value="{loc:Loc UI_Govee_Edit}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                                    <Setter Property="Content" Value="&#xE73E;" />
+                                                                    <Setter Property="ToolTip" Value="{loc:Loc UI_Govee_Save}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                <Button loc:LampRow.Part="Flash" Content="{loc:Loc UI_Govee_Flash}" Click="FlashLamp_Click" Padding="10,5" VerticalAlignment="Center" Margin="6,0,18,0">
                                                     <Button.Style>
                                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                             <Setter Property="IsEnabled" Value="False" />
@@ -686,31 +732,24 @@
                                                         </Style>
                                                     </Button.Style>
                                                 </Button>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Text="{Binding GoveeHint}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState}" Margin="0,8,0,0" />
-                                <Popup x:Name="LampPopup" DataContext="{x:Null}" StaysOpen="False" Placement="Bottom" HorizontalOffset="-24" VerticalOffset="-16" AllowsTransparency="True" Closed="LampPopup_Closed">
-                                    <Grid>
-                                        <Grid x:Name="LampPanel" Margin="24,20,24,28">
-                                            <Border Style="{StaticResource PopupBack}" />
-                                            <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentColorBrush}" Opacity="0.6" />
-                                            <StackPanel Width="250" Margin="16,14" TextElement.Foreground="{DynamicResource BlackBrush}">
-                                                <TextBlock Text="{loc:Loc UI_Govee_Name}" Style="{StaticResource Sub}" Margin="0,0,0,6" />
-                                                <TextBox x:Name="LampName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="250" MaxLength="40" TextAlignment="Left"
-                                                         PreviewKeyDown="LampName_PreviewKeyDown" />
-                                                <TextBlock Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource Sub}" Margin="0,14,0,6" />
-                                                <ListBox x:Name="LampSpeed" HorizontalAlignment="Left" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag">
+                                                <ListBox loc:LampRow.Part="Speed" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsSelected}"
+                                                         VerticalAlignment="Center" Margin="0,0,18,0" ToolTip="{loc:Loc UI_Govee_Speed_Hint}">
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Slow}" Tag="{x:Static loc:GoveeSpeed.Slow}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Normal}" Tag="{x:Static loc:GoveeSpeed.Normal}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Fast}" Tag="{x:Static loc:GoveeSpeed.Fast}" />
                                                 </ListBox>
-                                                <TextBlock Text="{loc:Loc UI_Govee_Speed_Hint}" TextWrapping="Wrap" FontSize="12" Opacity="0.75" Margin="0,10,0,0" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Grid>
-                                </Popup>
+                                                <Slider loc:LampRow.Part="Maximum" Minimum="10" Maximum="100" Value="{Binding MaxBrightness}" IsEnabled="{Binding IsSelected}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
+                                                <TextBlock loc:LampRow.Part="Value" Text="{Binding MaxBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                                <Button x:Name="Remove" loc:LampRow.Part="Remove" Style="{StaticResource RowButton}" Content="&#xE74D;" Click="RemoveLamp_Click" ToolTip="{loc:Loc UI_Govee_Remove}"
+                                                        IsEnabled="{Binding IsIdle, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}" VerticalAlignment="Center" Visibility="Hidden" />
+                                            </loc:LampRow>
+                                            <DataTemplate.Triggers>
+                                                <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Remove" Property="Visibility" Value="Visible" /></Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding GoveeHint}" Style="{StaticResource StateWarn}" Tag="{Binding GoveeState}" Margin="0,8,0,0" />
                             </StackPanel>
                         </loc:Card>
                     </StackPanel>

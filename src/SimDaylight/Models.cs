@@ -290,6 +290,7 @@ namespace User.SimDaylightPlugin
         private bool _isSelected = true;
         private bool _useColor = true;
         private GoveeSpeed _speed = GoveeSpeed.Normal;
+        private int _maxBrightness = 100;
 
         public string Id { get; set; } = "";
         public string Model { get; set; } = "";
@@ -302,6 +303,9 @@ namespace User.SimDaylightPlugin
         /// <summary>Otherwise, the light is only dimmed.</summary>
         public bool UseColor { get { return _useColor; } set { Set(ref _useColor, value); } }
         public GoveeSpeed Speed { get { return _speed; } set { Set(ref _speed, Enum.IsDefined(typeof(GoveeSpeed), value) ? value : GoveeSpeed.Normal); } }
+
+        /// <summary>In percent: all brightnesses of this light are reduced accordingly, so that it matches the others.</summary>
+        public int MaxBrightness { get { return _maxBrightness; } set { Set(ref _maxBrightness, PluginSettings.ValidMaximum(value)); } }
 
         [JsonIgnore] public int StepsPerSecond { get { return _speed == GoveeSpeed.Slow ? 5 : _speed == GoveeSpeed.Fast ? 20 : 10; } }
         [JsonIgnore] public string ShortId { get { return Shorten(Id); } }
@@ -330,6 +334,8 @@ namespace User.SimDaylightPlugin
         public const double MinBoost = 1;
         public const double MaxBoost = 10;
         private const double DefaultBoost = 2;
+        /// <summary>Lowest value for the maximum brightness of a light in percent; the slider has the same one.</summary>
+        public const int MinMaximum = 10;
         /// <summary>Limits of the glow bias in percent, so that both colors are always fully reached; the slider has the same ones.</summary>
         public const int MinBias = 20, MaxBias = 80;
         private const int DefaultBias = 50;
@@ -396,6 +402,34 @@ namespace User.SimDaylightPlugin
         public bool SwitchOffOthers { get { return _switchOffOthers; } set { Set(ref _switchOffOthers, value); } }
         /// <summary>Devices without dimming (smart plugs) that are off during the control; all others are never switched.</summary>
         public List<string> PlugIds { get; set; } = new List<string>();
+
+        /// <summary>Maximum brightness of single Hue lights in percent, all others have 100. Kept with another room. Replaced as a whole, never modified.</summary>
+        public Dictionary<string, int> LightMaximums { get; set; } = new Dictionary<string, int>();
+
+        internal int MaximumOf(string lightId)
+        {
+            int maximum;
+            return LightMaximums.TryGetValue(lightId, out maximum) ? maximum : 100;
+        }
+
+        internal void SetMaximum(string lightId, int maximum)
+        {
+            var next = LightMaximums.Where(m => m.Key != lightId).ToDictionary(m => m.Key, m => m.Value);
+            if (ValidMaximum(maximum) < 100) { next[lightId] = ValidMaximum(maximum); }
+            LightMaximums = next;
+            Raise(nameof(LightMaximums));
+        }
+
+        internal static int ValidMaximum(int value)
+        {
+            return Clamp(value, MinMaximum, 100);
+        }
+
+        /// <summary>A brightness reduced to the maximum of a light.</summary>
+        internal static double Reduce(double brightness, int maximum)
+        {
+            return maximum >= 100 ? brightness : brightness * maximum / 100;
+        }
 
         /// <summary>Connected Govee lights. Replaced as a whole, never modified.</summary>
         public List<GoveeLamp> GoveeLamps { get; set; } = new List<GoveeLamp>();
@@ -546,6 +580,7 @@ namespace User.SimDaylightPlugin
             LightIds = CleanIds(LightIds);
             PlugIds = CleanIds(PlugIds);
             ColorExcludedIds = CleanIds(ColorExcludedIds);
+            LightMaximums = (LightMaximums ?? new Dictionary<string, int>()).ToDictionary(m => m.Key, m => ValidMaximum(m.Value));
             GoveeLamps = (GoveeLamps ?? new List<GoveeLamp>()).Where(l => l != null && !string.IsNullOrWhiteSpace(l.Id)).GroupBy(l => l.Id).Select(g => g.First()).ToList();
             var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))

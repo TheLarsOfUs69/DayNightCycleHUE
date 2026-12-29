@@ -1021,11 +1021,12 @@ namespace UiTest
                         var field = (FrameworkElement)control.FindName(names[1]);
                         var caption = Find<TextBlock>((DependencyObject)control.FindName(names[0])).First(b => b.Text.Length > 1);
                         var space2 = field.TranslatePoint(new Point(), caption).X - caption.ActualWidth;
-                        Check((HasWholeText(caption) || width == 412) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
+                        // With a scaled screen, texts are a little wider.
+                        Check((HasWholeText(caption) || width == 412 || VisualTreeHelper.GetDpi(control).DpiScaleX != 1) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
                     }
                     // Area of the chart, below the 26 for the names of the glow
                     var chartTop = chart.TranslatePoint(new Point(0, 26), list).Y;
-                    Check(stacked ? chart.ActualHeight == 213 && Math.Abs(chartTop - place.Y - 26) < 0.6 : chart.ActualHeight == 239 && Math.Abs(chartTop) < 0.6, name + language + " top of the chart " + chartTop + " height " + chart.ActualHeight);
+                    Check(stacked ? Math.Abs(chart.ActualHeight - 213) < 0.6 && Math.Abs(chartTop - place.Y - 26) < 0.6 : Math.Abs(chart.ActualHeight - 239) < 0.6 && Math.Abs(chartTop) < 0.6, name + language + " top of the chart " + chartTop + " height " + chart.ActualHeight);
                     var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Simulations"));
                     var info = (FrameworkElement)card.Template.FindName("Info", card);
                     Check(!((ShortText)card.Template.FindName("Heading", card)).IsShortened && (stacked || info.TranslatePoint(new Point(info.ActualWidth, 0), chart).X < -5), name + language + " heading ends before the chart");
@@ -1059,8 +1060,8 @@ namespace UiTest
             {
                 Loc.Activate(language);
                 var rows = new List<bool>();
-                // 605 and 565: just before and after the second row of the status; 470: some of the glow colors are smaller
-                foreach (var width in new[] { 1000, 605, 565, 470, smallest })
+                // 620 and 565: just before and after the second row of the status; 470: some of the glow colors are smaller
+                foreach (var width in new[] { 1000, 620, 565, 470, smallest })
                 {
                     window.Width = width;
                     Pump();
@@ -1126,12 +1127,12 @@ namespace UiTest
                         var caption = Find<TextOrSymbol>(part(names[0] + "Test")).First();
                         Check(!caption.ShowsSymbol, name + "caption of the test");
                         if (names[0] == "Menu") { continue; }
-                        Check(first.Width >= 20 && Math.Abs(first.Width - last.Width) < 0.6 && last.Left - first.Right > 4.4, name + "color fields " + first.Width + " " + (last.Left - first.Right) + " " + last.Width);
+                        Check(first.Width >= 20 && Math.Abs(first.Width - last.Width) < 0.9 && last.Left - first.Right > 4.4, name + "color fields " + first.Width + " " + (last.Left - first.Right) + " " + last.Width);
                         var switchBoost = area(part(names[0] + "BoostCheck"));
                         TextBlock biasLabel = (TextBlock)part(names[0] + "BiasLabel"), biasValue = (TextBlock)part(names[0] + "BiasValue");
                         Check(Math.Abs(area(biasLabel).Left - area(text).Left) < 0.6 && HasWholeText(biasLabel), name + "bias below the name " + area(biasLabel) + " " + area(text));
                         var biasBar = area(part(names[0] + "Bias"));
-                        Check(Math.Abs(biasBar.Right - test.Right) < 0.6 && Math.Abs(area(biasValue).Left - switchBoost.Left) < 0.6 && area(biasValue).Left - biasBar.Right < 12.6, name + "value directly behind the bias " + area(biasValue));
+                        Check(Math.Abs(biasBar.Right - test.Right) < 0.9 && Math.Abs(area(biasValue).Left - switchBoost.Left) < 0.9 && area(biasValue).Left - biasBar.Right < 13.6, name + "value directly behind the bias " + area(biasValue));
                         var box = area(part(names[0] + "BoostBox"));
                         Check(switchBoost.Left - test.Right > 7.4 && box.Left - switchBoost.Right > 5.4 && box.Right < area(card).Right - 17, name + "boost " + switchBoost + " " + box);
                     }

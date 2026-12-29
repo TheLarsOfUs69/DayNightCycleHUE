@@ -16,7 +16,8 @@ changed yourself are replaced, so keep a copy of them.
 - **Govee lights**, alone or together with Philips Hue. They are controlled directly over Wi-Fi, without the Govee cloud, and follow brightness, colors, glow and boost like the
   Hue lights. **LAN Control** has to be switched on for each lamp in the Govee app. Tested with the H6008 (bulb); other Wi-Fi models with LAN Control should work, but are
   untested. Models with Bluetooth only are not supported. Feedback on GitHub is welcome.
-- The pencil beside a Govee light sets its name and its speed, i.e. how many steps it gets while dimming.
+- Each Govee light has a row with its state, name (the pencil changes it), speed, i.e. how many steps it gets while dimming, and a button to remove it.
+- **Max. Brightness** for every Hue and Govee light: reduces all its brightnesses, so that lights of different strength look equally bright.
 - Property `GoveeOk`.
 
 ### Changed

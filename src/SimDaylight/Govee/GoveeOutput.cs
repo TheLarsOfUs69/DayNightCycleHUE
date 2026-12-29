@@ -27,6 +27,8 @@ namespace User.SimDaylightPlugin.Govee
         private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
         private const int MaxCorrections = 3;
         private const int ClosingFadeMs = 500;
+        /// <summary>A changed maximum brightness is visible while the slider is being moved.</summary>
+        private const int MaximumFadeMs = 300;
         /// <summary>The fades of the test must not end before the next command is ready.</summary>
         private const int TestReserveMs = 100;
 
@@ -107,6 +109,8 @@ namespace User.SimDaylightPlugin.Govee
 
             public ColorPreview Preview;
             public double PreviewBrightness;
+            /// <summary>Maximum brightness that applies to the current target.</summary>
+            public int Maximum = 100;
             public bool StayedOff;
 
             public bool IsRestoring;
@@ -139,6 +143,7 @@ namespace User.SimDaylightPlugin.Govee
         private volatile object _error;
         private volatile object _targetBrightness;
         private volatile object _highest;
+        private volatile HashSet<string> _held = new HashSet<string>();
 
         /// <summary>The current target of all lights with its fade.</summary>
         private LightTarget? _target;
@@ -166,6 +171,8 @@ namespace User.SimDaylightPlugin.Govee
 
         /// <summary>Lights have been taken over and still have to be restored. Lights that do not answer do not count.</summary>
         public bool IsControlling { get { return _isControlling; } }
+        /// <summary>This light still has to be restored.</summary>
+        public bool IsHolding(string id) { return _held.Contains(id); }
         public double? TargetBrightness { get { return (double?)_targetBrightness; } }
         public double? HighestBrightness { get { return (double?)_highest; } }
         public GoveeError? LastError { get { return (GoveeError?)_error; } }
@@ -245,7 +252,8 @@ namespace User.SimDaylightPlugin.Govee
 
         private void Report(Dictionary<string, GoveeLamp> wanted, DateTime utcNow)
         {
-            _isControlling = _lamps.Values.Any(l => l.Saved != null && !l.NoAnswer);
+            _held = new HashSet<string>(_lamps.Values.Where(l => l.Saved != null && !l.NoAnswer).Select(l => l.Id));
+            _isControlling = _held.Count > 0;
             var controlled = _lamps.Values.Where(l => l.Saved != null && l.IsSynced && wanted.ContainsKey(l.Id)).ToList();
             var target = _target;
             _targetBrightness = controlled.Count > 0 && target.HasValue ? (target.Value.IsOff ? 0 : target.Value.Brightness) : (double?)null;
@@ -301,7 +309,7 @@ namespace User.SimDaylightPlugin.Govee
             }
             if (preview != null && settings.UseColor)
             {
-                var brightness = Math.Max(1, preview.Brightness(_settings));
+                var brightness = Math.Max(1, PluginSettings.Reduce(preview.Brightness(_settings), settings.MaxBrightness));
                 if (lamp.Preview != null && !lamp.Preview.Color.Differs(preview.Color, 0.0005) && lamp.PreviewBrightness == brightness) { return; }
                 if (lamp.Preview == null)
                 {
@@ -320,7 +328,8 @@ namespace User.SimDaylightPlugin.Govee
                 lamp.StaysOff = lamp.StayedOff;
                 if (lamp.StaysOff) { Fade(lamp, new Look(), TransitionMs, utcNow); }
             }
-            if (lamp.StaysOff || !_target.HasValue || lamp.Version == _version) { return; }
+            var isAdjusted = lamp.Version >= 0 && lamp.Maximum != settings.MaxBrightness;
+            if (lamp.StaysOff || !_target.HasValue || (lamp.Version == _version && !isAdjusted)) { return; }
 
             var target = _target.Value;
             var withColor = _useColor && settings.UseColor;
@@ -329,7 +338,10 @@ namespace User.SimDaylightPlugin.Govee
                 Brightness = withColor ? (target.IsColorOff ? 0 : target.ColorBrightness) : (target.IsOff ? 0 : target.Brightness),
                 HasColor = withColor, Mirek = target.Mirek, Glow = target.Glow, GlowColor = target.GlowColor
             };
-            Fade(lamp, look, lamp.Version < 0 ? TransitionMs : _fadeMs, utcNow);
+            // However low the maximum is: a light that is on does not go off because of it.
+            if (!look.IsOff) { look.Brightness = Math.Max(1, PluginSettings.Reduce(look.Brightness, settings.MaxBrightness)); }
+            Fade(lamp, look, isAdjusted ? MaximumFadeMs : lamp.Version < 0 ? TransitionMs : _fadeMs, utcNow);
+            lamp.Maximum = settings.MaxBrightness;
             lamp.Version = _version;
         }
 

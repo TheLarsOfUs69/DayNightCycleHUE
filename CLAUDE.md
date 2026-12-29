@@ -110,6 +110,13 @@
 - Tab "Connection & Lights" (draft approved by the user): one search for both systems, its popup appears after every search; a card with the connections, one with three parts for Hue
   (`RoomLightsPanel`), one for Govee. The top names the system; yellow if single lamps are missing, red if a whole system is missing. Not in the styleguide (ask the user).
 
+- Rows of the Govee lights (`LampRow`, all decided by the user): check box, dot, name, pencil, flash, speed, maximum, bin (only while the mouse is over the row), with headings and in columns; the
+  longest name decides on the position of the pencils. Nothing hangs at the right edge, no popup. Renaming happens in the row: field instead of the name, check mark of the same size instead of the
+  pencil, nothing moves; only Enter and the check mark apply the name, Escape and everything else that leaves the field cancel. Narrow: two or three lines without headings.
+- Maximum brightness per light (10 to 100 %, Hue: `LightMaximums`, Govee: `GoveeLamp.MaxBrightness`): applies to everything the plugin shows including the preview, never to the restored state.
+  Never exported. `TargetBrightness` stays without it.
+- `tools/color-compare.ps1` compares the colors of both systems with the real lights: only run it together with the user.
+
 ## Color control
 
 - The colors apply to all simulations, `SimSchedule.UseColor` only decides whether a simulation uses them. Without color control

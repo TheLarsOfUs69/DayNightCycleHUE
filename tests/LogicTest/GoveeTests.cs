@@ -80,6 +80,7 @@ namespace LogicTest
             TestColorControl();
             TestSwitch();
             TestPreview();
+            TestMaximum();
             TestProblems();
             TestCrash();
             TestBoth();
@@ -352,6 +353,36 @@ namespace LogicTest
             Check(!r.Govee.Lights["B"].On, "off again, as it was off before");
             r.End();
             Check(r.State() == before, "restored after preview and game");
+        }
+
+        private static void TestMaximum()
+        {
+            var r = new Rig();
+            var before = r.State();
+            r.Lamp("A").MaxBrightness = 26;
+            r.Drive(5, 750);
+            Check(r.Govee.Lights["A"].Brightness == 26 && r.Govee.Lights["B"].Brightness == 100, "only this lamp is darker: " + r.Govee.Lights["A"].Brightness);
+            r.Settings.IntervalSeconds = 60;
+            r.Lamp("A").MaxBrightness = 50;
+            r.Lamp("B").MaxBrightness = 5;
+            r.Drive(1, 750);
+            Check(r.Govee.Lights["A"].Brightness == 50 && r.Govee.Lights["B"].Brightness == 10, "a change applies at once, 10 % is the limit: " + r.Govee.Lights["B"].Brightness);
+            var count = r.Govee.Commands.Count;
+            r.Drive(20, 750);
+            Check(r.Govee.Commands.Count == count, "no further commands");
+            r.Settings.IntervalSeconds = 5;
+            r.Settings.NightBrightness = 3;
+            r.Settings.MinimumBrightness = 1;
+            for (var t = 1160; t < 1300; t++) { r.Drive(0.25, t); }
+            r.Drive(12, 1300);
+            Check(r.Govee.Lights["B"].On && r.Govee.Lights["B"].Brightness == 1, "a lamp never goes off because of its maximum");
+            Check(r.Controller.IsHolding(r.Lamp("A")) && !r.Controller.IsHolding(r.Lamp("C")), "lights that have to be restored");
+            r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#0000FF"));
+            r.Drive(1, 1300);
+            Check(r.Govee.Lights["A"].Brightness == 30 && r.Govee.Lights["B"].Brightness == 6, "preview: " + r.Govee.Lights["A"].Brightness);
+            r.Controller.Preview = null;
+            r.End();
+            Check(r.State() == before, "restored without the maximum: " + r.State());
         }
 
         private static void TestProblems()

@@ -33,6 +33,8 @@ namespace User.SimDaylightPlugin.Hue
         private static readonly TimeSpan PreviewDistance = TimeSpan.FromMilliseconds(400);
         /// <summary>Lights that were off fade out in this time when SimHub closes.</summary>
         private const int ClosingFadeMs = 500;
+        /// <summary>A changed maximum brightness is visible while the slider is being moved.</summary>
+        private const int MaximumFadeMs = 400;
         /// <summary>Unchanged values are repeated so that lights switched by hand follow again.</summary>
         private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(60);
         /// <summary>Distance of the additional switching commands.</summary>
@@ -55,6 +57,7 @@ namespace User.SimDaylightPlugin.Hue
             public List<string> WereOff;
             public ColorPreview Preview;
             public double Brightness;
+            public Dictionary<string, int> Maximums;
             public DateTime SentUtc;
         }
 
@@ -92,6 +95,7 @@ namespace User.SimDaylightPlugin.Hue
         private Shown _shown;
         private LightTarget? _lastSent;
         private HashSet<string> _lastColorIds = new HashSet<string>();
+        private Dictionary<string, int> _lastMaximums;
         private LightSnapshot _restored;
         private DateTime _restoredUtc = DateTime.MinValue;
         private DateTime _lastCheckUtc = DateTime.MinValue;
@@ -210,7 +214,7 @@ namespace User.SimDaylightPlugin.Hue
         private void UpdateHighest()
         {
             var values = _sent.Where(s => _shown == null || !_shown.Ids.Contains(s.Key)).Select(s => s.Value).ToList();
-            if (_shown != null) { values.Add(_shown.Brightness); }
+            if (_shown != null) { values.AddRange(_shown.Ids.Select(id => PluginSettings.Reduce(_shown.Brightness, _settings.MaximumOf(id)))); }
             // Before the first command, nothing is known yet.
             if (values.Count > 0 || _lastSent.HasValue) { _highest = values.DefaultIfEmpty(0).Max(); }
         }
@@ -319,9 +323,13 @@ namespace User.SimDaylightPlugin.Hue
             var elapsed = utcNow - _lastSentUtc;
             // Switching the color control and a new pass of the glow test also apply immediately.
             var restarted = !ReferenceEquals(frame.Test, _lastTest) || (testing && frame.Test.Pass != _lastPass);
-            var modeChanged = !_lastSent.HasValue || mode != _lastMode || restarted || !colorIds.SetEquals(_lastColorIds);
+            var maximums = _settings.LightMaximums;
+            var isSame = _lastSent.HasValue && mode == _lastMode && !restarted && colorIds.SetEquals(_lastColorIds);
+            // The dictionary is always replaced as a whole.
+            var isAdjusted = isSame && !ReferenceEquals(maximums, _lastMaximums);
+            var modeChanged = !isSame || isAdjusted;
             // Menu and back apply at once, replacing a running fade; only commands for the whole room need the distance.
-            var single = !_settings.TurnOnLights || _plan.GroupId.Length == 0 || (colorIds.Count > 0 && colorIds.Count < _plan.Lights.Count);
+            var single = IsSingle || (colorIds.Count > 0 && colorIds.Count < _plan.Lights.Count);
             var switched = _lastSent.HasValue && mode != _lastMode && single;
             if (!switched && elapsed < MinCommandDistance) { return; }
             if (!modeChanged && elapsed < RepeatAfter)
@@ -332,13 +340,14 @@ namespace User.SimDaylightPlugin.Hue
             }
 
             // The test always fades until the next command, as its big steps would be visible otherwise.
-            var fadeMs = followsDaylight && !modeChanged ? (int)((testing ? interval : _settings.CommandFadeSeconds) * 1000) : TransitionMs;
+            var fadeMs = followsDaylight && !modeChanged ? (int)((testing ? interval : _settings.CommandFadeSeconds) * 1000) : isAdjusted ? MaximumFadeMs : TransitionMs;
             // At the fast pace of the test, the delay of the loop would be visible as a short stop.
             if (testing && followsDaylight && !modeChanged) { fadeMs += (int)LoopDelay.TotalMilliseconds; }
 
             await SendAsync(target, colorIds, fadeMs, utcNow, token).ConfigureAwait(false);
             _lastSent = target;
             _lastColorIds = colorIds;
+            _lastMaximums = maximums;
             _lastSentUtc = utcNow;
             _fadeEndUtc = utcNow.AddMilliseconds(fadeMs);
             _lastMode = mode;
@@ -354,6 +363,7 @@ namespace User.SimDaylightPlugin.Hue
         {
             var bridge = Bridge();
             var brightness = preview.Brightness(_settings);
+            var maximums = _settings.LightMaximums;
             var off = new HashSet<string>();
             if (_shown == null)
             {
@@ -367,12 +377,13 @@ namespace User.SimDaylightPlugin.Hue
                 // A repeated switching command would replace the preview.
                 foreach (var light in lights) { _repeats.Remove(light.Id); }
             }
-            else if (!preview.Color.Differs(_shown.Preview.Color, 0.0005) && brightness == _shown.Brightness) { return; }
+            else if (!preview.Color.Differs(_shown.Preview.Color, 0.0005) && brightness == _shown.Brightness && ReferenceEquals(maximums, _shown.Maximums)) { return; }
             else if (utcNow - _shown.SentUtc < PreviewDistance) { return; }
 
-            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview.Color, brightness, off.Contains(light.Id)), token).ConfigureAwait(false); }
+            foreach (var light in lights) { await PutLightAsync(bridge, light.Id, PreviewBody(preview.Color, PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id)), off.Contains(light.Id)), token).ConfigureAwait(false); }
             _shown.Preview = preview;
             _shown.Brightness = brightness;
+            _shown.Maximums = maximums;
             _shown.SentUtc = utcNow;
             Succeeded();
         }
@@ -395,11 +406,17 @@ namespace User.SimDaylightPlugin.Hue
             _lastSent = null;
         }
 
+        /// <summary>The lights cannot be controlled with one command for the whole room.</summary>
+        private bool IsSingle
+        {
+            get { return !_settings.TurnOnLights || _plan.GroupId.Length == 0 || _plan.Lights.Select(l => _settings.MaximumOf(l.Id)).Distinct().Count() > 1; }
+        }
+
         /// <summary>Many single lights need more than a second for one pass (command plus delay per light).</summary>
         private double TestInterval(bool withColor)
         {
             // With color, lights with different capabilities need different commands.
-            var single = withColor || !_settings.TurnOnLights || _plan.GroupId.Length == 0;
+            var single = withColor || IsSingle;
             return single ? Math.Max(LightTest.IntervalSeconds, _plan.Lights.Count * 0.15) : LightTest.IntervalSeconds;
         }
 
@@ -493,10 +510,12 @@ namespace User.SimDaylightPlugin.Hue
         }
 
         /// <summary>Only lights that can show the glow are boosted and on in the dark; 0 if the light is off.</summary>
-        private static double BrightnessFor(LightTarget target, HueLight light, HashSet<string> colorIds)
+        private double BrightnessFor(LightTarget target, HueLight light, HashSet<string> colorIds)
         {
-            if (light.CanColor && colorIds.Contains(light.Id)) { return target.IsColorOff ? 0 : target.ColorBrightness; }
-            return target.IsOff ? 0 : target.Brightness;
+            var brightness = light.CanColor && colorIds.Contains(light.Id)
+                ? (target.IsColorOff ? 0 : target.ColorBrightness)
+                : (target.IsOff ? 0 : target.Brightness);
+            return PluginSettings.Reduce(brightness, _settings.MaximumOf(light.Id));
         }
 
         private JObject TargetBody(LightTarget target, HueLight light, HashSet<string> colorIds, bool switchOn, int fadeMs)

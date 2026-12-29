@@ -46,6 +46,7 @@ namespace LogicTest
                 Run("Color control", () => TestColorControl().Wait());
                 Run("Color preview", () => TestPreview().Wait());
                 Run("Highest brightness", () => TestHighest().Wait());
+                Run("Highest brightness", () => TestMaximum().Wait());
                 Run("Sunrise and sunset test", () => TestGlow().Wait());
                 Run("Repeated switching commands", () => TestRepeat().Wait());
                 Run("Restore", TestRestoreBodies);
@@ -665,7 +666,7 @@ namespace LogicTest
             from.ActivateSimulation("AssettoCorsaEVO");
             var s = from.Settings;
             s.BridgeIp = "10.9.8.7"; s.BridgeId = "secret-id"; s.BridgeName = "secret-name"; s.BridgeCertificate = "secret-cert"; s.ProtectedKey = "secret-key";
-            s.RoomId = "secret-room"; s.RoomName = "secret-room"; s.LightIds.Add("secret-light"); s.PlugIds.Add("secret-plug"); s.ColorExcludedIds.Add("secret-excluded"); s.Enabled = true;
+            s.RoomId = "secret-room"; s.RoomName = "secret-room"; s.LightIds.Add("secret-light"); s.PlugIds.Add("secret-plug"); s.ColorExcludedIds.Add("secret-excluded"); s.SetMaximum("secret-maximum", 50); s.Enabled = true;
             s.IntervalSeconds = 20; s.CommandFadeSeconds = 7; s.TransitionSeconds = 3.5; s.TurnOnLights = false; s.RepeatSwitching = true; s.RepeatCount = 4;
             s.DayBrightness = 90; s.NightBrightness = 0; s.IdleBrightness = 33; s.MinimumBrightness = 8; s.CurveSmoothing = 2;
             s.ColorEnabled = true; s.DayKelvin = 5000; s.LowSunKelvin = 2400; s.NightKelvin = 2100; s.IdleKelvin = 3000; s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
@@ -681,7 +682,7 @@ namespace LogicTest
             // Every setting is either exported or excluded on purpose.
             var root = JObject.Parse(json);
             var exported = new[] { "Timing", "Brightness", "Color" }.SelectMany(n => ((JObject)root[n]).Properties().Select(p => p.Name)).ToList();
-            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "GoveeLamps", "Simulations" };
+            var excluded = new[] { "Enabled", "BridgeIp", "BridgeId", "BridgeName", "BridgeCertificate", "ProtectedKey", "RoomId", "RoomName", "WholeRoom", "LightIds", "SwitchOffOthers", "PlugIds", "ColorExcludedIds", "GoveeLamps", "LightMaximums", "Simulations" };
             var settings = JObject.FromObject(s).Properties().Select(p => p.Name).ToList();
             Check(settings.OrderBy(n => n).SequenceEqual(exported.Concat(excluded).OrderBy(n => n)), "every setting is considered: " + string.Join(", ", settings.Except(exported).Except(excluded)));
 
@@ -1255,6 +1256,46 @@ namespace LogicTest
                 await r.Run(7, false, false, null);
                 Check(r.Controller.HighestBrightness == null, "no value after the end");
             }
+        }
+
+        /// <summary>Single lights with a lower maximum brightness.</summary>
+        private static async Task TestMaximum()
+        {
+            var s = new PluginSettings();
+            s.SetMaximum("a", 3);
+            s.SetMaximum("b", 40);
+            s = Newtonsoft.Json.JsonConvert.DeserializeObject<PluginSettings>(Newtonsoft.Json.JsonConvert.SerializeObject(s));
+            Check(s.MaximumOf("a") == 10 && s.MaximumOf("b") == 40 && s.MaximumOf("c") == 100, "saved within the limits");
+            s.SetMaximum("b", 100);
+            s.LightMaximums["a"] = 0;
+            s.Normalize();
+            Check(s.LightMaximums.Count == 1 && s.MaximumOf("a") == 10, "100 is not stored, invalid values are repaired");
+
+            var r = ColorRig();
+            var before = r.State();
+            r.Settings.Enabled = true;
+            r.Settings.ColorEnabled = false;
+            r.Settings.SetMaximum("color", 25);
+            await r.Run(4, true, true, 750);
+            Check(r.Bridge.Light("color").Brightness == 25 && r.Bridge.Light("strip").Brightness == 100, "only this light is darker: " + r.Bridge.Light("color").Brightness);
+            Check(Math.Abs((r.Controller.HighestBrightness ?? 0) - 100) < 0.01, "highest value of all lights: " + r.Controller.HighestBrightness);
+            r.Settings.SetMaximum("color", 50);
+            r.Settings.IntervalSeconds = 60;
+            await r.Run(2, true, true, 750);
+            Check(r.Bridge.Light("color").Brightness == 50, "a change applies without waiting for the interval: " + r.Bridge.Light("color").Brightness);
+            var count = r.Bridge.Commands.Count;
+            await r.Run(10, true, true, 750);
+            Check(r.Bridge.Commands.Count == count, "no further commands");
+            await r.Run(5, true, false, null);
+            Check(r.Bridge.Light("color").Brightness == 30 && r.Bridge.Light("strip").Brightness == 60, "menu: " + r.Bridge.Light("color").Brightness);
+            r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#FF0000"));
+            await r.Run(1, true, false, null);
+            r.Settings.SetMaximum("color", 20);
+            await r.Run(1, true, false, null);
+            Check(r.Bridge.Light("color").Brightness == 12 && r.Bridge.Light("gradient").Brightness == 60, "preview: " + r.Bridge.Light("color").Brightness);
+            r.Controller.Preview = null;
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "restored without the maximum");
         }
 
         private static async Task TestPreview()

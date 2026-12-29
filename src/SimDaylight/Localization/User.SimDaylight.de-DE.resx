@@ -137,10 +137,10 @@
     <value>Blinken</value>
   </data>
   <data name="UI_Govee_Edit" xml:space="preserve">
-    <value>Name und Geschwindigkeit</value>
+    <value>Umbenennen</value>
   </data>
   <data name="UI_Govee_Name" xml:space="preserve">
-    <value>Name</value>
+    <value>Leuchte</value>
   </data>
   <data name="UI_Govee_Speed" xml:space="preserve">
     <value>Geschwindigkeit</value>
@@ -157,8 +157,26 @@
   <data name="UI_Govee_Speed_Hint" xml:space="preserve">
     <value>Wie viele Schritte die Lampe beim Dimmen bekommt. Hinkt sie hinterher, wähle langsam; siehst du Stufen, wähle schnell.</value>
   </data>
-  <data name="Govee_Kind" xml:space="preserve">
-    <value>{model}  ·  Farbe</value>
+  <data name="UI_Govee_Save" xml:space="preserve">
+    <value>Namen übernehmen (Enter)</value>
+  </data>
+  <data name="UI_Govee_Remove" xml:space="preserve">
+    <value>Lampe entfernen</value>
+  </data>
+  <data name="UI_Lights_Maximum" xml:space="preserve">
+    <value>Max. Helligkeit</value>
+  </data>
+  <data name="UI_Lights_Maximum_Hint" xml:space="preserve">
+    <value>Verringert jede Helligkeit dieses Lichts, damit unterschiedlich starke Lichter gleich hell wirken. Der Zustand vor der Sim wird unverändert wiederhergestellt.</value>
+  </data>
+  <data name="Govee_Answers" xml:space="preserve">
+    <value>Erreichbar</value>
+  </data>
+  <data name="Govee_Checking" xml:space="preserve">
+    <value>Wird geprüft</value>
+  </data>
+  <data name="Govee_LampForgotten" xml:space="preserve">
+    <value>{name} entfernt.</value>
   </data>
   <data name="Govee_Reachable" xml:space="preserve">
     <value>{count} von {all} Lampen erreichbar</value>

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using User.SimDaylightPlugin.Govee;
 using User.SimDaylightPlugin.Hue;
 
@@ -28,15 +29,72 @@ namespace User.SimDaylightPlugin
     public sealed class LampItem : NotifyBase
     {
         private readonly Action _changed;
+        private readonly Action _save;
         private bool? _isReachable;
+        private bool _isEditing;
+        private string _newName = "";
 
-        public LampItem(GoveeLamp lamp, Action changed)
+        /// <param name="changed">The light has been ticked or unticked.</param>
+        /// <param name="save">Another setting has changed.</param>
+        public LampItem(GoveeLamp lamp, bool isFirst, Action changed, Action save)
         {
             Lamp = lamp;
+            IsFirst = isFirst;
             _changed = changed;
+            _save = save;
         }
 
         public GoveeLamp Lamp { get; private set; }
+        /// <summary>Its row also has the headings.</summary>
+        public bool IsFirst { get; private set; }
+
+        public GoveeSpeed Speed
+        {
+            get { return Lamp.Speed; }
+            set
+            {
+                Lamp.Speed = value;
+                Raise(nameof(Speed));
+                _save();
+            }
+        }
+
+        public int MaxBrightness
+        {
+            get { return Lamp.MaxBrightness; }
+            set
+            {
+                if (Lamp.MaxBrightness == value) { return; }
+                Lamp.MaxBrightness = value;
+                Raise(nameof(MaxBrightness));
+                _save();
+            }
+        }
+
+        /// <summary>The name is being changed in its row.</summary>
+        public bool IsEditing { get { return _isEditing; } private set { Set(ref _isEditing, value); } }
+        public string NewName { get { return _newName; } set { Set(ref _newName, value ?? ""); } }
+
+        public void BeginRename()
+        {
+            NewName = Lamp.DisplayName;
+            IsEditing = true;
+        }
+
+        /// <summary>An empty field results in the default name.</summary>
+        public void EndRename(bool apply)
+        {
+            if (apply)
+            {
+                var name = _newName.Trim();
+                Lamp.Name = name == Lamp.DefaultName ? "" : name;
+                Raise(nameof(NameHint));
+            }
+            IsEditing = false;
+        }
+
+        /// <summary>The whole name, and the model if it is not contained.</summary>
+        public string NameHint { get { return Lamp.DisplayName == Lamp.DefaultName ? Lamp.DefaultName : Lamp.DisplayName + "\n" + Lamp.DefaultName; } }
 
         public bool IsSelected
         {
@@ -50,8 +108,6 @@ namespace User.SimDaylightPlugin
             }
         }
 
-        public string KindText { get { return Loc.F("Govee_Kind", "model", Lamp.Model); } }
-
         /// <summary>Null as long as it is not known.</summary>
         public bool? IsReachable
         {
@@ -62,12 +118,15 @@ namespace User.SimDaylightPlugin
                 _isReachable = value;
                 Raise(nameof(IsReachable));
                 Raise(nameof(CanFlash));
-                Raise(nameof(Problem));
+                Raise(nameof(State));
+                Raise(nameof(StateText));
             }
         }
 
         public bool CanFlash { get { return _isReachable != false; } }
-        public string Problem { get { return _isReachable == false ? Loc.T("Govee_Unreachable") : ""; } }
+        /// <summary>For the dot.</summary>
+        public LinkState State { get { return _isReachable == null ? LinkState.None : _isReachable.Value ? LinkState.Ok : LinkState.Error; } }
+        public string StateText { get { return Loc.T(_isReachable == null ? "Govee_Checking" : _isReachable.Value ? "Govee_Answers" : "Govee_Unreachable"); } }
     }
 
     /// <summary>The part of the page for search, connections and Govee lights.</summary>
@@ -79,8 +138,16 @@ namespace User.SimDaylightPlugin
         private bool _isCheckingGovee;
         private DateTime _nextGoveeCheckUtc;
         private GoveeError? _goveeError;
+        /// <summary>The light being renamed; null if there is none.</summary>
+        private LampItem _renamed;
+        /// <summary>Notices clicks beside the field, wherever they are.</summary>
+        private UIElement _renameArea;
 
         public ObservableCollection<LampItem> Lamps { get; private set; } = new ObservableCollection<LampItem>();
+
+        /// <summary>The longest name decides on the position of everything behind it in all rows.</summary>
+        public double LampNameWidth { get; private set; }
+        public double HueNameWidth { get; private set; }
 
         public bool HasHue { get { return Settings.IsPaired; } }
         public bool HasGovee { get { return Settings.GoveeLamps.Count > 0; } }
@@ -253,9 +320,11 @@ namespace User.SimDaylightPlugin
         {
             if (!Lamps.Select(l => l.Lamp).SequenceEqual(Settings.GoveeLamps))
             {
+                EndRename(false);
                 Lamps.Clear();
-                foreach (var lamp in Settings.GoveeLamps) { Lamps.Add(new LampItem(lamp, LampChanged)); }
+                foreach (var lamp in Settings.GoveeLamps) { Lamps.Add(new LampItem(lamp, Lamps.Count == 0, LampChanged, _plugin.RequestSave)); }
                 ShowColorLights();
+                UpdateNameWidth();
             }
             foreach (var item in Lamps) { item.IsReachable = _plugin.Govee.IsReachable(item.Lamp.Id); }
         }
@@ -267,30 +336,105 @@ namespace User.SimDaylightPlugin
             Refresh();
         }
 
-        private void EditLamp_Click(object sender, RoutedEventArgs e)
+        // ---------- Names ----------
+
+        /// <summary>Longer names end with "...".</summary>
+        private const double MaxNameWidth = 220;
+        /// <summary>Space for typing.</summary>
+        private const double MinLampNameWidth = 160;
+        /// <summary>Box in front of the name and the gap behind it.</summary>
+        private const double CheckWidth = 50;
+
+        private double NameWidth(IEnumerable<string> names)
         {
-            var button = (FrameworkElement)sender;
-            LampPopup.DataContext = ((LampItem)button.DataContext).Lamp;
-            LampPopup.PlacementTarget = button;
-            LampPopup.IsOpen = true;
-            LampName.Focus();
-            LampName.SelectAll();
+            var longest = 0.0;
+            foreach (var name in names)
+            {
+                var text = new TextBlock { Text = name, FontFamily = FontFamily, FontSize = FontSize };
+                text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                longest = Math.Max(longest, text.DesiredSize.Width);
+            }
+            return Math.Min(MaxNameWidth, Math.Ceiling(longest) + 2);
         }
 
-        private void LampPopup_Closed(object sender, EventArgs e)
+        private void UpdateNameWidth()
         {
+            LampNameWidth = Math.Max(MinLampNameWidth, NameWidth(Lamps.Select(l => l.Lamp.DisplayName)));
+            Raise(nameof(LampNameWidth));
+        }
+
+        /// <summary>The pencil opens the field, the check mark in its place applies the name.</summary>
+        private void EditLamp_Click(object sender, RoutedEventArgs e)
+        {
+            var item = (LampItem)((FrameworkElement)sender).DataContext;
+            if (item.IsEditing)
+            {
+                EndRename(true);
+                return;
+            }
+            EndRename(false);
+            _renamed = item;
+            _renameArea = (UIElement)Window.GetWindow(this) ?? this;
+            _renameArea.PreviewMouseDown += RenameArea_MouseDown;
+            item.BeginRename();
+        }
+
+        private void EndRename(bool apply)
+        {
+            var item = _renamed;
+            if (item == null) { return; }
+            // Hiding the field takes its focus and would end it again.
+            _renamed = null;
+            _renameArea.PreviewMouseDown -= RenameArea_MouseDown;
+            item.EndRename(apply);
+            if (!apply) { return; }
+            UpdateNameWidth();
             ShowColorLights();
-            _plugin.SettingsChanged();
+            _plugin.RequestSave();
             Refresh();
+        }
+
+        private void LampName_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            var box = (TextBox)sender;
+            if (!box.IsVisible) { return; }
+            box.Focus();
+            box.SelectAll();
         }
 
         private void LampName_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter || e.Key == Key.Escape)
+            if (e.Key != Key.Enter && e.Key != Key.Escape) { return; }
+            e.Handled = true;
+            EndRename(e.Key == Key.Enter);
+        }
+
+        private void LampName_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            // Its own menu (copy, paste) also takes the focus, and a field that is already closed still reports it when the next one opens.
+            if (e.NewFocus is ContextMenu || e.NewFocus is MenuItem || !ReferenceEquals(((TextBox)sender).DataContext, _renamed)) { return; }
+            EndRename(false);
+        }
+
+        /// <summary>A click anywhere else cancels, even where nothing takes the focus.</summary>
+        private void RenameArea_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            for (var element = e.OriginalSource as DependencyObject; element is Visual; element = VisualTreeHelper.GetParent(element))
             {
-                e.Handled = true;
-                LampPopup.IsOpen = false;
+                var control = element as Control;
+                if (control != null && ReferenceEquals(control.DataContext, _renamed) && (control is TextBox || (control is Button && control.Name == "Edit"))) { return; }
             }
+            EndRename(false);
+        }
+
+        private void RemoveLamp_Click(object sender, RoutedEventArgs e)
+        {
+            var lamp = ((LampItem)((FrameworkElement)sender).DataContext).Lamp;
+            RunAsync(async token =>
+            {
+                await _plugin.ForgetGoveeAsync(new[] { lamp });
+                SetMessage(() => Loc.F("Govee_LampForgotten", "name", lamp.DisplayName));
+            });
         }
 
         private void FlashLamp_Click(object sender, RoutedEventArgs e)
@@ -339,7 +483,7 @@ namespace User.SimDaylightPlugin
         {
             RunAsync(async token =>
             {
-                await _plugin.ForgetGoveeAsync();
+                await _plugin.ForgetGoveeAsync(Settings.GoveeLamps);
                 _goveeError = null;
                 SetMessage(() => Loc.T("Govee_Forgotten"));
             });

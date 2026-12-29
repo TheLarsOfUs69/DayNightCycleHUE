@@ -77,6 +77,22 @@ namespace User.SimDaylightPlugin
 
         public bool CanSelect { get { return _changed != null; } }
 
+        /// <summary>Its row also has the headings.</summary>
+        public bool IsFirst { get; set; }
+        /// <summary>Only for the list of the Hue lights.</summary>
+        public PluginSettings Settings { get; set; }
+
+        public int MaxBrightness
+        {
+            get { return Settings != null ? Settings.MaximumOf(Light.Id) : 100; }
+            set
+            {
+                if (Settings == null || value == MaxBrightness) { return; }
+                Settings.SetMaximum(Light.Id, value);
+                Raise(nameof(MaxBrightness));
+            }
+        }
+
         public bool IsSelected
         {
             get { return _isSelected; }
@@ -503,7 +519,7 @@ namespace User.SimDaylightPlugin
             _menuTest = false;
             CancelGlowTest();
             ColorPopup.IsOpen = false;
-            LampPopup.IsOpen = false;
+            EndRename(false);
             UpdatePreview();
             _cancel.Cancel();
             Loc.LanguageChanged -= OnLanguageChanged;
@@ -670,9 +686,14 @@ namespace User.SimDaylightPlugin
             {
                 if (!light.CanDim) { Plugs.Add(new LightItem(light, Settings.PlugIds.Contains(light.Id), SaveSelection)); }
                 // While the whole room is controlled, all lights are shown as selected.
-                else if (Settings.WholeRoom) { Lights.Add(new LightItem(light, true, null)); }
-                else { Lights.Add(new LightItem(light, Settings.LightIds.Contains(light.Id), SaveSelection)); }
+                else
+                {
+                    var whole = Settings.WholeRoom;
+                    Lights.Add(new LightItem(light, whole || Settings.LightIds.Contains(light.Id), whole ? null : (Action)SaveSelection) { Settings = Settings, IsFirst = Lights.Count == 0 });
+                }
             }
+            HueNameWidth = NameWidth(Lights.Select(l => l.Name)) + CheckWidth;
+            Raise(nameof(HueNameWidth));
             ShowColorLights();
         }
 

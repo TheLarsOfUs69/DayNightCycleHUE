@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using LogicTest;
@@ -100,20 +101,73 @@ namespace UiTest
                 Check(string.Join("|", control.ColorLights.Select(l => l.Name + l.IsSelected)) == "H6008 (1122)True|H6008 (3344)True", "lamps in the color control: " + string.Join("|", control.ColorLights.Select(l => l.Name)));
                 Program.Save(control, folder, "3-govee");
 
-                // Name and speed
-                Program.Click(Program.Find<Button>(part("GoveeCard")).First(x => (string)x.ToolTip == Loc.T("UI_Govee_Edit")));
-                Program.Pump();
-                var box = (TextBox)part("LampName");
-                var speed = (ListBox)part("LampSpeed");
-                Check(speed.SelectedIndex == 1 && box.Text == "", "normal speed, no name at first");
-                box.Text = "Rig links";
-                speed.SelectedIndex = 0;
-                Program.Pump();
-                Program.Save(part("LampPanel"), folder, "3-popup-lamp");
-                ((System.Windows.Controls.Primitives.Popup)control.FindName("LampPopup")).IsOpen = false;
-                Program.Pump();
+                // One row per lamp: name, speed and maximum
                 var lamps = plugin.Settings.GoveeLamps;
-                Check(lamps[0].Name == "Rig links" && lamps[0].Speed == GoveeSpeed.Slow && lamps[1].Speed == GoveeSpeed.Normal && control.ColorLights[0].Name == "Rig links", "name and speed saved: " + lamps[0].Speed);
+                Func<int, LampRow> row = i => Program.Find<LampRow>(part("LampList")).ElementAt(i);
+                Func<int, LampPart, FrameworkElement> cell = (i, p) => row(i).Children.Cast<FrameworkElement>().First(c => LampRow.GetPart(c) == p);
+                Func<int, LampPart, double> left = (i, p) => cell(i, p).TranslatePoint(new Point(), control).X;
+                Func<string> places = () => string.Join(",", ((LampPart[])Enum.GetValues(typeof(LampPart))).Where(p => p < LampPart.HeadName).Select(p => Math.Round(left(0, p), 1)));
+                Func<TextBox> field = () => Program.Find<TextBox>(cell(0, LampPart.Name)).Single();
+                Func<int, bool> isAligned = i => ((LampPart[])Enum.GetValues(typeof(LampPart))).Where(p => p < LampPart.HeadName).All(p => Math.Abs(left(i, p) - left(0, p)) < 0.1);
+                Action<Key> press = key =>
+                {
+                    field().RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(field()), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                    Program.Pump();
+                };
+                Check(isAligned(1) && !row(0).IsNarrow, "rows form columns");
+                Check(cell(0, LampPart.HeadSpeed).IsVisible && !cell(1, LampPart.HeadSpeed).IsVisible && Math.Abs(left(0, LampPart.HeadSpeed) - left(0, LampPart.Speed)) < 0.1 && Math.Abs(left(0, LampPart.HeadMaximum) - left(0, LampPart.Maximum)) < 0.1, "headings only above the first row");
+                Check((string)((FrameworkElement)cell(0, LampPart.Dot)).ToolTip == "Erreichbar" && !cell(0, LampPart.Remove).IsVisible, "state as a dot");
+                var before = places();
+                var height = row(0).ActualHeight;
+                var edit = (Button)cell(0, LampPart.Edit);
+                Program.Click(edit);
+                Program.Pump();
+                Check(field().IsVisible && field().IsKeyboardFocused && field().SelectedText == "H6008 (1122)" && (string)edit.Content == "\uE73E", "field with the selected name, check mark instead of the pencil");
+                Check(places() == before && row(0).ActualHeight == height, "nothing moves while renaming: " + before + " / " + places());
+                field().Text = "Rig links";
+                Program.Pump();
+                Program.Save(control, folder, "3-rename");
+                press(Key.Enter);
+                Check(lamps[0].Name == "Rig links" && !field().IsVisible && (string)edit.Content == "\uE70F" && control.ColorLights[0].Name == "Rig links", "Enter applies the name: " + lamps[0].Name);
+                Program.Click(edit);
+                field().Text = "x";
+                press(Key.Escape);
+                Check(lamps[0].Name == "Rig links" && !field().IsVisible, "Escape cancels");
+                Program.Click(edit);
+                field().Text = "x";
+                part("ConnectionCard").RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
+                Check(lamps[0].Name == "Rig links" && !field().IsVisible, "a click elsewhere cancels");
+                Program.Click(edit);
+                field().Text = "x";
+                edit.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
+                Check(field().IsVisible && !edit.Focusable, "but not one on the check mark");
+                Program.Click((Button)cell(1, LampPart.Edit));
+                Check(lamps[0].Name == "Rig links" && !field().IsVisible && control.Lamps[1].IsEditing, "only one name at a time");
+                Program.Click(edit);
+                field().Text = "Rig ganz links";
+                Program.Click(edit);
+                Check(lamps[0].Name == "Rig ganz links" && !control.Lamps[1].IsEditing && lamps[1].Name == "", "the check mark applies the name");
+                Program.Click(edit);
+                field().Text = " ";
+                press(Key.Enter);
+                Check(lamps[0].Name == "" && lamps[0].DisplayName == "H6008 (1122)", "empty: default name");
+                Program.Click(edit);
+                field().Text = "Ein wirklich sehr langer Name für Leuchte";
+                press(Key.Enter);
+                Check(isAligned(1) && Math.Abs(control.LampNameWidth - 220) < 0.1 && left(0, LampPart.Edit) > double.Parse(before.Split(',')[3], System.Globalization.CultureInfo.CurrentCulture), "the longest name moves all buttons, up to a limit");
+                Program.Save(control, folder, "3-long-name");
+                Program.Click(edit);
+                field().Text = "Rig links";
+                press(Key.Enter);
+
+                ((ListBox)cell(0, LampPart.Speed)).SelectedIndex = 0;
+                ((Slider)cell(0, LampPart.Maximum)).Value = 26;
+                Program.Pump();
+                Check(lamps[0].Speed == GoveeSpeed.Slow && lamps[1].Speed == GoveeSpeed.Normal && lamps[0].MaxBrightness == 26 && lamps[1].MaxBrightness == 100 && ((TextBlock)cell(0, LampPart.Value)).Text == "26 %", "speed and maximum saved");
+                control.Lamps[1].IsSelected = false;
+                Program.Pump();
+                Check(!cell(1, LampPart.Speed).IsEnabled && !cell(1, LampPart.Maximum).IsEnabled && cell(1, LampPart.Edit).IsEnabled && cell(1, LampPart.Flash).IsEnabled, "a lamp that is not ticked can still be renamed and flash");
+                control.Lamps[1].IsSelected = true;
                 lamps[1].Name = "Rig rechts";
                 control.ColorLights[1].IsSelected = false;
                 Check(lamps[0].UseColor && !lamps[1].UseColor && plugin.Settings.ColorExcludedIds.Count == 0, "one lamp is only dimmed");
@@ -138,6 +192,14 @@ namespace UiTest
                 Check(visible() == "ConnectionCard,HueCard,GoveeCard" && control.HeadBridge == "HUE/Govee verbunden" && dot() == Good, "both connected: " + control.HeadBridge);
                 Check(control.ColorLights.Count == 4 && control.ColorLights[0].Light != null && control.ColorLights[2].Lamp != null, "Hue and Govee in the color control");
                 Program.Save(control, folder, "3-both");
+                var hue = Program.Find<LampRow>(part("HueList")).ToList();
+                Program.Find<Slider>(hue[1]).Single().Value = 60;
+                Check(plugin.Settings.MaximumOf("l2") == 60 && plugin.Settings.LightMaximums.Count == 1, "maximum of a Hue light");
+                control.WholeRoom = true;
+                Program.Pump();
+                hue = Program.Find<LampRow>(part("HueList")).ToList();
+                Check(Program.Find<Slider>(hue[1]).Single().IsEnabled && control.Lights[1].MaxBrightness == 60 && !control.Lights[1].CanSelect, "also while the whole room is controlled");
+                control.WholeRoom = false;
 
                 // One lamp is missing
                 b.Silent = true;
@@ -147,7 +209,7 @@ namespace UiTest
                 Program.Save(control, folder, "3-lamp-missing");
                 control.Lamps[1].IsSelected = false;
                 Program.Pump();
-                Check(control.HeadBridge == "HUE/Govee verbunden" && control.Lamps[1].Problem.Length > 0, "a lamp that is not ticked is no problem");
+                Check(control.HeadBridge == "HUE/Govee verbunden" && control.Lamps[1].State == LinkState.Error, "a lamp that is not ticked is no problem");
                 control.Lamps[1].IsSelected = true;
 
                 // Everything is missing
@@ -193,6 +255,7 @@ namespace UiTest
                             Check(Program.Find<TextBlock>(part(card)).Where(t => t.IsVisible && t.Text.Length > 1 && t.TextWrapping == TextWrapping.NoWrap && !(t is ShortText)).All(t => Program.HasWholeText(t)), name + card + ": text cut off: "
                                 + string.Join(", ", Program.Find<TextBlock>(part(card)).Where(t => t.IsVisible && t.Text.Length > 1 && t.TextWrapping == TextWrapping.NoWrap && !Program.HasWholeText(t)).Select(t => t.Text)));
                         }
+                        Check(Program.Find<LampRow>(control).Where(r => r.IsVisible).All(r => Program.Find<Slider>(r).Single().ActualWidth > 105 && Program.Find<ShortText>(r).All(t => !t.IsShortened)), name + "sliders are long enough, names are not cut off");
                         Program.SavePage(control, folder, "3-missing-" + language + "-" + width);
                     }
                 }
@@ -226,6 +289,9 @@ namespace UiTest
                 dialog.Close();
 
                 // Remove
+                Program.Click((Button)cell(1, LampPart.Remove));
+                for (var i = 0; i < 4; i++) { Program.Pump(); }
+                Check(plugin.Settings.GoveeLamps.Single() == lamps[0] && control.BridgeMessage == "Rig rechts entfernt." && control.Lamps.Count == 1 && lamps[0].IsSelected, "one lamp removed: " + control.BridgeMessage);
                 Program.Click((Button)part("ForgetGovee"));
                 for (var i = 0; i < 4; i++) { Program.Pump(); }
                 Check(visible() == "ConnectionCard,HueCard" && plugin.Settings.GoveeLamps.Count == 0 && plugin.Settings.Enabled && control.ColorLights.Count == 2 && control.BridgeMessage == "Govee-Lampen entfernt.", "Govee removed: " + visible() + " " + control.BridgeMessage);

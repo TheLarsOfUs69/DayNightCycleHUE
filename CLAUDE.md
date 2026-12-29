@@ -48,9 +48,9 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.14.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
-  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
-  `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
+- Styleguide: based on version 1.15.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
+  color button (`ColorDot`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
+  `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
@@ -108,7 +108,7 @@
 - Tests only use imitated lamps on this computer (127.0.0.x, ports 24001 to 24003). A test that uses a `GoveeHub` must always pass its `create` function, so that no real lamp is switched.
 - Decided by the user: public texts say tested with H6008, other Wi-Fi models with LAN Control untested, Bluetooth only not supported, feedback welcome.
 - Tab "Connection & Lights" (draft approved by the user): one search for both systems, its popup appears after every search; a card with the connections, one with three parts for Hue
-  (`RoomLightsPanel`), one for Govee. The top names the system; yellow if single lamps are missing, red if a whole system is missing. Not in the styleguide (ask the user).
+  (`RoomLightsPanel`), one for Govee. The top names the system; yellow if single lamps are missing, red if a whole system is missing. Structure, rows and calibration are also in the styleguide (1.15.0).
 
 - Rows of the Govee lights (`LampRow`, all decided by the user): dot, name, pencil, flash, use, speed, bin (only while the mouse is over the row), with headings and in columns; the
   longest name decides on the position of the pencils. Nothing hangs at the right edge, no popup. Renaming happens in the row: field instead of the name, check mark of the same size instead of the

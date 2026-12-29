@@ -48,8 +48,8 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.13.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
-  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`), glow slider (`BiasSlider`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
+- Styleguide: based on version 1.14.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
@@ -109,7 +109,7 @@
   disabled if sunrise and sunset glow are both off.
 - `StepsGrid`: the bar of the smoothing begins where the sliders begin, with the same height of the row; only without enough space it is below its name (decided by the user).
 - Light curve smoothing (`CurveSmoothing`, decided by the user: off, normal, strong; off by default): only ever raises the brightness, only around corners, and never changes the times
-  at which lights go on and off. A new setting with an influence on the brightness must be added to its cache key. The bar with the steps (`Steps`) is only here, not in the styleguide.
+  at which lights go on and off. A new setting with an influence on the brightness must be added to its cache key. Its bar (`Steps`) is also in the styleguide.
 - Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
   before sunrise and after sunset.
 - Dawn and dusk (`DawnMinutes`, `DuskMinutes`) belong to the sim, as they also apply without the color control (decided by the user, not in the color card). 0 = by the

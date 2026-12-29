@@ -137,6 +137,10 @@ more quickly in the evening, with lower values more slowly. The daylight (0 to 1
 Many lamps cannot get darker than a few percent. With **night at 0 %**, the curve therefore ends at the **lowest visible
 brightness**, and then the lamps are switched off together (color lights with a glow later, see below). The last step remains visible, as the lamps cannot get darker.
 
+**Light curve smoothing** (off, normal or strong, for all sims) finds corners in the course of the brightness, e.g. where a light boost begins or ends, and rounds them. Up to
+15 (normal) or 25 minutes (strong) on both sides of a corner get brighter, never darker and never above the highest brightness set; the rest of the course and the times at
+which the lights go on and off stay the same. Color lights and all others are smoothed separately. The chart shows the result.
+
 ### Color control
 
 With the switch in **Color Control**, the lights also change their color. The colors apply to all sims; the round color
@@ -169,7 +173,8 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
-  the lights go on and off do not depend on it. From about 2.0 on, the lights may get brighter again for a moment before sunset.
+  the lights go on and off do not depend on it. From about 2.0 on, the lights may get brighter again for a moment before sunset; the
+  light curve smoothing makes this gentler.
 - **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active sim in fast
   motion (8 minutes per second), with the set brightness, colors and boost. The range covers 30 minutes of
   daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is

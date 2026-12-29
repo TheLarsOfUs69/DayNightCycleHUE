@@ -310,6 +310,7 @@ namespace User.SimDaylightPlugin
         private int _nightBrightness = 10;
         private int _idleBrightness = 60;
         private int _minimumBrightness = 5;
+        private int _curveSmoothing;
         private int _intervalSeconds = 5;
         private int _commandFadeSeconds = 5;
         private double _transitionSeconds = 2;
@@ -366,6 +367,8 @@ namespace User.SimDaylightPlugin
         public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
         /// <summary>Below this value the lamps no longer get visibly darker.</summary>
         public int MinimumBrightness { get { return _minimumBrightness; } set { Set(ref _minimumBrightness, Clamp(value, 1, 20)); } }
+        /// <summary>Corners of the brightness curve are rounded: 0 (off), 1 (normal) or 2 (strong). Other values are ignored.</summary>
+        public int CurveSmoothing { get { return _curveSmoothing; } set { Set(ref _curveSmoothing, value >= 0 && value <= 2 ? value : _curveSmoothing); } }
         /// <summary>
         /// Distance of the commands while driving. Their fade may not be longer, as the next command would cut it short.
         /// A fade without a pause stays that way when the interval changes.

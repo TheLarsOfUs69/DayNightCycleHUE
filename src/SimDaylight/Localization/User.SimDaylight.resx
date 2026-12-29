@@ -184,6 +184,21 @@
   <data name="UI_Brightness_Hint" xml:space="preserve">
     <value>Night at 0 % switches the lights off: they first dim to the lowest visible brightness and then go off. Set it to the value below which your lights no longer get visibly darker.</value>
   </data>
+  <data name="UI_Smoothing" xml:space="preserve">
+    <value>Light curve smoothing</value>
+  </data>
+  <data name="UI_Smoothing_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="UI_Smoothing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="UI_Smoothing_Strong" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="UI_Smoothing_Hint" xml:space="preserve">
+    <value>Finds corners in the course of the brightness, e.g. where a light boost begins or ends, and rounds them. The lights only get brighter there, never darker, and go on and off at the same times. Strong is softer, but also brighter around the corners. The chart shows the result. Applies to all sims.</value>
+  </data>
   <data name="UI_Interval" xml:space="preserve">
     <value>Interval of the commands</value>
   </data>

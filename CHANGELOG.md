@@ -15,6 +15,7 @@ changed yourself are replaced, so keep a copy of them.
 
 - **Dawn** and **Dusk** below the times of each sim: how many minutes before sunrise it begins to get light and how many minutes after sunset it is dark. Until you
   move them, everything stays as it was.
+- **Light curve smoothing** under Brightness (off, normal or strong): finds corners in the course of the brightness and rounds them. The lights only get brighter, never darker.
 - **Glow bias** for the sunrise and sunset glow: when the start color changes into the end color. The slider shows the resulting course of the colors.
 
 ### Changed

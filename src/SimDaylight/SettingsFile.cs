@@ -47,7 +47,7 @@ namespace User.SimDaylightPlugin
         {
             // The interval limits the fade, so it comes first.
             { SettingsParts.Timing, new[] { "IntervalSeconds", "CommandFadeSeconds", "FadeSeconds", "TurnOnLights", "RepeatSwitching", "RepeatCount" } },
-            { SettingsParts.Brightness, new[] { "DayBrightness", "NightBrightness", "IdleBrightness", "MinimumBrightness" } },
+            { SettingsParts.Brightness, new[] { "DayBrightness", "NightBrightness", "IdleBrightness", "MinimumBrightness", "CurveSmoothing" } },
             {
                 SettingsParts.Color, new[]
                 {

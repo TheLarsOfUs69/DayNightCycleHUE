@@ -151,6 +151,14 @@ namespace User.SimDaylightPlugin
         /// <summary>Brightness and color for the time of day (minutes).</summary>
         public static LightTarget TargetAt(double time, SimSchedule schedule, PluginSettings settings)
         {
+            var target = RawTargetAt(time, schedule, settings);
+            CurveSmoothing.Apply(ref target, time, schedule, settings);
+            return target;
+        }
+
+        /// <summary>Without the smoothing.</summary>
+        internal static LightTarget RawTargetAt(double time, SimSchedule schedule, PluginSettings settings)
+        {
             var target = DaylightCurve.Target(time, schedule, settings.NightBrightness, settings.DayBrightness, settings.MinimumBrightness);
             Apply(ref target, time, schedule, settings);
             return target;

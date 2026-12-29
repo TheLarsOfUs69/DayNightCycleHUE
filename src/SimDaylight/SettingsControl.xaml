@@ -317,31 +317,44 @@
                             </loc:Card>
 
                             <loc:Card Icon="&#xE706;" Header="{loc:Loc UI_Section_Brightness}" Info="{loc:Loc UI_Brightness_Hint}">
-                                <Grid VerticalAlignment="Top">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="62" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="30" />
-                                        <RowDefinition Height="30" />
-                                        <RowDefinition Height="30" />
-                                        <RowDefinition Height="30" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="{loc:Loc UI_Brightness_Day}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.DayBrightness}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Settings.DayBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                    <TextBlock Grid.Row="1" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.NightBrightness}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.NightBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                    <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.IdleBrightness}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.IdleBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                    <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Minimum}" Style="{StaticResource Label}" />
-                                    <Slider Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" LargeChange="1" Value="{Binding Settings.MinimumBrightness}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.MinimumBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                </Grid>
+                                <StackPanel VerticalAlignment="Top">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="62" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="30" />
+                                            <RowDefinition Height="30" />
+                                            <RowDefinition Height="30" />
+                                            <RowDefinition Height="30" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="{loc:Loc UI_Brightness_Day}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.DayBrightness}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Settings.DayBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                        <TextBlock Grid.Row="1" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.NightBrightness}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.NightBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                        <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.IdleBrightness}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.IdleBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                        <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Minimum}" Style="{StaticResource Label}" />
+                                        <Slider Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" LargeChange="1" Value="{Binding Settings.MinimumBrightness}" />
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.MinimumBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
+                                    </Grid>
+                                    <loc:ContentButtonPanel MinContentWidth="175" Margin="0,10,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{loc:Loc UI_Smoothing}" Style="{StaticResource Label}" Margin="0" />
+                                            <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Smoothing_Hint}" />
+                                        </StackPanel>
+                                        <ListBox x:Name="SmoothingSteps" Style="{StaticResource Steps}" SelectedIndex="{Binding Settings.CurveSmoothing, Mode=TwoWay}">
+                                            <ListBoxItem Content="{loc:Loc UI_Smoothing_Off}" />
+                                            <ListBoxItem Content="{loc:Loc UI_Smoothing_Normal}" />
+                                            <ListBoxItem Content="{loc:Loc UI_Smoothing_Strong}" />
+                                        </ListBox>
+                                    </loc:ContentButtonPanel>
+                                </StackPanel>
                             </loc:Card>
                         </loc:ColumnsPanel>
 
@@ -438,10 +451,10 @@
                                                          IsEnabled="{Binding Settings.SunriseBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
                                         </Grid>
 
-                                        <TextBlock x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="0,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <loc:ShortText x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" />
                                         <loc:BiasSlider x:Name="SunriseBias" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunriseGlowBias}" StartColor="{Binding Settings.SunriseGlowStartColor}"
                                                         EndColor="{Binding Settings.SunriseGlowColor}" IsEnabled="{Binding Settings.SunriseGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
-                                        <TextBlock Grid.Row="2" Grid.Column="7" Text="{Binding Settings.SunriseGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
+                                        <TextBlock x:Name="SunriseBiasValue" Grid.Row="2" Grid.Column="7" Text="{Binding Settings.SunriseGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
 
                                         <CheckBox x:Name="SunsetCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
                                         <!-- Transition between the two colors -->
@@ -466,10 +479,10 @@
                                                          IsEnabled="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
                                         </Grid>
 
-                                        <TextBlock x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="0,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <loc:ShortText x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" />
                                         <loc:BiasSlider x:Name="SunsetBias" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunsetGlowBias}" StartColor="{Binding Settings.SunsetGlowStartColor}"
                                                         EndColor="{Binding Settings.SunsetGlowColor}" IsEnabled="{Binding Settings.SunsetGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
-                                        <TextBlock Grid.Row="4" Grid.Column="7" Text="{Binding Settings.SunsetGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
+                                        <TextBlock x:Name="SunsetBiasValue" Grid.Row="4" Grid.Column="7" Text="{Binding Settings.SunsetGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
 
                                         <CheckBox x:Name="MenuCheck" Grid.Row="5" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
                                         <Button x:Name="MenuField" Tag="Menu" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"

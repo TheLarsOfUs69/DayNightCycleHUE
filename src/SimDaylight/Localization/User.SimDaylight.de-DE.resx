@@ -184,6 +184,21 @@
   <data name="UI_Brightness_Hint" xml:space="preserve">
     <value>Nacht auf 0 % schaltet die Lichter aus: Sie werden erst bis zur kleinsten sichtbaren Helligkeit dunkler und gehen dann aus. Stelle den Wert ein, unter dem deine Lichter nicht mehr sichtbar dunkler werden.</value>
   </data>
+  <data name="UI_Smoothing" xml:space="preserve">
+    <value>Lichtkurve glätten</value>
+  </data>
+  <data name="UI_Smoothing_Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="UI_Smoothing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="UI_Smoothing_Strong" xml:space="preserve">
+    <value>Stark</value>
+  </data>
+  <data name="UI_Smoothing_Hint" xml:space="preserve">
+    <value>Findet Ecken im Verlauf der Helligkeit, z. B. wo eine Verstärkung beginnt oder endet, und rundet sie ab. Die Lichter werden dort nur heller, nie dunkler, und gehen zu denselben Zeiten an und aus. Stark ist weicher, rund um die Ecken aber auch heller. Die Grafik zeigt das Ergebnis. Gilt für alle Sims.</value>
+  </data>
   <data name="UI_Interval" xml:space="preserve">
     <value>Takt der Befehle</value>
   </data>

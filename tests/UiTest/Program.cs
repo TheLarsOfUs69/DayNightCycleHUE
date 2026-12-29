@@ -361,6 +361,23 @@ namespace UiTest
             Pump();
             Check(bias.Value == 50, "slider follows the setting");
 
+            // Steps of the smoothing
+            var steps = (ListBox)control.FindName("SmoothingSteps");
+            Check(steps.SelectedIndex == 0 && steps.Items.Count == 3, "smoothing is off at first");
+            foreach (var step in new[] { 2, 1 })
+            {
+                ((ListBoxItem)steps.Items[step]).IsSelected = true;
+                Pump();
+                Check(plugin.Settings.CurveSmoothing == step, "smoothing step " + step);
+            }
+            // Ctrl and click would remove the selection
+            ((ListBoxItem)steps.Items[1]).IsSelected = false;
+            Pump();
+            Check(plugin.Settings.CurveSmoothing == 1 && steps.SelectedIndex == 1, "one step is always selected: " + steps.SelectedIndex);
+            plugin.Settings.CurveSmoothing = 0;
+            Pump();
+            Check(steps.SelectedIndex == 0, "steps follow the setting");
+
             // Dawn: the natural value is only replaced by moving the slider
             var dawn = (Slider)control.FindName("DawnSlider");
             var own = control.SelectedSimulation;
@@ -1054,6 +1071,11 @@ namespace UiTest
                     var reset = area(part("ResetColors"));
                     var names2 = Find<CheckBox>(card).Where(c => c.Content is StackPanel).SelectMany(c => Find<TextBlock>(c)).Where(b => b.IsVisible && b.Text.Length > 1).ToList();
                     Check(names2.Count > 2 && names2.All(b => HasWholeText(b) && !area(b).IntersectsWith(reset) && area(b).Right < area(card).Right - 17), name + "names of the lights are not covered " + reset);
+                    // Steps of the smoothing
+                    var steps = (ListBox)part("SmoothingSteps");
+                    var brightness = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Brightness"));
+                    var caption2 = area(Find<TextBlock>(brightness).First(b => b.Text == Loc.T("UI_Smoothing")));
+                    Check(Find<TextBlock>(steps).Where(b => b.IsVisible).All(HasWholeText) && area(steps).Right < area(brightness).Right - 17 && !area(steps).IntersectsWith(caption2), name + "steps of the smoothing " + area(steps) + " " + caption2);
                     // Main switch
                     Check(HasWholeText((TextBlock)part("EnabledState")) && Math.Abs(area(part("EnabledCheck")).Right - right) < 1.5, name + "main switch " + area(part("EnabledCheck")).Right);
                     // Glow
@@ -1075,6 +1097,10 @@ namespace UiTest
                         if (names[0] == "Menu") { continue; }
                         Check(first.Width >= 20 && Math.Abs(first.Width - last.Width) < 0.6 && last.Left - first.Right > 4.4, name + "color fields " + first.Width + " " + (last.Left - first.Right) + " " + last.Width);
                         var switchBoost = area(part(names[0] + "BoostCheck"));
+                        TextBlock biasLabel = (TextBlock)part(names[0] + "BiasLabel"), biasValue = (TextBlock)part(names[0] + "BiasValue");
+                        Check(Math.Abs(area(biasLabel).Left - area(text).Left) < 0.6 && HasWholeText(biasLabel), name + "bias below the name " + area(biasLabel) + " " + area(text));
+                        var biasBar = area(part(names[0] + "Bias"));
+                        Check(Math.Abs(biasBar.Right - test.Right) < 0.6 && Math.Abs(area(biasValue).Left - switchBoost.Left) < 0.6 && area(biasValue).Left - biasBar.Right < 12.6, name + "value directly behind the bias " + area(biasValue));
                         var box = area(part(names[0] + "BoostBox"));
                         Check(switchBoost.Left - test.Right > 7.4 && box.Left - switchBoost.Right > 5.4 && box.Right < area(card).Right - 17, name + "boost " + switchBoost + " " + box);
                     }

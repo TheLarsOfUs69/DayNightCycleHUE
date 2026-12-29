@@ -134,6 +134,55 @@ namespace LogicTest
             var late = new SimSchedule { Sunrise = "10:00", Sunset = "01:00", RampUp = 2 };
             Check(DaylightCurve.Target(660, late, 0, 100, 5).Brightness > 65 && DaylightCurve.Target(0, late, 0, 100, 5).Brightness < 55, "ramps with sunset after midnight");
             TestTwilight();
+            TestSmoothing();
+        }
+
+        private static void TestSmoothing()
+        {
+            // Largest change of the slope while the lights are on, as the smoothing calculates it
+            Func<double[], double> corner = c => Enumerable.Range(0, 1440).Where(t => Enumerable.Range(t - 5, 11).All(i => c[(i + 1440) % 1440] > 0)).Max(t => Math.Abs(c[(t + 5) % 1440] - 2 * c[t] + c[(t + 1435) % 1440]) / 5);
+            var evo = new SimSchedule { Sunrise = "04:45", Sunset = "19:30", SunriseGlowStart = "03:30", SunriseGlowEnd = "06:30", SunsetGlowStart = "19:00", SunsetGlowEnd = "20:45", RampUp = 1.2, DawnMinutes = 30, DuskMinutes = 30 };
+            var sims = new[] { evo, new SimSchedule(), new SimSchedule { Sunrise = "10:00", Sunset = "00:15", RampUp = 2, RampDown = 2, DuskMinutes = 5 }, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "02:05", SunsetGlowStart = "23:00", SunsetGlowEnd = "01:00" } };
+            foreach (var sim in sims)
+            foreach (var night in new[] { 0, 10, 100 })
+            foreach (var boost in new[] { 1.0, 3, 10 })
+            {
+                var s = new PluginSettings { ColorEnabled = true, SunriseGlow = true, SunsetGlow = true, SunriseBoostEnabled = boost > 1, SunsetBoostEnabled = boost > 1, SunriseBoost = boost, SunsetBoost = boost, NightBrightness = night, DayBrightness = 80, MinimumBrightness = 6 };
+                var levels = new List<List<LightTarget>>();
+                for (var level = 0; level <= 2; level++)
+                {
+                    s.CurveSmoothing = level;
+                    levels.Add(Enumerable.Range(0, 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).ToList());
+                }
+                for (var level = 1; level <= 2; level++)
+                {
+                    var name = sim.Sunrise + " night " + night + " boost " + boost + " level " + level + ": ";
+                    var pairs = levels[0].Zip(levels[level], (a, b) => new { a, b }).ToList();
+                    Check(pairs.All(x => x.b.Brightness >= x.a.Brightness - 1e-9 && x.b.ColorBrightness >= x.a.ColorBrightness - 1e-9), name + "never darker");
+                    Check(pairs.All(x => x.b.IsOff == x.a.IsOff && x.b.IsColorOff == x.a.IsColorOff), name + "on and off at the same times");
+                    Check(pairs.All(x => x.b.ColorBrightness <= Math.Max(80, night) + 1e-9), name + "never above the highest brightness");
+                    Check(pairs.All(x => x.a.Mirek == x.b.Mirek && x.a.Glow == x.b.Glow), name + "same color");
+                }
+            }
+
+            // Values of a real course with sharp corners
+            var p = new PluginSettings { ColorEnabled = true, SunriseGlow = true, SunsetGlow = true, SunriseBoostEnabled = true, SunsetBoostEnabled = true, SunriseBoost = 3, SunsetBoost = 3, NightBrightness = 0, MinimumBrightness = 6 };
+            Func<double[]> colors = () => Enumerable.Range(0, 1440).Select(t => { var x = ColorCurve.TargetAt(t, evo, p); return x.IsColorOff ? 0 : x.ColorBrightness; }).ToArray();
+            var raw = colors();
+            p.CurveSmoothing = 1;
+            var normal = colors();
+            Check(ColorCurve.TargetAt(390, evo, p).ColorBrightness > 85 && Math.Abs(normal[270] - 68) < 2 && Math.Abs(normal[1140] - 58) < 2, "normal: " + normal[270] + " " + normal[390] + " " + normal[1140]);
+            Check(Math.Abs(ColorCurve.TargetAt(270.5, evo, p).ColorBrightness - (normal[270] + normal[271]) / 2) < 0.6, "between two minutes");
+            Check(corner(normal) < corner(raw) * 0.4, "corners are smaller: " + corner(raw) + " " + corner(normal));
+            Check(Enumerable.Range(450, 600).All(t => Math.Abs(normal[t] - raw[t]) < 0.01), "nothing changes away from the corners");
+            p.CurveSmoothing = 2;
+            var strong = colors();
+            Check(corner(strong) < corner(normal) && Math.Abs(strong[270] - 83) < 2, "strong: " + corner(strong) + " " + strong[270]);
+            evo.RampUp = 0.5;
+            Check(Math.Abs(colors()[290] - strong[290]) > 0.5, "a changed setting applies immediately");
+            p.CurveSmoothing = 3;
+            p.CurveSmoothing = -1;
+            Check(p.CurveSmoothing == 2 && JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(p)).CurveSmoothing == 2 && new PluginSettings().CurveSmoothing == 0, "invalid level is ignored, off by default");
         }
 
         private static void TestTwilight()
@@ -616,7 +665,7 @@ namespace LogicTest
             s.BridgeIp = "10.9.8.7"; s.BridgeId = "secret-id"; s.BridgeName = "secret-name"; s.BridgeCertificate = "secret-cert"; s.ProtectedKey = "secret-key";
             s.RoomId = "secret-room"; s.RoomName = "secret-room"; s.LightIds.Add("secret-light"); s.PlugIds.Add("secret-plug"); s.ColorExcludedIds.Add("secret-excluded"); s.Enabled = true;
             s.IntervalSeconds = 20; s.CommandFadeSeconds = 7; s.TransitionSeconds = 3.5; s.TurnOnLights = false; s.RepeatSwitching = true; s.RepeatCount = 4;
-            s.DayBrightness = 90; s.NightBrightness = 0; s.IdleBrightness = 33; s.MinimumBrightness = 8;
+            s.DayBrightness = 90; s.NightBrightness = 0; s.IdleBrightness = 33; s.MinimumBrightness = 8; s.CurveSmoothing = 2;
             s.ColorEnabled = true; s.DayKelvin = 5000; s.LowSunKelvin = 2400; s.NightKelvin = 2100; s.IdleKelvin = 3000; s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
             s.SunriseGlowStartColor = "#010203"; s.SunriseGlowColor = "#111213"; s.SunsetGlowStartColor = "#212223"; s.SunsetGlowColor = "#313233"; s.MenuGlowColor = "#414243";
             s.SunriseBoostEnabled = s.SunsetBoostEnabled = true; s.SunriseBoost = 3; s.SunsetBoost = 4.5; s.SunriseGlowBias = 30; s.SunsetGlowBias = 70;
@@ -1457,6 +1506,28 @@ namespace LogicTest
             await r.Run(1, false, false, null);
             Check(r.State() == before, "restored after both");
             await TestGlowInTheDark();
+            await TestSmoothedLights();
+        }
+
+        private static async Task TestSmoothedLights()
+        {
+            foreach (var useColor in new[] { true, false })
+            {
+                var r = ColorRig();
+                r.Settings.ColorEnabled = useColor;
+                r.Settings.SunriseGlow = r.Settings.SunriseBoostEnabled = true;
+                r.Settings.SunriseBoost = 3;
+                r.Settings.CurveSmoothing = 2;
+                var schedule = r.Controller.Schedule;
+                schedule.DawnMinutes = 10;
+                schedule.RampUp = 2;
+                var time = Enumerable.Range(280, 100).OrderByDescending(t => ColorCurve.TargetAt(t, schedule, r.Settings).Brightness - ColorCurve.RawTargetAt(t, schedule, r.Settings).Brightness).First();
+                var target = ColorCurve.TargetAt(time, schedule, r.Settings);
+                Check(target.Brightness > ColorCurve.RawTargetAt(time, schedule, r.Settings).Brightness + 1, "there is something to smooth at " + time);
+                await r.Run(12, true, true, time);
+                Near(Math.Round(target.Brightness), Math.Round(r.Bridge.Light("white").Brightness ?? -1), "smoothed brightness of a light, color control " + useColor);
+                Near(Math.Round(useColor ? target.ColorBrightness : target.Brightness), Math.Round(r.Bridge.Light("color").Brightness ?? -1), "smoothed brightness of a color light, color control " + useColor);
+            }
         }
 
         /// <summary>The color lights follow the times of the glow, all others only the daylight.</summary>

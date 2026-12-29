@@ -241,6 +241,51 @@
         </Setter>
     </Style>
 
+    <!-- Small bar to choose one of a few steps, looks like the tabs -->
+    <Style TargetType="ListBoxItem" x:Key="Step">
+        <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Fill" CornerRadius="6" Background="{DynamicResource AccentColorBrush}" Opacity="0" />
+                        <Border x:Name="Shine" CornerRadius="6" Background="{StaticResource Sheen}" Opacity="0" />
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0">
+                            <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" Visibility="Hidden" />
+                            <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" HorizontalAlignment="Center" Opacity="0.75" />
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value="0.12" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Fill" Property="Opacity" Value="1" />
+                            <Setter TargetName="Shine" Property="Opacity" Value="1" />
+                            <Setter TargetName="Caption" Property="Foreground" Value="White" />
+                            <Setter TargetName="Caption" Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="Caption" Property="Opacity" Value="1" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ListBox" x:Key="Steps">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource Step}" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Grid>
+                        <Border CornerRadius="6" Background="{DynamicResource BlackBrush}" Opacity="0.06" />
+                        <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource BlackBrush}" Opacity="0.2" />
+                        <UniformGrid Rows="1" IsItemsHost="True" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Info symbol: the hint appears as a tooltip -->
     <Style TargetType="TextBlock" x:Key="Info" BasedOn="{StaticResource Icon}">
         <Setter Property="Text" Value="&#xE946;" />

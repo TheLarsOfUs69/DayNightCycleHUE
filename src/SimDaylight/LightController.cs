@@ -461,6 +461,7 @@ namespace User.SimDaylightPlugin
                     target.GlowColor = ColorMath.FromHex(_settings.MenuGlowColor);
                 }
             }
+            if (followsDaylight) { CurveSmoothing.Apply(ref target, time.Value, schedule, _settings); }
 
             var elapsed = utcNow - _lastSentUtc;
             // Switching the color control and a new pass of the glow test also apply immediately.

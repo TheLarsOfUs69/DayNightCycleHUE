@@ -39,6 +39,8 @@ namespace User.SimDaylightPlugin
         /// <summary>Raise it only if older versions of the plugin would misunderstand the file.</summary>
         private const int Format = 1;
         private const string PluginId = "SimDaylight";
+        /// <summary>Name of the plugin until 0.8.2; files with it can still be read.</summary>
+        private const string FormerPluginId = "DayNightCycleHUE";
         private const int MaxLength = 1000000;
 
         private static readonly Dictionary<SettingsParts, string[]> Names = new Dictionary<SettingsParts, string[]>
@@ -89,7 +91,7 @@ namespace User.SimDaylightPlugin
             JObject root;
             using (var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None, MaxDepth = 16 }) { root = JObject.Load(reader); }
             var plugin = root["Plugin"];
-            if (plugin == null || plugin.Type != JTokenType.String || (string)plugin != PluginId) { throw new SettingsFileException(SettingsFileError.Foreign); }
+            if (plugin == null || plugin.Type != JTokenType.String || ((string)plugin != PluginId && (string)plugin != FormerPluginId)) { throw new SettingsFileException(SettingsFileError.Foreign); }
             if ((int)root["Format"] > Format) { throw new SettingsFileException(SettingsFileError.Newer); }
 
             var file = new SettingsFile();

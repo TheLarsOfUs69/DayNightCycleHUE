@@ -560,6 +560,10 @@ namespace LogicTest
             var part = SettingsFile.Read(SettingsFile.Write(s, null, SettingsParts.Timing, "1"));
             Check(part.Parts == SettingsParts.Timing && part.Simulation == null && to.Import(part, all) == null && to.Settings.IntervalSeconds == 20 && to.Settings.CommandFadeSeconds == 7, "file with one section");
 
+            Check((string)root["Plugin"] == "SimDaylight", "name of the plugin in the file");
+            var former = SettingsFile.Read(json.Replace("\"SimDaylight\"", "\"DayNightCycleHUE\""));
+            Check(former.Parts == all && JToken.DeepEquals(JObject.FromObject(former.Simulation), JObject.FromObject(sim)), "file with the name until 0.8.2");
+
             Action<string, SettingsFileError, string> fails = (text, error, name) =>
             {
                 try { SettingsFile.Read(text); Check(false, name + ": accepted"); }

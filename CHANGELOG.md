@@ -9,6 +9,14 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.9.0] - 2026-12-29
+
+### Changed
+
+- The plugin is now called **SimDaylight**; until 0.8.2, its name was Day-Night Cycle HUE. This also applies to its files, properties and actions, e.g.
+  `SimDaylight.ToggleActive`.
+- Files exported by older versions can still be imported.
+
 ## [0.8.2] - 2026-12-29
 
 ### Changed

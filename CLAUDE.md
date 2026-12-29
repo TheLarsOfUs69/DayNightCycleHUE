@@ -89,7 +89,7 @@
 
 - `SettingsFile` has a fixed list of the exported values: a new setting on the tab "Light & Color Settings" must be added there (checked by a test). Never export
   the bridge, its key, the room, lights or the main switch.
-- Files of older versions must stay readable. Raise `Format` only if older versions of the plugin would misunderstand a new file.
+- Files of older versions must stay readable, also those with the former name `DayNightCycleHUE` (until 0.8.2). Raise `Format` only if older versions of the plugin would misunderstand a new file.
 - Decided by the user: sections are chosen in both directions, at first only the sim; the backup is ticked, contains all global sections and the existing sim,
   and nothing is imported unless it has been written. Buttons below the list, `TransferDialog` and the icons are also in the styleguide.
 

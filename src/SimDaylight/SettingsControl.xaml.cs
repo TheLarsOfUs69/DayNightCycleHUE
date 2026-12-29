@@ -361,8 +361,13 @@ namespace User.SimDaylightPlugin
         public string TestButtonText { get { return Loc.T(IsTesting ? "UI_Test_Cancel" : "UI_Test_Start"); } }
 
         private bool HasColorLight { get { return ColorLights.Any(l => l.IsSelected && l.Light.CanColor); } }
-        public bool CanTestMenu { get { return _menuTest || (HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
-        public bool CanTestGlow { get { return _plugin.Controller != null && Settings.IsConfigured && _plugin.ActiveSimulation != null; } }
+        public bool CanTestMenu { get { return Settings.MenuGlow && (_menuTest || HasColorLight && _plugin.Controller != null && Settings.IsConfigured); } }
+        /// <summary>The tests belong to the glow: without it, the day-night cycle test shows the course.</summary>
+        public bool CanTestSunrise { get { return Settings.SunriseGlow && CanTestGlow; } }
+        public bool CanTestSunset { get { return Settings.SunsetGlow && CanTestGlow; } }
+        /// <summary>For the headings above both rows.</summary>
+        public bool HasSunGlow { get { return Settings.SunriseGlow || Settings.SunsetGlow; } }
+        private bool CanTestGlow { get { return _plugin.Controller != null && Settings.IsConfigured && _plugin.ActiveSimulation != null; } }
         public string SunriseTestText { get { return TestCaption(IsGlowTest(false)); } }
         public string SunsetTestText { get { return TestCaption(IsGlowTest(true)); } }
         public string MenuTestText { get { return TestCaption(_menuTest); } }
@@ -546,6 +551,22 @@ namespace User.SimDaylightPlugin
                     }
                     UpdatePreview();
                     break;
+                case nameof(PluginSettings.SunriseGlow):
+                    if (!Settings.SunriseGlow) { EndGlow("Sunrise", IsGlowTest(false)); }
+                    Refresh();
+                    break;
+                case nameof(PluginSettings.SunsetGlow):
+                    if (!Settings.SunsetGlow) { EndGlow("Sunset", IsGlowTest(true)); }
+                    Refresh();
+                    break;
+                case nameof(PluginSettings.MenuGlow):
+                    if (!Settings.MenuGlow)
+                    {
+                        _menuTest = false;
+                        EndGlow("Menu", false);
+                    }
+                    Refresh();
+                    break;
                 case nameof(PluginSettings.SunriseGlowStartColor):
                 case nameof(PluginSettings.SunsetGlowStartColor):
                 case nameof(PluginSettings.SunriseGlowColor):
@@ -554,6 +575,14 @@ namespace User.SimDaylightPlugin
                     UpdatePreview();
                     break;
             }
+        }
+
+        /// <summary>A glow has been switched off: its row can no longer be used.</summary>
+        private void EndGlow(string glow, bool isTested)
+        {
+            if (isTested) { _plugin.CancelTest(); }
+            if (ColorPopup.IsOpen && _chosenColor.StartsWith(glow, StringComparison.Ordinal)) { ColorPopup.IsOpen = false; }
+            UpdatePreview();
         }
 
         private void OnSimulationsChanged(object sender, EventArgs e)
@@ -992,7 +1021,7 @@ namespace User.SimDaylightPlugin
                 nameof(HasSeveralBridges), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
+                nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
             })
             {
                 Raise(name);

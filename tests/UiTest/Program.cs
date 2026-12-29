@@ -429,9 +429,27 @@ namespace UiTest
             var click = new Action<Button>(b => { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(); });
             var controller = new LightController(plugin.Settings, () => null, Path.Combine(folder, "state.json"));
             plugin.Controller = controller;
-            Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = false;
+            // A glow that is switched off disables its row
+            Func<string, bool> isRowEnabled = glow =>
+            {
+                var parts = (glow == "Menu" ? new[] { "Field", "Test" } : new[] { "StartField", "EndField", "Connection", "Test", "Bias", "BiasLabel", "BiasValue", "BoostCheck" }).Select(x => ((UIElement)control.FindName(glow + x)).IsEnabled).ToList();
+                Check(parts.Distinct().Count() == 1, "whole row of " + glow + ": " + string.Join(" ", parts));
+                return parts[0];
+            };
+            var headings = ((GlowGrid)control.FindName("GlowGrid")).Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).ToList();
+            foreach (var glow in new[] { "Sunrise", "Sunset", "Menu" })
+            {
+                var check = (CheckBox)control.FindName(glow + "Check");
+                foreach (var isOn in new[] { false, true })
+                {
+                    check.IsChecked = isOn;
+                    Pump();
+                    Check(isRowEnabled(glow) == isOn && check.IsEnabled, "row of " + glow + " " + isOn);
+                    Check(headings.Count == 3 && headings.All(b => b.IsEnabled == (plugin.Settings.SunriseGlow || plugin.Settings.SunsetGlow)), "headings with " + glow + " " + isOn);
+                }
+            }
             for (var i = 0; i < 4; i++) { Pump(); }
-            Check(sunriseTest.IsEnabled && sunrise.IsEnabled && (string)sunriseTest.Content == "Test", "test is possible without the glow");
+            Check((string)sunriseTest.Content == "Test", "no test at first");
             var other = plugin.Settings.Simulations.First(x => x.Simulation == "LMU");
             control.SelectedSimulation = other;
             click(sunriseTest);
@@ -466,10 +484,28 @@ namespace UiTest
             click(sunsetTest);
             Check(controller.Test.IsCancelled && (string)sunsetTest.Content == "Test", "sunset test cancelled");
             click(sunsetTest);
+            click((Button)control.FindName("SunsetEndField"));
+            plugin.Settings.SunriseGlow = false;
+            Pump();
+            Check(!controller.Test.IsCancelled && popup.IsOpen, "the other glow does not matter");
+            plugin.Settings.SunsetGlow = false;
+            Pump();
+            Check(controller.Test.IsCancelled && !popup.IsOpen && controller.Preview == null && headings.All(b => !b.IsEnabled), "test and color wheel end with the glow");
+            click((Button)control.FindName("MenuTest"));
+            plugin.Settings.MenuGlow = false;
+            Pump();
+            Check(controller.Preview == null && control.MenuTestText == "Test" && !isRowEnabled("Menu"), "test ends with the menu glow");
+            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
+            Pump();
+            Save(control, folder, "2-de-glow-off");
+            plugin.Settings.SunsetGlow = true;
+            Pump();
+            click(sunsetTest);
             colorCheck.IsChecked = false;
             Check(controller.Test.IsCancelled, "ends with the color control");
             colorCheck.IsChecked = true;
             Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = true;
+            plugin.Settings.SunsetGlow = false;
             Pump();
             colorCheck.BringIntoView();
             Pump();
@@ -1075,6 +1111,9 @@ namespace UiTest
                     var steps = (ListBox)part("SmoothingSteps");
                     var brightness = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Brightness"));
                     var caption2 = area(Find<TextBlock>(brightness).First(b => b.Text == Loc.T("UI_Smoothing")));
+                    var sliders = Find<Slider>(brightness).Select(area).ToList();
+                    var middle = area(steps).Top + area(steps).Height / 2;
+                    Check(width == smallest ? area(steps).Top > caption2.Bottom : Math.Abs(area(steps).Left - sliders[0].Left) < 0.6 && Math.Abs(middle - sliders[3].Top - sliders[3].Height / 2 - 30) < 0.6, name + "steps in line with the sliders " + area(steps) + " " + sliders[3]);
                     Check(Find<TextBlock>(steps).Where(b => b.IsVisible).All(HasWholeText) && area(steps).Right < area(brightness).Right - 17 && !area(steps).IntersectsWith(caption2), name + "steps of the smoothing " + area(steps) + " " + caption2);
                     // Main switch
                     Check(HasWholeText((TextBlock)part("EnabledState")) && Math.Abs(area(part("EnabledCheck")).Right - right) < 1.5, name + "main switch " + area(part("EnabledCheck")).Right);

@@ -178,7 +178,8 @@ The bridge reports what a light is capable of; it is shown in the list of lights
 - **Test** beside the sunrise and sunset glow lets all controlled lights run through sunrise or sunset of the active sim in fast
   motion (8 minutes per second), with the set brightness, colors and boost. The range covers 30 minutes of
   daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is
-  cancelled or the settings page is left, also during a sim. If a glow is switched off, the course is shown without it.
+  cancelled or the settings page is left, also during a sim. It is only available while the glow is switched on; the course without it is
+  shown by the day-night cycle test.
 - **Test** beside the menu glow shows its color steadily on the selected color lights, with the brightness for menu, pause and replay.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
   restored. Dynamic effects such as a candle are not restored.

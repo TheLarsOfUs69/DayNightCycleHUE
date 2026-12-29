@@ -48,6 +48,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Opacity" Value="0.85" />
         <Setter Property="Margin" Value="0,0,0,8" />
+        <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger></Style.Triggers>
     </Style>
 
     <!-- Card -->
@@ -169,6 +170,10 @@
         <Setter Property="Padding" Value="5" />
         <Setter Property="Margin" Value="4,0,0,0" />
         <Setter Property="FontSize" Value="12" />
+    </Style>
+    <!-- Strip between two color fields -->
+    <Style TargetType="Border" x:Key="Connection">
+        <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></Style.Triggers>
     </Style>
     <Style TargetType="Button" x:Key="ColorField">
         <Setter Property="Height" Value="26" /><Setter Property="HorizontalAlignment" Value="Left" />

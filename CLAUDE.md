@@ -105,6 +105,9 @@
 - The sunrise and sunset tests run through the real course of all controlled lights in a loop, also during a game, with 3 seconds
   of real night after the fade (decided by the user: with less, they seemed to break off).
 - The boost never exceeds the brightness of the day; its flat top in the chart is correct (confirmed by the user).
+- A glow that is switched off disables its whole row including colors and test (decided by the user: the tests belong to the glow); a running test ends. The headings above are
+  disabled if sunrise and sunset glow are both off.
+- `StepsGrid`: the bar of the smoothing begins where the sliders begin, with the same height of the row; only without enough space it is below its name (decided by the user).
 - Light curve smoothing (`CurveSmoothing`, decided by the user: off, normal, strong; off by default): only ever raises the brightness, only around corners, and never changes the times
   at which lights go on and off. A new setting with an influence on the brightness must be added to its cache key. The bar with the steps (`Steps`) is only here, not in the styleguide.
 - Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be

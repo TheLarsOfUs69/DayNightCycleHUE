@@ -22,6 +22,7 @@ changed yourself are replaced, so keep a copy of them.
 
 - With **Night** at 0 %, the color lights now go on exactly at **Glow Start** in the morning and off at **Glow End** in the evening, even if it is still or already dark.
   Before, the glow had to wait for the daylight. All other lights only follow the daylight. The chart and both tests show it, too.
+- While the sunrise, sunset or menu glow is switched off, its colors and its test are disabled, too.
 
 ## [0.9.1] - 2026-12-29
 

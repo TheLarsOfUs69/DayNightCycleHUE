@@ -47,8 +47,7 @@ namespace User.SimDaylightPlugin
     /// </summary>
     public sealed class ContentButtonPanel : Panel
     {
-        /// <summary>The button is below narrower content.</summary>
-        public double MinContentWidth { get; set; } = 240;
+        private const double MinContentWidth = 240;
         private const double ColumnGap = 12;
         private const double RowGap = 10;
 

@@ -44,7 +44,7 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.12.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
+- Styleguide: based on version 1.13.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
   wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
@@ -58,7 +58,7 @@
   to the thumb, subtle gradient on buttons, version behind the title, list of simulations never higher than the details beside it.
 - Narrow window (decided by the user, also in the styleguide): if the details would have less than 340 beside the list, `ListDetailsPanel` puts
   the list above them with the whole width and at most five entries. The chart hides 3, 9, 15 and 21 h if the times would be too close.
-- Settings for sunrise and sunset (`SunGroupsPanel`, decided by the user, replaces the unlimited gaps, which are still in the styleguide): the fields keep
+- Settings for sunrise and sunset (`SunGroupsPanel`, decided by the user, also in the styleguide): the fields keep
   their size, the gaps between them grow from 10 to 30 and the one before sunset from 25 to 50. If the chart is wide enough, sunset starts in its middle
   (12:00) and only this gap grows on. If the smallest gaps do not fit, sunset is below sunrise with gaps of 30.
 - Beside the list, the area of the chart (191 high) starts exactly at the first entry, so that the names of the glow are beside the heading of the card. Decided
@@ -66,12 +66,12 @@
   short "Sonnenauf- und -untergang". Below the list, the area is 165 high with room for the names.
 - Smallest width for all tests of the UI: 412 for the page (a card is 366 wide), as in the SimHub window of the user. Tests of widths use few, well-chosen
   widths (five in `CheckNarrow`, decided by the user), not small steps.
-- Narrow window (decided by the user, only here, not in the styleguide): `StatusPanel` moves time, brightness and color into a second row if the distances
+- Narrow window (decided by the user, also in the styleguide except for `GlowGrid`): `StatusPanel` moves time, brightness and color into a second row if the distances
   would be less than 10. `GlowGrid` first shortens the names ("Sunrise..." must stay readable), then the test buttons and gaps, then the colors; the headings
   "Start" and "End" always stay. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
   (`MinSecondWidth`). `ContentButtonPanel` puts the reset button below the lights. Headings of cards and links (`ShortText`) end with "..." and have a
   tooltip then; info symbol and switch stay visible.
-- The switch of the color control shows "Enabled" / "Disabled", its former text is the tooltip (decided by the user).
+- The switch of the color control shows "Enabled" / "Disabled", its former text is the tooltip (decided by the user, only here, not in the styleguide).
 - Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
   plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.
 - The main switch has the text "Enabled" / "Disabled" (German "Aktiv" / "Inaktiv") beside it, unlike the styleguide (decided by the user, only here).

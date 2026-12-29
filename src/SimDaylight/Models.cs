@@ -70,6 +70,8 @@ namespace User.SimDaylightPlugin
         public const double MaxRamp = 2;
         /// <summary>The glow ends at least this many minutes after its start.</summary>
         public const int MinGlowMinutes = 5;
+        /// <summary>Limits of dawn and dusk; the sliders have the same ones.</summary>
+        public const int MinTwilight = 5, MaxTwilight = 120;
         private const int HalfDay = ClockTime.MinutesPerDay / 2;
 
         private string _name = "";
@@ -79,6 +81,8 @@ namespace User.SimDaylightPlugin
         private int _sunriseGlowEnd = 60;
         private int _sunsetGlowStart = -60;
         private int _sunsetGlowEnd = 30;
+        private int _dawnMinutes;
+        private int _duskMinutes;
         private double _rampUp = DefaultRamp;
         private double _rampDown = DefaultRamp;
         private bool _enabled;
@@ -100,14 +104,14 @@ namespace User.SimDaylightPlugin
         public string Sunrise
         {
             get { return ClockTime.Format(_sunriseMinutes); }
-            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); RaiseGlow(); }
+            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); RaiseDependent(); }
         }
 
         /// <summary>Sunset as "HH:mm"; invalid input is ignored.</summary>
         public string Sunset
         {
             get { return ClockTime.Format(_sunsetMinutes); }
-            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); RaiseGlow(); }
+            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); RaiseDependent(); }
         }
 
         /// <summary>
@@ -154,8 +158,24 @@ namespace User.SimDaylightPlugin
             return ClockTime.TryParse(time, out minutes) ? (minutes - sun + HalfDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay - HalfDay : current;
         }
 
-        private void RaiseGlow()
+        /// <summary>Minutes from the first light to sunrise and from sunset to darkness; 0: by the path of the sun, i.e. by the length of the day.</summary>
+        public int DawnMinutes { get { return _dawnMinutes; } set { Set(ref _dawnMinutes, ValidTwilight(value)); Raise(nameof(Dawn)); } }
+        public int DuskMinutes { get { return _duskMinutes; } set { Set(ref _duskMinutes, ValidTwilight(value)); Raise(nameof(Dusk)); } }
+
+        /// <summary>For the sliders: the minutes that apply at the moment.</summary>
+        [JsonIgnore] public int Dawn { get { return _dawnMinutes > 0 ? _dawnMinutes : DaylightCurve.TwilightMinutes(this, true); } set { DawnMinutes = value; } }
+        [JsonIgnore] public int Dusk { get { return _duskMinutes > 0 ? _duskMinutes : DaylightCurve.TwilightMinutes(this, false); } set { DuskMinutes = value; } }
+
+        private static int ValidTwilight(int value)
         {
+            return value <= 0 ? 0 : Math.Max(MinTwilight, Math.Min(MaxTwilight, value));
+        }
+
+        /// <summary>Everything that depends on sunrise and sunset.</summary>
+        private void RaiseDependent()
+        {
+            Raise(nameof(Dawn));
+            Raise(nameof(Dusk));
             Raise(nameof(SunriseGlowStart));
             Raise(nameof(SunriseGlowEnd));
             Raise(nameof(SunsetGlowStart));
@@ -234,6 +254,8 @@ namespace User.SimDaylightPlugin
             // They also report the glow.
             Sunrise = other.Sunrise;
             Sunset = other.Sunset;
+            DawnMinutes = other.DawnMinutes;
+            DuskMinutes = other.DuskMinutes;
             RampUp = other.RampUp;
             RampDown = other.RampDown;
             UseColor = other.UseColor;
@@ -250,7 +272,9 @@ namespace User.SimDaylightPlugin
             _sunriseGlowEnd = normal._sunriseGlowEnd;
             _sunsetGlowStart = normal._sunsetGlowStart;
             _sunsetGlowEnd = normal._sunsetGlowEnd;
-            RaiseGlow();
+            RaiseDependent();
+            DawnMinutes = 0;
+            DuskMinutes = 0;
             RampUp = DefaultRamp;
             RampDown = DefaultRamp;
         }
@@ -269,6 +293,9 @@ namespace User.SimDaylightPlugin
         public const double MinBoost = 1;
         public const double MaxBoost = 10;
         private const double DefaultBoost = 2;
+        /// <summary>Limits of the glow bias in percent, so that both colors are always fully reached; the slider has the same ones.</summary>
+        public const int MinBias = 20, MaxBias = 80;
+        private const int DefaultBias = 50;
         private const string DefaultSunriseStartColor = "#6E9BFF";
         private const string DefaultSunriseColor = "#FF8C69";
         private const string DefaultSunsetStartColor = "#FFA820";
@@ -301,6 +328,8 @@ namespace User.SimDaylightPlugin
         private string _sunriseGlowColor = DefaultSunriseColor;
         private string _sunsetGlowStartColor = DefaultSunsetStartColor;
         private string _sunsetGlowColor = DefaultSunsetColor;
+        private int _sunriseGlowBias = DefaultBias;
+        private int _sunsetGlowBias = DefaultBias;
         private bool _menuGlow;
         private string _menuGlowColor = DefaultMenuColor;
         private bool _sunriseBoostEnabled;
@@ -396,6 +425,10 @@ namespace User.SimDaylightPlugin
         public string SunriseGlowColor { get { return _sunriseGlowColor; } set { Set(ref _sunriseGlowColor, ValidColor(value, _sunriseGlowColor)); } }
         public string SunsetGlowColor { get { return _sunsetGlowColor; } set { Set(ref _sunsetGlowColor, ValidColor(value, _sunsetGlowColor)); } }
 
+        /// <summary>Share of the glow in percent after which the start color has changed halfway into the end color.</summary>
+        public int SunriseGlowBias { get { return _sunriseGlowBias; } set { Set(ref _sunriseGlowBias, Clamp(value, MinBias, MaxBias)); } }
+        public int SunsetGlowBias { get { return _sunsetGlowBias; } set { Set(ref _sunsetGlowBias, Clamp(value, MinBias, MaxBias)); } }
+
         /// <summary>Color in the menu, during a pause and in a replay instead of the white tone.</summary>
         public bool MenuGlow { get { return _menuGlow; } set { Set(ref _menuGlow, value); } }
         public string MenuGlowColor { get { return _menuGlowColor; } set { Set(ref _menuGlowColor, ValidColor(value, _menuGlowColor)); } }
@@ -430,7 +463,7 @@ namespace User.SimDaylightPlugin
             return value.ToString("0.0", Loc.Culture);
         }
 
-        /// <summary>Default white tones, colors and boosts; switches and lights are kept.</summary>
+        /// <summary>Default white tones, colors, biases and boosts; switches and lights are kept.</summary>
         public void ResetColors()
         {
             DayKelvin = DefaultDayKelvin;
@@ -441,6 +474,8 @@ namespace User.SimDaylightPlugin
             SunriseGlowColor = DefaultSunriseColor;
             SunsetGlowStartColor = DefaultSunsetStartColor;
             SunsetGlowColor = DefaultSunsetColor;
+            SunriseGlowBias = DefaultBias;
+            SunsetGlowBias = DefaultBias;
             MenuGlowColor = DefaultMenuColor;
             SunriseBoost = DefaultBoost;
             SunsetBoost = DefaultBoost;

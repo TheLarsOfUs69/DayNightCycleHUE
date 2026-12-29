@@ -11,6 +11,12 @@ changed yourself are replaced, so keep a copy of them.
 
 ## [0.10.0] - 2026-12-29
 
+### Added
+
+- **Dawn** and **Dusk** below the times of each sim: how many minutes before sunrise it begins to get light and how many minutes after sunset it is dark. Until you
+  move them, everything stays as it was.
+- **Glow bias** for the sunrise and sunset glow: when the start color changes into the end color. The slider shows the resulting course of the colors.
+
 ### Changed
 
 - With **Night** at 0 %, the color lights now go on exactly at **Glow Start** in the morning and off at **Glow End** in the evening, even if it is still or already dark.

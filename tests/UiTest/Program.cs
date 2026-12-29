@@ -344,6 +344,34 @@ namespace UiTest
             popup.IsOpen = false;
             Pump();
 
+            // Bias: the line is at its value on the bar, whose colors change with it
+            var bias = (BiasSlider)control.FindName("SunriseBias");
+            var line = Find<System.Windows.Controls.Primitives.Thumb>(bias).First();
+            foreach (var value in new[] { 20, 80, 35 })
+            {
+                bias.Value = value;
+                Pump();
+                var x = line.TranslatePoint(new Point(line.ActualWidth / 2, 0), bias).X;
+                Check(plugin.Settings.SunriseGlowBias == value && Math.Abs(x - bias.ActualWidth * value / 100) < 1, "line of the bias " + value + ": " + x + " of " + bias.ActualWidth);
+                var stops = ((LinearGradientBrush)bias.BarBrush).GradientStops;
+                Check(Math.Abs((stops[0].Offset + stops[1].Offset) / 2 - value / 100.0) < 1e-6 && stops[0].Color == (Color)ColorConverter.ConvertFromString("#6E9BFF"), "course of the colors in the bar");
+            }
+            Check(!((BiasSlider)control.FindName("SunsetBias")).IsEnabled, "no bias without glow");
+            plugin.Settings.SunriseGlowBias = 50;
+            Pump();
+            Check(bias.Value == 50, "slider follows the setting");
+
+            // Dawn: the natural value is only replaced by moving the slider
+            var dawn = (Slider)control.FindName("DawnSlider");
+            var own = control.SelectedSimulation;
+            Check(own.DawnMinutes == 0 && dawn.Value == own.Dawn && dawn.IsEnabled, "natural dawn " + dawn.Value);
+            dawn.Value = 90;
+            Pump();
+            Check(own.DawnMinutes == 90 && own.DuskMinutes == 0, "dawn of the sim");
+            own.DawnMinutes = 0;
+            Pump();
+            Check(dawn.Value == own.Dawn && own.DawnMinutes == 0, "natural dawn again");
+
             // Light boost
             var boostCheck = Find<CheckBox>(control).First(c => c.Name == "SunriseBoostCheck");
             var boost = Find<TextBox>(control).First(t => t.Name == "SunriseBoostBox");

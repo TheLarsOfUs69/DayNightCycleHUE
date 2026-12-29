@@ -148,8 +148,8 @@ namespace User.SimDaylightPlugin
                 DrawText(dc, text, ToX(hour * 60), area.Bottom + 5, 0.65);
             }
             if (!UsesColor) { return; }
-            if (Settings.SunriseGlow) { DrawGlow(dc, Schedule.SunriseMinutes, Schedule.SunriseGlowStartOffset, Schedule.SunriseGlowEndOffset, Settings.SunriseGlowStartColor, Settings.SunriseGlowColor, Loc.T("UI_Color_Sunrise")); }
-            if (Settings.SunsetGlow) { DrawGlow(dc, Schedule.SunsetMinutes, Schedule.SunsetGlowStartOffset, Schedule.SunsetGlowEndOffset, Settings.SunsetGlowStartColor, Settings.SunsetGlowColor, Loc.T("UI_Color_Sunset")); }
+            if (Settings.SunriseGlow) { DrawGlow(dc, Schedule.SunriseMinutes, Schedule.SunriseGlowStartOffset, Schedule.SunriseGlowEndOffset, Settings.SunriseGlowStartColor, Settings.SunriseGlowColor, Settings.SunriseGlowBias, Loc.T("UI_Color_Sunrise")); }
+            if (Settings.SunsetGlow) { DrawGlow(dc, Schedule.SunsetMinutes, Schedule.SunsetGlowStartOffset, Schedule.SunsetGlowEndOffset, Settings.SunsetGlowStartColor, Settings.SunsetGlowColor, Settings.SunsetGlowBias, Loc.T("UI_Color_Sunset")); }
         }
 
         /// <summary>Hours between two times below the chart: every second one is hidden if they would be too close. The first and the last
@@ -167,12 +167,12 @@ namespace User.SimDaylightPlugin
         }
 
         /// <summary>Line above the chart; a glow over midnight has two parts.</summary>
-        private void DrawGlow(DrawingContext dc, int sun, int start, int end, string from, string to, string label)
+        private void DrawGlow(DrawingContext dc, int sun, int start, int end, string from, string to, int bias, string label)
         {
             var first = (sun + start + 2 * ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
             var last = first + end - start;
             double x = ToX(first), width = ToX(last - first);
-            var brush = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(from), (Color)ColorConverter.ConvertFromString(to), 0);
+            var brush = BiasSlider.GlowBrush((Color)ColorConverter.ConvertFromString(from), (Color)ColorConverter.ConvertFromString(to), bias);
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, ActualWidth, TopSpace)));
             dc.DrawRoundedRectangle(brush, null, new Rect(x, TopSpace - 7, width, 4), 2, 2);
             if (last > ClockTime.MinutesPerDay) { dc.DrawRoundedRectangle(brush, null, new Rect(x - ActualWidth, TopSpace - 7, width, 4), 2, 2); }

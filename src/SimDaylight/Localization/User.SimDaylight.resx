@@ -142,6 +142,18 @@
   <data name="UI_RampDown_Tooltip" xml:space="preserve">
     <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
   </data>
+  <data name="UI_Dawn" xml:space="preserve">
+    <value>Dawn</value>
+  </data>
+  <data name="UI_Dusk" xml:space="preserve">
+    <value>Dusk</value>
+  </data>
+  <data name="UI_Dawn_Tooltip" xml:space="preserve">
+    <value>How many minutes before sunrise it begins to get light (5 to 120). The day itself stays the same. At first, the value follows from the length of the day; resetting the sim restores this.</value>
+  </data>
+  <data name="UI_Dusk_Tooltip" xml:space="preserve">
+    <value>How many minutes after sunset it is dark (5 to 120). The day itself stays the same. At first, the value follows from the length of the day; resetting the sim restores this.</value>
+  </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
     <value>Adjust the color in this sim, too. If it is gray, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
   </data>
@@ -235,8 +247,14 @@
   <data name="UI_Color_Boost_Tooltip" xml:space="preserve">
     <value>Multiplies the calculated brightness of the color lights during the glow (1 to 10). 1 changes nothing, 2 is twice as bright. Never brighter than the brightness set for the day. Arrow keys up and down: 0.1 more or less.</value>
   </data>
+  <data name="UI_Color_Bias" xml:space="preserve">
+    <value>Glow bias</value>
+  </data>
+  <data name="UI_Color_Bias_Tooltip" xml:space="preserve">
+    <value>When the start color changes into the end color (20 to 80 % of the glow). The bar shows the glow from its start to its end, the line is in the middle of the change. Both colors are always fully reached.</value>
+  </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the sim list. They fade in with the start color, change gradually into the end color and fade out; each color gets half of the time. The menu glow is shown in the menu, during a pause and in a replay.</value>
+    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the sim list. They fade in with the start color, change gradually into the end color and fade out; the glow bias determines when the color changes. The menu glow is shown in the menu, during a pause and in a replay.</value>
   </data>
   <data name="UI_Color_Start" xml:space="preserve">
     <value>Start</value>

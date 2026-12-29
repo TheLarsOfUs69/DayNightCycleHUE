@@ -38,7 +38,7 @@ namespace User.SimDaylightPlugin
 
         protected bool IsDark(double time)
         {
-            return DaylightCurve.Daylight(time, Schedule.SunriseMinutes, Schedule.SunsetMinutes) <= 0;
+            return DaylightCurve.Daylight(time, Schedule) <= 0;
         }
     }
 

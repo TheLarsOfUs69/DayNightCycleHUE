@@ -133,10 +133,94 @@ namespace LogicTest
             Check(ramped(330, 2, 1) > 57 && ramped(330, 2, 1) < 61, "05:30 with 2: " + ramped(330, 2, 1));
             var late = new SimSchedule { Sunrise = "10:00", Sunset = "01:00", RampUp = 2 };
             Check(DaylightCurve.Target(660, late, 0, 100, 5).Brightness > 65 && DaylightCurve.Target(0, late, 0, 100, 5).Brightness < 55, "ramps with sunset after midnight");
+            TestTwilight();
+        }
+
+        private static void TestTwilight()
+        {
+            Func<int, SimSchedule, double> at = (t, sim) => DaylightCurve.Target((t + 1440) % 1440, sim, 0, 100, 5).Brightness;
+            foreach (var times in new[] { "05:00-20:00", "04:45-19:30", "10:00-01:00", "09:00-16:00", "03:00-23:00" })
+            {
+                Func<int, int, SimSchedule> create = (dawn, dusk) => new SimSchedule { Sunrise = times.Substring(0, 5), Sunset = times.Substring(6), DawnMinutes = dawn, DuskMinutes = dusk };
+                var normal = create(0, 0);
+                int up = normal.SunriseMinutes, down = normal.SunsetMinutes, day = (down - up + 1440) % 1440;
+                Check(normal.Dawn == normal.Dusk && normal.Dawn > SimSchedule.MinTwilight && normal.Dawn < SimSchedule.MaxTwilight, times + ": by the length of the day " + normal.Dawn);
+                Check(at(up - normal.Dawn, normal) == 0 && at(up - normal.Dawn + 1, normal) > 0, times + ": first light");
+                foreach (var minutes in new[] { 5, 30, 77, 120 })
+                {
+                    var sim = create(minutes, 0);
+                    var name = times + " " + minutes + ": ";
+                    Check(at(up - minutes, sim) == 0 && at(up - minutes + 1, sim) >= 5, name + "first light");
+                    Check(Enumerable.Range(0, day + 1).All(t => at(up + t, sim) == at(up + t, normal)), name + "same day");
+                    Check(Enumerable.Range(0, (1440 - day) / 2).All(t => at(down + t, sim) == at(down + t, normal)), name + "dusk does not change");
+                    Check(Enumerable.Range(0, minutes).All(t => at(up - t, sim) >= at(up - t - 1, sim)), name + "always rising");
+                    sim = create(0, minutes);
+                    Check(at(down + minutes, sim) == 0 && at(down + minutes - 1, sim) >= 5 && at(up - 20, sim) == at(up - 20, normal), name + "dark after sunset");
+                }
+            }
+            var night = new SimSchedule { Sunrise = "02:00", Sunset = "01:00", DawnMinutes = 120, DuskMinutes = 120 };
+            Check(DaylightCurve.TwilightMinutes(night, true) == 30 && at(90, night) == 0 && at(119, night) > at(100, night) && at(100, night) > 0, "short night: half of it each");
+            for (var length = 1; length < 1440; length++)
+            {
+                var sim = new SimSchedule { Sunrise = "00:00", Sunset = ClockTime.Format(length), DawnMinutes = 60, DuskMinutes = 60 };
+                if (Enumerable.Range(0, 144).Any(t => double.IsNaN(at(t * 10, sim)))) { Check(false, "not a number with a day of " + length); }
+            }
+            // White of the night, also without a glow
+            var s = new PluginSettings { NightKelvin = 4000 };
+            var slow = new SimSchedule { DuskMinutes = 100 };
+            Func<int, double> kelvin = t => ColorMath.Mirek(ColorCurve.TargetAt(t, slow, s).Mirek);
+            Check(kelvin(1200 + 60) < 3900 && Math.Abs(kelvin(1200 + 100) - 4000) < 1, "the white changes until it is dark: " + kelvin(1260) + " " + kelvin(1300));
+
+            var changed = new List<string>();
+            slow.PropertyChanged += (o, e) => changed.Add(e.PropertyName);
+            slow.Sunrise = "06:00";
+            Check(changed.Contains("Dawn") && slow.DawnMinutes == 0 && slow.Dusk == 100, "the natural value follows the times");
+            slow.Dawn = 500; slow.Dusk = 1;
+            Check(slow.DawnMinutes == 120 && slow.DuskMinutes == 5, "limits of the twilight");
+            var loaded = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(slow));
+            Check(loaded.Dawn == 120 && loaded.Dusk == 5 && JsonConvert.DeserializeObject<SimSchedule>("{}").DawnMinutes == 0, "twilight saved and loaded");
+            slow.Reset();
+            Check(slow.DawnMinutes == 0 && slow.DuskMinutes == 0 && slow.Dawn == new SimSchedule().Dawn, "twilight reset");
+        }
+
+        private static void TestBias()
+        {
+            var s = new PluginSettings { ColorEnabled = true, SunriseGlow = true, SunsetGlow = true, SunriseBoostEnabled = true };
+            var sim = new SimSchedule { Sunrise = "04:45", Sunset = "19:30", SunriseGlowStart = "03:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:00", SunsetGlowEnd = "20:10" };
+            foreach (var night in new[] { 0, 10 })
+            {
+                s.NightBrightness = night;
+                s.SunriseGlowBias = s.SunsetGlowBias = 50;
+                var normal = Enumerable.Range(0, 1440).Select(t => ColorCurve.TargetAt(t, sim, s).ColorBrightness).ToList();
+                foreach (var bias in new[] { 20, 35, 50, 65, 80 })
+                {
+                    s.SunriseGlowBias = s.SunsetGlowBias = bias;
+                    var name = "night " + night + " bias " + bias + ": ";
+                    var all = Enumerable.Range(0, 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).ToList();
+                    Check(all.Select(x => x.ColorBrightness).SequenceEqual(normal), name + "same brightness");
+                    foreach (var part in new[] { new { From = 210, To = 420, Start = s.SunriseGlowStartColor, End = s.SunriseGlowColor }, new { From = 1080, To = 1210, Start = s.SunsetGlowStartColor, End = s.SunsetGlowColor } })
+                    {
+                        Xy start = ColorMath.FromHex(part.Start), end = ColorMath.FromHex(part.End);
+                        var glow = all.Skip(part.From).Take(part.To - part.From).ToList();
+                        Check(!glow[1].GlowColor.Differs(start, 1e-6) && !glow.Last().GlowColor.Differs(end, 1e-6), name + "begins with the start color and ends with the end color");
+                        Check(glow.Any(x => x.Glow > 0.999 && !x.GlowColor.Differs(start, 1e-3)) && glow.Any(x => x.Glow > 0.999 && !x.GlowColor.Differs(end, 1e-3)), name + "both colors are fully reached");
+                        var middle = glow[(int)Math.Round((part.To - part.From) * bias / 100.0)];
+                        // With the lights off at night, the sunset glow lasts until they go off, two minutes longer.
+                        Check(!middle.GlowColor.Differs(start.Towards(end, 0.5), 0.02), name + "middle of the change");
+                    }
+                    for (var t = 211; t < 1439; t++) { if (t != 1209 && !all[t].IsColorOff && !all[t + 1].IsColorOff && all[t].Color.Differs(all[t + 1].Color, 0.05)) { Check(false, name + "color jumps at " + t); } }
+                }
+            }
+            s.SunriseGlowBias = 0; s.SunsetGlowBias = 100;
+            Check(s.SunriseGlowBias == 20 && s.SunsetGlowBias == 80, "limits of the bias");
+            Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunsetGlowBias == 80 && JsonConvert.DeserializeObject<PluginSettings>("{}").SunsetGlowBias == 50, "bias saved and loaded");
+            s.ResetColors();
+            Check(s.SunriseGlowBias == 50 && s.SunsetGlowBias == 50, "default bias");
         }
 
         private static void TestColors()
         {
+            TestBias();
             var red = ColorMath.FromRgb(255, 0, 0);
             Check(!red.Differs(new Xy(0.6915, 0.3083), 0.0001) && !ColorMath.FromRgb(0, 255, 0).Differs(new Xy(0.17, 0.7), 0.0001)
                 && !ColorMath.FromRgb(0, 0, 255).Differs(new Xy(0.1532, 0.0475), 0.0001), "strongest colors of the lights");
@@ -535,10 +619,10 @@ namespace LogicTest
             s.DayBrightness = 90; s.NightBrightness = 0; s.IdleBrightness = 33; s.MinimumBrightness = 8;
             s.ColorEnabled = true; s.DayKelvin = 5000; s.LowSunKelvin = 2400; s.NightKelvin = 2100; s.IdleKelvin = 3000; s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
             s.SunriseGlowStartColor = "#010203"; s.SunriseGlowColor = "#111213"; s.SunsetGlowStartColor = "#212223"; s.SunsetGlowColor = "#313233"; s.MenuGlowColor = "#414243";
-            s.SunriseBoostEnabled = s.SunsetBoostEnabled = true; s.SunriseBoost = 3; s.SunsetBoost = 4.5;
+            s.SunriseBoostEnabled = s.SunsetBoostEnabled = true; s.SunriseBoost = 3; s.SunsetBoost = 4.5; s.SunriseGlowBias = 30; s.SunsetGlowBias = 70;
             var sim = from.ActiveSimulation;
             sim.Sunrise = "04:45"; sim.Sunset = "19:30"; sim.SunriseGlowStart = "03:30"; sim.SunriseGlowEnd = "07:00"; sim.SunsetGlowStart = "19:00"; sim.SunsetGlowEnd = "20:10";
-            sim.RampUp = 1.5; sim.RampDown = 1.2; sim.Enabled = true; sim.UseColor = false;
+            sim.RampUp = 1.5; sim.RampDown = 1.2; sim.DawnMinutes = 60; sim.DuskMinutes = 25; sim.Enabled = true; sim.UseColor = false;
             const SettingsParts all = SettingsParts.Global | SettingsParts.Simulation;
             var json = SettingsFile.Write(s, sim, all, "1.2.3");
             Check(!json.Contains("secret") && !json.Contains("10.9.8.7") && !json.Contains("\"BridgeIp\""), "nothing private is exported");

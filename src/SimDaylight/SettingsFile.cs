@@ -52,7 +52,7 @@ namespace User.SimDaylightPlugin
                 SettingsParts.Color, new[]
                 {
                     "ColorEnabled", "DayKelvin", "LowSunKelvin", "NightKelvin", "IdleKelvin", "SunriseGlow", "SunsetGlow", "SunriseGlowStartColor", "SunriseGlowColor",
-                    "SunsetGlowStartColor", "SunsetGlowColor", "MenuGlow", "MenuGlowColor", "SunriseBoostEnabled", "SunsetBoostEnabled", "SunriseBoost", "SunsetBoost"
+                    "SunsetGlowStartColor", "SunsetGlowColor", "SunriseGlowBias", "SunsetGlowBias", "MenuGlow", "MenuGlowColor", "SunriseBoostEnabled", "SunsetBoostEnabled", "SunriseBoost", "SunsetBoost"
                 }
             }
         };

@@ -126,6 +126,10 @@ The height of the sun follows from sunrise and sunset (60 degrees at noon), the 
 the eye perceives it. With the default times and 0 % at night: 100 % at 12:30, about 85 % at 16:00, 50 % at 19:00 and 20 % at
 sunset. It is dark about 45 minutes after sunset.
 
+**Dawn** and **Dusk** set per sim how many minutes before sunrise it begins to get light and how many minutes after sunset it is dark (5 to 120). They only stretch
+or compress the light between sunset and sunrise, the day stays the same. At first, both follow from the length of the day; resetting the sim restores this. In a
+night too short for the set times, each of them gets at most half of it.
+
 **Ramp-Up** and **Ramp-Down** adjust this per sim: with higher values it gets bright more quickly in the morning and dark
 more quickly in the evening, with lower values more slowly. The daylight (0 to 1) is raised to the power of 2^(1 - Ramp-Up) or
 2^(Ramp-Down - 1). Noon and the time at which the lights go on and off stay the same.
@@ -153,7 +157,8 @@ The bridge reports what a light is capable of; it is shown in the list of lights
   the night; the white tone changes in the middle of the glow, hidden behind the color. The white of the night only has an effect if the brightness at night is above 0 %.
 - The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the sim and has two colors.
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
-  during the last one, so that each color gets half of the time. The end must be after the start; both move along with sunrise or
+  during the last one, so that each color gets half of the time. **Glow bias** moves the change of the color (20 to 80 % of the glow); its bar shows the
+  resulting course. The part that gets shorter also fades more quickly, so that both colors are always fully reached. The end must be after the start; both move along with sunrise or
   sunset.
 - If the lights are off at night, the color lights go on at **Glow Start** in the morning, directly with the start color and at the lowest visible
   brightness, and off at **Glow End** in the evening, with the end color. If it is already light at **Glow Start** or still light at **Glow End**, they go on and off

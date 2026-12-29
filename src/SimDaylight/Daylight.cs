@@ -70,21 +70,59 @@ namespace User.SimDaylightPlugin
             return Math.Max(0, (Perceived(Elevation(time, sunrise, sunset)) - dark) / (Perceived(NoonElevation) - dark));
         }
 
-        private static readonly int[] Twilights = new int[ClockTime.MinutesPerDay];
-
-        /// <summary>Full minutes from sunset to darkness; the same from darkness to sunrise.</summary>
-        public static int TwilightMinutes(SimSchedule schedule)
+        /// <summary>Perceived daylight with the twilight set for the simulation.</summary>
+        public static double Daylight(double time, SimSchedule schedule)
         {
-            var dayLength = (int)Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
-            if (dayLength <= 0) { return 0; }
-            // Always at least 1, so 0 means that it has not been calculated yet.
+            return Daylight(NaturalTime(time, schedule), schedule.SunriseMinutes, schedule.SunsetMinutes);
+        }
+
+        private static readonly double[] Twilights = new double[ClockTime.MinutesPerDay];
+
+        /// <summary>Minutes from sunset to darkness by the path of the sun; the same from darkness to sunrise.</summary>
+        private static double NaturalTwilight(int dayLength)
+        {
+            // Always more than 0, so 0 means that it has not been calculated yet.
             if (Twilights[dayLength] == 0)
             {
                 var minutes = 1;
                 while (minutes < (ClockTime.MinutesPerDay - dayLength) / 2 && Daylight(dayLength + minutes, 0, dayLength) > 0) { minutes++; }
-                Twilights[dayLength] = minutes;
+                double light = minutes - 1, dark = minutes;
+                for (var i = 0; i < 30 && Daylight(dayLength + dark, 0, dayLength) <= 0; i++)
+                {
+                    var middle = (light + dark) / 2;
+                    if (Daylight(dayLength + middle, 0, dayLength) > 0) { light = middle; } else { dark = middle; }
+                    if (dark - light < 1e-6) { break; }
+                }
+                Twilights[dayLength] = dark;
             }
             return Twilights[dayLength];
+        }
+
+        /// <summary>Full minutes from darkness to sunrise or from sunset to darkness: as set or, by default, by the path of the sun.</summary>
+        public static int TwilightMinutes(SimSchedule schedule, bool isMorning)
+        {
+            var dayLength = (int)Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
+            if (dayLength <= 0) { return 0; }
+            var minutes = isMorning ? schedule.DawnMinutes : schedule.DuskMinutes;
+            // Dawn and dusk never overlap in a short night.
+            return minutes > 0 ? Math.Max(1, Math.Min(minutes, (ClockTime.MinutesPerDay - dayLength) / 2)) : (int)Math.Ceiling(NaturalTwilight(dayLength));
+        }
+
+        /// <summary>
+        /// Time at which the sun has the same height without a twilight set by the user. Only the time between sunset and sunrise is stretched or
+        /// compressed: the day stays as it is, and nothing jumps at sunrise and sunset.
+        /// </summary>
+        internal static double NaturalTime(double time, SimSchedule schedule)
+        {
+            var dayLength = Wrap(schedule.SunsetMinutes - schedule.SunriseMinutes);
+            var night = ClockTime.MinutesPerDay - dayLength;
+            var passed = Wrap(time - schedule.SunsetMinutes);
+            if (dayLength <= 0 || passed <= 0 || passed >= night) { return time; }
+            var isMorning = passed > night / 2;
+            if ((isMorning ? schedule.DawnMinutes : schedule.DuskMinutes) <= 0) { return time; }
+            var distance = isMorning ? night - passed : passed;
+            distance = Math.Min(night / 2, distance / TwilightMinutes(schedule, isMorning) * NaturalTwilight((int)dayLength));
+            return isMorning ? schedule.SunriseMinutes - distance : schedule.SunsetMinutes + distance;
         }
 
         /// <summary>
@@ -120,7 +158,7 @@ namespace User.SimDaylightPlugin
         /// </param>
         public static LightTarget Target(double time, SimSchedule schedule, int nightBrightness, int dayBrightness, int minimumBrightness)
         {
-            var daylight = Ramped(Daylight(time, schedule.SunriseMinutes, schedule.SunsetMinutes), time, schedule);
+            var daylight = Ramped(Daylight(time, schedule), time, schedule);
             var off = nightBrightness == 0;
             var lowest = off ? Math.Min(minimumBrightness, dayBrightness) : nightBrightness;
             return new LightTarget { Brightness = off && daylight <= 0 ? 0 : lowest + (dayBrightness - lowest) * daylight };

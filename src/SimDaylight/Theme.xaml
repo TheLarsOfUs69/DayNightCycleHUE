@@ -659,6 +659,40 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- The bar shows a whole glow from 0 to 100 %, the line can only be moved between the limits in PluginSettings: 20 to 80 % -->
+    <Style TargetType="Thumb" x:Key="Line">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Width="16" Height="22" Background="Transparent"><Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource BlackBrush}" /></Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="loc:BiasSlider" x:Key="Bias" BasedOn="{StaticResource {x:Type Slider}}">
+        <Setter Property="LargeChange" Value="5" />
+        <Setter Property="Minimum" Value="20" />
+        <Setter Property="Maximum" Value="80" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="loc:BiasSlider">
+                    <Grid>
+                        <Border Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="20*" /><ColumnDefinition Width="60*" /><ColumnDefinition Width="20*" /></Grid.ColumnDefinitions>
+                            <!-- Wider by half of the thumb on both sides, so that the line is exactly at its value -->
+                            <Track x:Name="PART_Track" Grid.Column="1" Margin="-8,0">
+                                <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Invisible}" Command="Slider.DecreaseLarge" /></Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Invisible}" Command="Slider.IncreaseLarge" /></Track.IncreaseRepeatButton>
+                                <Track.Thumb><Thumb Style="{StaticResource Line}" /></Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Slim scroll bar -->
     <Style TargetType="ScrollBar">

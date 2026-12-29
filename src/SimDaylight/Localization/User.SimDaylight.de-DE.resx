@@ -142,6 +142,18 @@
   <data name="UI_RampDown_Tooltip" xml:space="preserve">
     <value>Wie schnell es abends dunkel wird (0 bis 2). 1 ist der natürliche Verlauf, mit höheren Werten ist es früher dunkler. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
+  <data name="UI_Dawn" xml:space="preserve">
+    <value>Dämmerung</value>
+  </data>
+  <data name="UI_Dusk" xml:space="preserve">
+    <value>Dämmerung</value>
+  </data>
+  <data name="UI_Dawn_Tooltip" xml:space="preserve">
+    <value>Wie viele Minuten vor Sonnenaufgang es anfängt, hell zu werden (5 bis 120). Der Tag selbst bleibt gleich. Zunächst ergibt sich der Wert aus der Tageslänge; das gilt auch wieder, wenn du die Sim zurücksetzt.</value>
+  </data>
+  <data name="UI_Dusk_Tooltip" xml:space="preserve">
+    <value>Wie viele Minuten nach Sonnenuntergang es dunkel ist (5 bis 120). Der Tag selbst bleibt gleich. Zunächst ergibt sich der Wert aus der Tageslänge; das gilt auch wieder, wenn du die Sim zurücksetzt.</value>
+  </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
     <value>Bei dieser Sim auch die Farbe anpassen. Ist der Knopf grau, behalten die Lichter ihre aktuelle Farbe und werden nur gedimmt. Nur verfügbar, wenn die Farbsteuerung eingeschaltet ist.</value>
   </data>
@@ -235,8 +247,14 @@
   <data name="UI_Color_Boost_Tooltip" xml:space="preserve">
     <value>Multipliziert während der Röte die berechnete Helligkeit der Farblichter (1 bis 10). 1 ändert nichts, 2 ist doppelt so hell. Nie heller als die Helligkeit für den Tag. Pfeiltasten hoch und runter: 0,1 mehr oder weniger.</value>
   </data>
+  <data name="UI_Color_Bias" xml:space="preserve">
+    <value>Übergang</value>
+  </data>
+  <data name="UI_Color_Bias_Tooltip" xml:space="preserve">
+    <value>Wann die Anfangsfarbe in die Endfarbe übergeht (20 bis 80 % der Röte). Der Balken zeigt die Röte von ihrem Anfang bis zu ihrem Ende, der Strich steht in der Mitte des Übergangs. Beide Farben werden immer voll erreicht.</value>
+  </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Nur für Lichter, die Farben zeigen können. Die Röte erscheint zwischen den Zeiten in der Sim-Liste. Sie blendet mit der Anfangsfarbe ein, geht allmählich in die Endfarbe über und blendet aus; jede Farbe bekommt die Hälfte der Zeit. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
+    <value>Nur für Lichter, die Farben zeigen können. Die Röte erscheint zwischen den Zeiten in der Sim-Liste. Sie blendet mit der Anfangsfarbe ein, geht allmählich in die Endfarbe über und blendet aus; wann die Farbe wechselt, stellst du mit dem Übergang ein. Die Menüfarbe erscheint im Menü, während einer Pause und im Replay.</value>
   </data>
   <data name="UI_Color_Start" xml:space="preserve">
     <value>Anfang</value>

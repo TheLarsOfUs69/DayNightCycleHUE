@@ -49,7 +49,7 @@
 ## Look of the settings page
 
 - Styleguide: based on version 1.13.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, color
-  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
+  wheel, round color button (`ColorDot`), white tone slider (`Kelvin`), glow slider (`BiasSlider`) and `StepBox`; `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
@@ -107,7 +107,11 @@
 - The boost never exceeds the brightness of the day; its flat top in the chart is correct (confirmed by the user).
 - Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
   before sunrise and after sunset.
-- Sunrise and sunset glow have a start and an end color with equal shares of the time (decided by the user). `SunriseGlowColor` and
+- Dawn and dusk (`DawnMinutes`, `DuskMinutes`) belong to the sim, as they also apply without the color control (decided by the user, not in the color card). 0 = by the
+  length of the day. `NaturalTime` stretches only the night side; every use of the height of the sun at night must go through it.
+- Glow bias (decided by the user): applies to all sims like the colors. Whatever the bias is, both colors must be fully reached, hence the limits 20 to 80 % and the shorter
+  fades (`GlowShape`). It never changes the boost. `BiasSlider`: a bar of 14 with the live course of the colors and a plain line instead of the round knob.
+- Sunrise and sunset glow have a start and an end color, by default with equal shares of the time (decided by the user). `SunriseGlowColor` and
   `SunsetGlowColor` are the end colors: they were the only ones in 0.3 and keep their stored names.
 - Towards the day, a glow merges into the white of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise
   glow look hard), towards the night into the white of the night. The white changes in the middle of the glow, for lights without colors, too.

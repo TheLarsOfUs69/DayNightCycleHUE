@@ -211,6 +211,13 @@
                                                     <loc:StepBox Format="Ramp" Text="{Binding RampUpText}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
                                                 </StackPanel>
                                             </Grid>
+                                            <!-- Also without the color control -->
+                                            <Grid Margin="0,8,0,0" Background="Transparent" ToolTip="{loc:Loc UI_Dawn_Tooltip}">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{loc:Loc UI_Dawn}" Style="{StaticResource Label}" />
+                                                <Slider x:Name="DawnSlider" Grid.Column="1" Minimum="5" Maximum="120" LargeChange="5" Value="{Binding Dawn}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Dawn, StringFormat={}{0} min}" Style="{StaticResource Value}" />
+                                            </Grid>
                                         </StackPanel>
                                         <StackPanel x:Name="SunsetGroup">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -242,6 +249,13 @@
                                                     <TextBlock Text="{loc:Loc UI_Column_RampDown}" Style="{StaticResource TimeHead}" />
                                                     <loc:StepBox Format="Ramp" Text="{Binding RampDownText}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
                                                 </StackPanel>
+                                            </Grid>
+                                            <!-- Also without the color control -->
+                                            <Grid Margin="0,8,0,0" Background="Transparent" ToolTip="{loc:Loc UI_Dusk_Tooltip}">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{loc:Loc UI_Dusk}" Style="{StaticResource Label}" />
+                                                <Slider x:Name="DuskSlider" Grid.Column="1" Minimum="5" Maximum="120" LargeChange="5" Value="{Binding Dusk}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Dusk, StringFormat={}{0} min}" Style="{StaticResource Value}" />
                                             </Grid>
                                         </StackPanel>
                                     </loc:SunGroupsPanel>
@@ -388,7 +402,9 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="38" />
+                                            <RowDefinition Height="34" />
                                             <RowDefinition Height="38" />
+                                            <RowDefinition Height="34" />
                                             <RowDefinition Height="38" />
                                         </Grid.RowDefinitions>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -422,9 +438,14 @@
                                                          IsEnabled="{Binding Settings.SunriseBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
                                         </Grid>
 
-                                        <CheckBox x:Name="SunsetCheck" Grid.Row="2" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
+                                        <TextBlock x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="0,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <loc:BiasSlider x:Name="SunriseBias" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunriseGlowBias}" StartColor="{Binding Settings.SunriseGlowStartColor}"
+                                                        EndColor="{Binding Settings.SunriseGlowColor}" IsEnabled="{Binding Settings.SunriseGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="7" Text="{Binding Settings.SunriseGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
+
+                                        <CheckBox x:Name="SunsetCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
                                         <!-- Transition between the two colors -->
-                                        <Border Grid.Row="2" Grid.Column="2" Height="8" Margin="-2,0">
+                                        <Border Grid.Row="3" Grid.Column="2" Height="8" Margin="-2,0">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                                     <GradientStop Color="{Binding Settings.SunsetGlowStartColor}" Offset="0" />
@@ -432,23 +453,28 @@
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
-                                        <Button x:Name="SunsetStartField" Tag="SunsetStart" Grid.Row="2" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseStart}"
+                                        <Button x:Name="SunsetStartField" Tag="SunsetStart" Grid.Row="3" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseStart}"
                                                 Background="{Binding Settings.SunsetGlowStartColor}" />
-                                        <Button x:Name="SunsetEndField" Tag="SunsetEnd" Grid.Row="2" Grid.Column="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseEnd}"
+                                        <Button x:Name="SunsetEndField" Tag="SunsetEnd" Grid.Row="3" Grid.Column="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseEnd}"
                                                 Background="{Binding Settings.SunsetGlowColor}" />
-                                        <Button x:Name="SunsetTest" Tag="Sunset" Grid.Row="2" Grid.Column="5" Content="{Binding SunsetTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestGlow}"
+                                        <Button x:Name="SunsetTest" Tag="Sunset" Grid.Row="3" Grid.Column="5" Content="{Binding SunsetTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestGlow}"
                                                 ToolTip="{loc:Loc UI_Color_Test_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
                                         <!-- Without effect while the glow is switched off -->
-                                        <Grid Grid.Row="2" Grid.Column="7" IsEnabled="{Binding Settings.SunsetGlow}">
+                                        <Grid Grid.Row="3" Grid.Column="7" IsEnabled="{Binding Settings.SunsetGlow}">
                                             <CheckBox x:Name="SunsetBoostCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
                                             <loc:StepBox x:Name="SunsetBoostBox" Format="Boost" Text="{Binding Settings.SunsetBoostText}" Style="{StaticResource CellBox}" Width="44" HorizontalAlignment="Right"
                                                          IsEnabled="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
                                         </Grid>
 
-                                        <CheckBox x:Name="MenuCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
-                                        <Button x:Name="MenuField" Tag="Menu" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
+                                        <TextBlock x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="0,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <loc:BiasSlider x:Name="SunsetBias" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunsetGlowBias}" StartColor="{Binding Settings.SunsetGlowStartColor}"
+                                                        EndColor="{Binding Settings.SunsetGlowColor}" IsEnabled="{Binding Settings.SunsetGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                        <TextBlock Grid.Row="4" Grid.Column="7" Text="{Binding Settings.SunsetGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
+
+                                        <CheckBox x:Name="MenuCheck" Grid.Row="5" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
+                                        <Button x:Name="MenuField" Tag="Menu" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
                                                 Background="{Binding Settings.MenuGlowColor}" />
-                                        <Button x:Name="MenuTest" Tag="Menu" Grid.Row="3" Grid.Column="5" Content="{Binding MenuTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestMenu}"
+                                        <Button x:Name="MenuTest" Tag="Menu" Grid.Row="5" Grid.Column="5" Content="{Binding MenuTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestMenu}"
                                                 ToolTip="{loc:Loc UI_Color_MenuTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
                                     </loc:GlowGrid>
                                 </loc:ColumnsPanel>

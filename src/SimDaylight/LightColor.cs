@@ -145,7 +145,7 @@ namespace User.SimDaylightPlugin
         private const double DayElevation = 20;
         /// <summary>Minutes that always remain between a glow and noon or midnight for the white tone to change.</summary>
         private const double MinWhiteChange = 60;
-        /// <summary>Share of the glow in which it fades in, and again in which it fades out.</summary>
+        /// <summary>Longest share of the glow in which it fades in, and again in which it fades out.</summary>
         private const double GlowFade = 0.25;
 
         /// <summary>Brightness and color for the time of day (minutes).</summary>
@@ -170,17 +170,18 @@ namespace User.SimDaylightPlugin
             var glow = morning ? sunrise : sunset;
             target.Glow = glow.Strength;
             if (target.Glow <= 0) { return; }
-            // Both colors get half of the glow; they merge while it is at its full strength.
-            var share = Smooth(Limit((glow.Share - GlowFade) / (1 - 2 * GlowFade)));
+            // The colors merge while the glow is at its full strength.
+            var shape = new GlowShape(morning ? settings.SunriseGlowBias : settings.SunsetGlowBias);
+            var share = Smooth(Limit((glow.Share - shape.ChangeStart) / (shape.ChangeEnd - shape.ChangeStart)));
             target.GlowColor = morning
                 ? ColorMath.FromHex(settings.SunriseGlowStartColor).Towards(ColorMath.FromHex(settings.SunriseGlowColor), share)
                 : ColorMath.FromHex(settings.SunsetGlowStartColor).Towards(ColorMath.FromHex(settings.SunsetGlowColor), share);
 
             // In the dark, only the glow is on, at the brightness with which the daylight begins.
             var brightness = target.IsOff ? Math.Min(settings.MinimumBrightness, settings.DayBrightness) : target.Brightness;
-            // The boost always fades in and out, so that nothing jumps, and never exceeds the brightness of the day.
+            // The bias has no influence on the boost, which always fades in and out, so that nothing jumps, and never exceeds the brightness of the day.
             var hasBoost = morning ? settings.SunriseBoostEnabled : settings.SunsetBoostEnabled;
-            var factor = hasBoost ? Mix(1, morning ? settings.SunriseBoost : settings.SunsetBoost, FadeIn(glow.Share) * FadeOut(glow.Share)) : 1;
+            var factor = hasBoost ? Mix(1, morning ? settings.SunriseBoost : settings.SunsetBoost, FadeIn(glow.Share, GlowFade) * FadeOut(glow.Share, GlowFade)) : 1;
             if (hasBoost || target.IsOff) { target.BoostedBrightness = Math.Min(settings.DayBrightness, brightness * factor); }
         }
 
@@ -206,22 +207,24 @@ namespace User.SimDaylightPlugin
             public static Phase Sunrise(double time, SimSchedule schedule, PluginSettings settings)
             {
                 if (!settings.SunriseGlow) { return new Phase(); }
-                int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule);
+                int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule, true);
+                var shape = new GlowShape(settings.SunriseGlowBias);
                 var fromDark = !settings.IsLitAtNight && start <= 0;
                 var toDark = fromDark && end <= -twilight;
                 var share = Passed(time, schedule.SunriseMinutes, fromDark && !toDark ? Math.Min(start, -twilight) : start, end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share)) * (toDark ? 1 : FadeOut(share)) };
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
             }
 
             /// <summary>Accordingly, a glow around sunset lasts until its end or, if it is still light then, until the lights go off.</summary>
             public static Phase Sunset(double time, SimSchedule schedule, PluginSettings settings)
             {
                 if (!settings.SunsetGlow) { return new Phase(); }
-                int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule);
+                int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule, false);
+                var shape = new GlowShape(settings.SunsetGlowBias);
                 var toDark = !settings.IsLitAtNight && end >= 0;
                 var fromDark = toDark && start >= twilight;
                 var share = Passed(time, schedule.SunsetMinutes, start, toDark && !fromDark ? Math.Max(end, twilight) : end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share)) * (toDark ? 1 : FadeOut(share)) };
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
             }
 
             /// <summary>1 or more outside of the glow.</summary>
@@ -232,14 +235,34 @@ namespace User.SimDaylightPlugin
             }
         }
 
-        private static double FadeIn(double share)
+        /// <summary>
+        /// Parts of a glow as shares of its time. The bias moves the change of the color; the fade on the side with less time gets shorter, so that both
+        /// colors are always fully visible.
+        /// </summary>
+        internal struct GlowShape
         {
-            return Smooth(Limit(share / GlowFade));
+            public readonly double FadeIn, ChangeStart, ChangeEnd, FadeOut;
+
+            /// <param name="bias">Middle of the change in percent.</param>
+            public GlowShape(int bias)
+            {
+                var middle = bias / 100.0;
+                var half = Math.Min(middle, 1 - middle) / 2;
+                ChangeStart = middle - half;
+                ChangeEnd = middle + half;
+                FadeIn = Math.Min(GlowFade, middle / 2);
+                FadeOut = Math.Min(GlowFade, (1 - middle) / 2);
+            }
         }
 
-        private static double FadeOut(double share)
+        private static double FadeIn(double share, double length)
         {
-            return Smooth(Limit((1 - share) / GlowFade));
+            return Smooth(Limit(share / length));
+        }
+
+        private static double FadeOut(double share, double length)
+        {
+            return Smooth(Limit((1 - share) / length));
         }
 
         /// <summary>White of the night; without effect while the lights are off.</summary>
@@ -285,7 +308,7 @@ namespace User.SimDaylightPlugin
                 var share = (distance - inner) / (outer - inner);
                 return Mix(low, night, Smooth(Limit((share - GlowFade) / (1 - 2 * GlowFade))));
             }
-            var below = DaylightCurve.Elevation(noon + distance, schedule.SunriseMinutes, schedule.SunsetMinutes);
+            var below = DaylightCurve.Elevation(DaylightCurve.NaturalTime(time, schedule), schedule.SunriseMinutes, schedule.SunsetMinutes);
             return distance <= sun ? low : Mix(low, night, Limit(below / DaylightCurve.DarkElevation));
         }
 

@@ -23,6 +23,11 @@ namespace User.DayNightCycleHuePlugin
         /// <summary>Five entries of 40 with a distance of 6 (style SimulationItem).</summary>
         private const double MaxListHeight = 5 * 46;
 
+        /// <summary>The list is above the details instead of beside them; set by the panel itself.</summary>
+        public static readonly DependencyProperty IsListAboveProperty = DependencyProperty.Register("IsListAbove", typeof(bool), typeof(ListDetailsPanel));
+
+        public bool IsListAbove { get { return (bool)GetValue(IsListAboveProperty); } set { SetValue(IsListAboveProperty, value); } }
+
         public static bool IsStacked(double width)
         {
             return width < ListWidth + ColumnGap + MinDetailsWidth;
@@ -31,6 +36,8 @@ namespace User.DayNightCycleHuePlugin
         protected override Size MeasureOverride(Size available)
         {
             UIElement list = InternalChildren[0], details = InternalChildren[1], buttons = InternalChildren[2];
+            // Before the details are measured, as their size depends on it
+            IsListAbove = IsStacked(available.Width);
             buttons.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             if (IsStacked(available.Width))
             {

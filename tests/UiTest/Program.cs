@@ -950,6 +950,12 @@ namespace UiTest
                         var space2 = field.TranslatePoint(new Point(), caption).X - caption.ActualWidth;
                         Check((HasWholeText(caption) || width == 412) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
                     }
+                    // Area of the chart, below the 26 for the names of the glow
+                    var chartTop = chart.TranslatePoint(new Point(0, 26), list).Y;
+                    Check(stacked ? chart.ActualHeight == 213 && Math.Abs(chartTop - place.Y - 26) < 0.6 : chart.ActualHeight == 239 && Math.Abs(chartTop) < 0.6, name + language + " top of the chart " + chartTop + " height " + chart.ActualHeight);
+                    var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Simulations"));
+                    var info = (FrameworkElement)card.Template.FindName("Info", card);
+                    Check(!((ShortText)card.Template.FindName("Heading", card)).IsShortened && (stacked || info.TranslatePoint(new Point(info.ActualWidth, 0), chart).X < -5), name + language + " heading ends before the chart");
                     if (language == "de" && width == 940) { SavePage(control, folder, "2-width-940-de"); }
                     if (language == "de" && width == 630) { SavePage(control, folder, "2-width-630-de"); }
                 }

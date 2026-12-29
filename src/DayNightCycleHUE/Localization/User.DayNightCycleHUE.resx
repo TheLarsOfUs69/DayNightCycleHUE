@@ -41,7 +41,7 @@
     <value>Smart Plugs / Non-Dimmable Devices</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
-    <value>Sunrise And Sunset Per Sim</value>
+    <value>Sunrise And Sunset</value>
   </data>
   <data name="UI_Section_Brightness" xml:space="preserve">
     <value>Brightness</value>

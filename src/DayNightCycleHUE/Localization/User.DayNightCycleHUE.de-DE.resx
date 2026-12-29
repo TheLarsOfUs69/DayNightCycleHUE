@@ -41,7 +41,7 @@
     <value>Steckdosen / Nicht dimmbare Geräte</value>
   </data>
   <data name="UI_Section_Simulations" xml:space="preserve">
-    <value>Sonnenaufgang und Sonnenuntergang pro Sim</value>
+    <value>Sonnenauf- und -untergang</value>
   </data>
   <data name="UI_Section_Brightness" xml:space="preserve">
     <value>Helligkeit</value>

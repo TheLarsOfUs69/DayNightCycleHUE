@@ -61,6 +61,9 @@
 - Settings for sunrise and sunset (`SunGroupsPanel`, decided by the user, replaces the unlimited gaps, which are still in the styleguide): the fields keep
   their size, the gaps between them grow from 10 to 30 and the one before sunset from 25 to 50. If the chart is wide enough, sunset starts in its middle
   (12:00) and only this gap grows on. If the smallest gaps do not fit, sunset is below sunrise with gaps of 30.
+- Beside the list, the area of the chart (191 high) starts exactly at the first entry, so that the names of the glow are beside the heading of the card. Decided
+  by the user, only here, never in the styleguide: nothing is at the right end of this heading. It must end before the chart in every language, hence the
+  short "Sonnenauf- und -untergang". Below the list, the area is 165 high with room for the names.
 - Smallest width for all tests of the UI: 412 for the page (a card is 366 wide), as in the SimHub window of the user. Tests of widths use few, well-chosen
   widths (five in `CheckNarrow`, decided by the user), not small steps.
 - Narrow window (decided by the user, only here, not in the styleguide): `StatusPanel` moves time, brightness and color into a second row if the distances

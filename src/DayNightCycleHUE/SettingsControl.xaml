@@ -149,7 +149,20 @@
                                 </ListBox>
                                 <StackPanel x:Name="Details" VerticalAlignment="Top" DataContext="{Binding SelectedSimulation}"
                                             Visibility="{Binding HasSimulation, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}, Converter={StaticResource BoolToVis}}">
-                                    <Grid Height="213">
+                                    <!-- Beside the list, the area of the chart starts exactly at the first entry; the names of the glow above it are beside the heading of the card -->
+                                    <Grid x:Name="ChartArea">
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Setter Property="Height" Value="239" />
+                                                <Setter Property="Margin" Value="0,-26,0,0" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsListAbove, RelativeSource={RelativeSource AncestorType=loc:ListDetailsPanel}}" Value="True">
+                                                        <Setter Property="Height" Value="213" />
+                                                        <Setter Property="Margin" Value="0" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
                                         <loc:DayChart x:Name="Chart" Schedule="{Binding}" Settings="{Binding Settings, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}"
                                                       TextBrush="{DynamicResource BlackBrush}" Accent="{DynamicResource AccentColorBrush}" />
                                         <loc:DayMarker x:Name="Marker" PageBrush="{DynamicResource WhiteBrush}" Schedule="{Binding}" Settings="{Binding Settings, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}"

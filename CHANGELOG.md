@@ -16,6 +16,7 @@ changed yourself are replaced, so keep a copy of them.
 - The fields for sunrise and sunset stay closer together in a wide window, and sunset starts in the middle of the chart.
 - Narrow window: time, brightness and color of the light are in a second row at the top, names and buttons of the glow colors get smaller, and the button to
   reset the colors is below the lights.
+- The chart is higher and starts at the first sim of the list; the section is called **Sunrise And Sunset**.
 - The switch of the color control shows **Enabled** or **Disabled**; its tooltip explains it.
 
 ### Fixed

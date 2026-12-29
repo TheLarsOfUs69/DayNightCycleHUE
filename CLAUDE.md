@@ -113,10 +113,10 @@
 - Rows of the Govee lights (`LampRow`, all decided by the user): dot, name, pencil, flash, use, speed, bin (only while the mouse is over the row), with headings and in columns; the
   longest name decides on the position of the pencils. Nothing hangs at the right edge, no popup. Renaming happens in the row: field instead of the name, check mark of the same size instead of the
   pencil, nothing moves; only Enter and the check mark apply the name, Escape and everything else that leaves the field cancel. Narrow: two or three lines without headings.
-- `GoveeUse` per lamp instead of a check box (decided by the user): control, switch off (off during the whole control, restored afterwards, stays on if switched on by hand) or ignore. No common
+- `GoveeUse` per lamp instead of a check box (decided by the user): "Color" (`Control`), "Off" (`SwitchOff`: off during the whole control and the calibration, restored afterwards, stays on if switched on by hand) or "Ignore". The columns are called "Control" and "Dimming Intervals" (`Use`, `Speed`). No common
   switch "switch off the others" as for Hue, as Govee knows no rooms. Lamps that are only switched off do not count as configured.
 - "Light Calibration" (decided by the user): all controlled lights of both systems with their maximum brightness, five colors and a big wheel; `ColorPreview.Calibration` includes lights without colors
-  and has priority over a game. It ends with the page and replaces a running test. The maximums are only there, not in the lists. While a color is shown, lights that cannot show it (also excluded
+  and has priority over a game. It ends with the tab and the page and replaces a running test. It takes over the same devices as the control: others, plugs and lamps set to "Off" are off, too. The maximums are only there, not in the lists. While a color is shown, lights that cannot show it (also excluded
   ones) are off, fading in 500 ms (`IsDark`); buttons and slider for whites switch them on again. The color lights change without a fade. Text in the buttons, white on colors, black on whites. The
   upright slider for whites shows only its current value below, no limits; wheel without marker = white, pale knob = color.
 - All sliders of the calibration begin and end below each other: the name "Govee Color Correction" decides on the width, even if hidden; longer names of lights end with "..." (decided by the user).

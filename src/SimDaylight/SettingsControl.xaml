@@ -717,9 +717,9 @@
                                                 </Button>
                                                 <ListBox loc:LampRow.Part="Use" Style="{StaticResource Steps}" SelectedValue="{Binding Use, Mode=TwoWay}" SelectedValuePath="Tag"
                                                          VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="{loc:Loc UI_Govee_Use_Hint}">
-                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Control}" Tag="{x:Static loc:GoveeUse.Control}" Padding="5,0" />
-                                                    <ListBoxItem Content="{loc:Loc UI_Govee_SwitchOff}" Tag="{x:Static loc:GoveeUse.SwitchOff}" Padding="5,0" />
-                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Ignore}" Tag="{x:Static loc:GoveeUse.Ignore}" Padding="5,0" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Control}" Tag="{x:Static loc:GoveeUse.Control}" Padding="8,0" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_SwitchOff}" Tag="{x:Static loc:GoveeUse.SwitchOff}" Padding="8,0" />
+                                                    <ListBoxItem Content="{loc:Loc UI_Govee_Ignore}" Tag="{x:Static loc:GoveeUse.Ignore}" Padding="8,0" />
                                                 </ListBox>
                                                 <ListBox loc:LampRow.Part="Speed" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsControlled}"
                                                          VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{loc:Loc UI_Govee_Speed_Hint}">

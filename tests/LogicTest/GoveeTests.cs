@@ -479,6 +479,18 @@ namespace LogicTest
             r.Controller.Preview = null;
             r.End();
             Check(r.State() == before, "restored after the calibration: " + r.State());
+            r = new Rig();
+            before = r.State();
+            r.Lamp("A").Use = GoveeUse.SwitchOff;
+            r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#FF0000"));
+            r.End(3);
+            Check(r.Govee.Lights["A"].On, "choosing a color switches nothing off");
+            r.Controller.Preview = ColorPreview.Calibration(5000);
+            r.End(5);
+            Check(!r.Govee.Lights["A"].On && r.Govee.Lights["B"].On, "a lamp that is off while driving is off during the calibration");
+            r.Controller.Preview = null;
+            r.End();
+            Check(r.State() == before, "both restored: " + r.State());
             foreach (var exponent in new[] { 1, 1.6, 2.2 })
             {
                 var raw = GoveeColor.For(250, 1, GoveeColor.ToXy(255, 120, 60, exponent), exponent);

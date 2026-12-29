@@ -140,6 +140,8 @@ namespace User.SimDaylightPlugin
             DataContext = this;
             // The lights are only connected once, but without them, the settings have no effect.
             MainTabs.SelectedItem = HasConnection ? SettingsTab : BridgeTab;
+            // The lists within the tabs report their selection here, too.
+            MainTabs.SelectionChanged += (s, e) => { if (ReferenceEquals(e.OriginalSource, MainTabs) && MainTabs.SelectedItem != BridgeTab) { IsCalibrating = false; } };
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
             _timer.Tick += delegate { Refresh(); CheckConnection(); CheckGovee(); };

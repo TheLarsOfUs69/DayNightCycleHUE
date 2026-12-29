@@ -258,6 +258,18 @@ namespace UiTest
                 control.IsCalibrating = false;
                 control.IsCalibrating = true;
                 Check(shown.Test == null || shown.Test.IsCancelled, "replaces a running test");
+                var tabs = (TabControl)part("MainTabs");
+                kelvin.Value = 4400;
+                Program.Pump();
+                Check(control.IsCalibrating, "goes on within the tab");
+                tabs.SelectedItem = part("SettingsTab");
+                Program.Pump();
+                Check(shown.Preview == null && !control.IsCalibrating, "ends with the tab");
+                tabs.SelectedItem = part("BridgeTab");
+                Program.Pump();
+                Check(shown.Preview == null && !control.IsCalibrating, "stays off after returning");
+                control.IsCalibrating = true;
+                Check(shown.Preview != null, "can be started again");
                 window.Content = null;
                 Program.Pump();
                 Check(shown.Preview == null && !control.IsCalibrating, "ends with the page");

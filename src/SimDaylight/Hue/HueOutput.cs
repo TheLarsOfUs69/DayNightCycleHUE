@@ -182,9 +182,11 @@ namespace User.SimDaylightPlugin.Hue
             // Without a game, only the lights of the preview are taken over.
             var onlyPreview = preview != null && !active;
             var control = active || onlyPreview;
+            // The calibration takes over the same devices as the control, so that everything that is off while driving is off here, too.
+            var limited = onlyPreview && !preview.IsCalibration ? preview : null;
             try
             {
-                if (_snapshot != null && (!control || _snapshot.Selection != Selection(onlyPreview ? preview : null)))
+                if (_snapshot != null && (!control || _snapshot.Selection != Selection(limited)))
                 {
                     await RestoreAsync(utcNow, token).ConfigureAwait(false);
                     Succeeded();
@@ -197,7 +199,7 @@ namespace User.SimDaylightPlugin.Hue
                     await RepeatAsync(utcNow, token).ConfigureAwait(false);
                     return;
                 }
-                if (_plan == null) { await TakeOverAsync(onlyPreview ? preview : null, utcNow, token).ConfigureAwait(false); }
+                if (_plan == null) { await TakeOverAsync(limited, utcNow, token).ConfigureAwait(false); }
                 if (_plan == null) { return; }
                 var shown = preview != null ? _plan.Lights.Where(l => preview.Includes(l.CanColor && UsesColor(l))).ToList() : new List<HueLight>();
                 if (_shown != null && !_shown.Ids.SetEquals(shown.Select(l => l.Id))) { await EndPreviewAsync(token).ConfigureAwait(false); }
@@ -223,13 +225,13 @@ namespace User.SimDaylightPlugin.Hue
 
         // ---------- Take over ----------
 
-        /// <param name="preview">Null if the lights follow the daylight.</param>
+        /// <param name="preview">Null for the control and the calibration.</param>
         private string Selection(ColorPreview preview)
         {
             var lights = _settings.WholeRoom ? "*" : string.Join(",", _settings.LightIds.OrderBy(x => x, StringComparer.Ordinal));
             var plugs = string.Join(",", _settings.PlugIds.OrderBy(x => x, StringComparer.Ordinal));
             var selection = string.Join("|", _settings.BridgeId, _settings.RoomId, lights, _settings.SwitchOffOthers, plugs);
-            return preview != null ? (preview.IsCalibration ? "calibration|" : "preview|") + string.Join(",", _settings.ColorExcludedIds) + "|" + selection : selection;
+            return preview != null ? "preview|" + string.Join(",", _settings.ColorExcludedIds) + "|" + selection : selection;
         }
 
         private bool UsesColor(HueLight light)
@@ -244,7 +246,7 @@ namespace User.SimDaylightPlugin.Hue
             return bridge;
         }
 
-        /// <param name="preview">Only its lights are concerned; nothing else is switched. Null if the lights follow the daylight.</param>
+        /// <param name="preview">Only its lights are concerned; nothing else is switched. Null for the control and the calibration.</param>
         private async Task TakeOverAsync(ColorPreview preview, DateTime utcNow, CancellationToken token)
         {
             var bridge = Bridge();
@@ -270,7 +272,7 @@ namespace User.SimDaylightPlugin.Hue
             var plugs = inRoom.Where(l => !l.CanDim && plugIds.Contains(l.Id)).ToList();
             if (preview != null)
             {
-                lights = lights.Where(l => preview.Includes(l.CanColor && UsesColor(l))).ToList();
+                lights = lights.Where(l => l.CanColor && UsesColor(l)).ToList();
                 if (lights.Count == 0) { return; }
                 dimmable = lights;
                 plugs.Clear();

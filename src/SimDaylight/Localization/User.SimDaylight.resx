@@ -143,7 +143,7 @@
     <value>Light</value>
   </data>
   <data name="UI_Govee_Speed" xml:space="preserve">
-    <value>Speed</value>
+    <value>Dimming Intervals</value>
   </data>
   <data name="UI_Govee_Slow" xml:space="preserve">
     <value>Slow</value>
@@ -164,18 +164,18 @@
     <value>Remove lamp</value>
   </data>
   <data name="UI_Govee_Use" xml:space="preserve">
-    <value>Use</value>
+    <value>Control</value>
   </data>
   <data name="UI_Govee_Use_Hint" xml:space="preserve">
-    <value>Control: the lamp follows the daylight.
-Switch off: the lamp is off as long as the light control is active, also in menus and during a pause. Afterwards it returns to its previous state.
+    <value>Color: the lamp follows the daylight with its brightness and, if the color control is enabled, with its color.
+Off: the lamp is off as long as the light control is active, also in menus and during a pause. Afterwards it returns to its previous state.
 Ignore: the lamp is never switched.</value>
   </data>
   <data name="UI_Govee_Control" xml:space="preserve">
-    <value>Control</value>
+    <value>Color</value>
   </data>
   <data name="UI_Govee_SwitchOff" xml:space="preserve">
-    <value>Switch off</value>
+    <value>Off</value>
   </data>
   <data name="UI_Govee_Ignore" xml:space="preserve">
     <value>Ignore</value>
@@ -184,7 +184,7 @@ Ignore: the lamp is never switched.</value>
     <value>Light Calibration</value>
   </data>
   <data name="UI_Calibration_Hint" xml:space="preserve">
-    <value>For adjusting lights of different strength to each other. While it is enabled, all controlled lights show the chosen color or white with their maximum brightness, also while driving. Lights without colors are off while a color is chosen. It ends when you leave this page.</value>
+    <value>For adjusting lights of different strength to each other. While it is enabled, all controlled lights show the chosen color or white with their maximum brightness, also while driving. Lights without colors are off while a color is chosen, and everything that is off during the sim is also off here. It ends when you change the tab or leave this page.</value>
   </data>
   <data name="UI_Calibration_Switch" xml:space="preserve">
     <value>Show the chosen color or white on the controlled lights</value>

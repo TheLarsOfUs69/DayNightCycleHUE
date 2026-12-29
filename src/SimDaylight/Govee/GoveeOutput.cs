@@ -216,7 +216,9 @@ namespace User.SimDaylightPlugin.Govee
             var known = _settings.GoveeLamps;
             var active = frame.IsActive;
             var preview = frame.Preview;
-            var wanted = known.Where(l => l.IsControlled ? active || (preview != null && preview.Includes(l.UseColor)) : active && l.Use == GoveeUse.SwitchOff).ToDictionary(l => l.Id);
+            // Everything that is off during the control is also off during the calibration.
+            var switchesOff = active || (preview != null && preview.IsCalibration);
+            var wanted = known.Where(l => l.IsControlled ? active || (preview != null && preview.Includes(l.UseColor)) : switchesOff && l.Use == GoveeUse.SwitchOff).ToDictionary(l => l.Id);
             foreach (var id in wanted.Keys.Where(id => !_lamps.ContainsKey(id))) { _lamps[id] = new Lamp { Id = id }; }
             foreach (var lamp in _lamps.Values.Where(l => !wanted.ContainsKey(l.Id)).ToList())
             {

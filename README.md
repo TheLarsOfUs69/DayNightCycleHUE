@@ -68,7 +68,7 @@ not provide it.
 
 The section **Light Calibration** on the tab **Connection & Lights** contains all controlled lights of both systems. While its switch is on, they show the same color or white with
 their maximum brightness, chosen with five buttons (red, green, blue, 2700 K, 5000 K), the color wheel or the slider for white tones. Lights without colors are off while a color is
-shown. It also works while driving and ends when you leave the page.
+shown, and everything that is off during the sim is also off here. It also works while driving and ends when you change the tab or leave the page.
 
 - **Max. Brightness** reduces all brightnesses of a light, including glow and boost: with 30 %, it reaches 30 % at noon and 15 % when the others have 50 %. This way, a strong bulb
   matches a weak lamp. The values always apply.
@@ -83,8 +83,8 @@ is restored unchanged.
   same network, not in a guest network.
 - Tested with the bulb **H6008**. Other Wi-Fi models with LAN Control should work, but are untested; models with Bluetooth only are not supported. Feedback is
   welcome as an [issue](https://github.com/TheLarsOfUs69/SimDaylight/issues).
-- **Use** of each lamp: **Control** (follows the daylight), **Switch off** (off as long as the light control is active, then restored; a lamp switched on by hand meanwhile stays on) or
-  **Ignore** (never switched). The pencil beside a lamp changes its name (the network interface does not know the one of the app). **Speed**: if a lamp lags
+- **Control** of each lamp: **Color** (follows the daylight), **Off** (off as long as the light control is active, then restored; a lamp switched on by hand meanwhile stays on) or
+  **Ignore** (never switched). The pencil beside a lamp changes its name (the network interface does not know the one of the app). **Dimming Intervals**: if a lamp lags
   behind while dimming, choose **Slow**; if steps are visible, choose **Fast**. The bin at the end of a row, visible while the mouse is over it, removes the lamp.
 - The lamps know no fades, so the plugin sends every step in between (5, 10 or 20 per second). As they do not confirm any command, their state is checked regularly and missed
   commands are repeated.

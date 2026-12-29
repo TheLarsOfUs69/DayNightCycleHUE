@@ -143,7 +143,7 @@
     <value>Leuchte</value>
   </data>
   <data name="UI_Govee_Speed" xml:space="preserve">
-    <value>Geschwindigkeit</value>
+    <value>Dimm-Intervalle</value>
   </data>
   <data name="UI_Govee_Slow" xml:space="preserve">
     <value>Langsam</value>
@@ -164,18 +164,18 @@
     <value>Lampe entfernen</value>
   </data>
   <data name="UI_Govee_Use" xml:space="preserve">
-    <value>Verwendung</value>
+    <value>Steuerung</value>
   </data>
   <data name="UI_Govee_Use_Hint" xml:space="preserve">
-    <value>Steuern: Die Lampe folgt dem Tageslicht.
-Ausschalten: Die Lampe ist aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehrt sie in ihren vorherigen Zustand zurück.
+    <value>Farbe: Die Lampe folgt dem Tageslicht mit ihrer Helligkeit und bei aktiver Farbsteuerung auch mit ihrer Farbe.
+Aus: Die Lampe ist aus, solange die Lichtsteuerung aktiv ist, auch im Menü und während einer Pause. Danach kehrt sie in ihren vorherigen Zustand zurück.
 Ignorieren: Die Lampe wird nie geschaltet.</value>
   </data>
   <data name="UI_Govee_Control" xml:space="preserve">
-    <value>Steuern</value>
+    <value>Farbe</value>
   </data>
   <data name="UI_Govee_SwitchOff" xml:space="preserve">
-    <value>Ausschalten</value>
+    <value>Aus</value>
   </data>
   <data name="UI_Govee_Ignore" xml:space="preserve">
     <value>Ignorieren</value>
@@ -184,7 +184,7 @@ Ignorieren: Die Lampe wird nie geschaltet.</value>
     <value>Licht-Kalibrierung</value>
   </data>
   <data name="UI_Calibration_Hint" xml:space="preserve">
-    <value>Zum Angleichen unterschiedlich starker Lichter. Solange sie aktiv ist, zeigen alle gesteuerten Lichter die gewählte Farbe oder den Weißton mit ihrer maximalen Helligkeit, auch beim Fahren. Lichter ohne Farbe sind aus, solange eine Farbe gewählt ist. Sie endet, wenn du diese Seite verlässt.</value>
+    <value>Zum Angleichen unterschiedlich starker Lichter. Solange sie aktiv ist, zeigen alle gesteuerten Lichter die gewählte Farbe oder den Weißton mit ihrer maximalen Helligkeit, auch beim Fahren. Lichter ohne Farbe sind aus, solange eine Farbe gewählt ist, und alles, was während der Sim aus ist, ist auch hier aus. Sie endet, wenn du den Tab wechselst oder diese Seite verlässt.</value>
   </data>
   <data name="UI_Calibration_Switch" xml:space="preserve">
     <value>Gewählte Farbe oder Weißton auf den gesteuerten Lichtern zeigen</value>

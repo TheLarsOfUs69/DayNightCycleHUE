@@ -1348,6 +1348,38 @@ namespace LogicTest
             await r.Run(7, false, false, null);
             Check(r.State() == before, "restored after driving");
 
+            // Everything that is off while driving is off during the calibration, too; a color that is being chosen switches nothing off.
+            r = ColorRig();
+            r.Bridge.Lights.Add(new HueLight { Id = "plug", On = true });
+            r.Bridge.Lights.Add(new HueLight { Id = "plug2", On = true });
+            foreach (var id in new[] { "plug", "plug2" }) { r.Bridge.Rooms[0].Children.Add(id); }
+            r.Settings.WholeRoom = false;
+            r.Settings.LightIds = new List<string> { "color", "strip" };
+            r.Settings.PlugIds = new List<string> { "plug" };
+            r.Settings.SwitchOffOthers = true;
+            before = r.State();
+            r.Controller.Preview = new ColorPreview(ColorMath.FromHex("#FF0000"));
+            await r.Run(1, false, false, null);
+            Check(r.Bridge.Light("plug").On && r.Bridge.Light("white").On, "choosing a color switches nothing off");
+            r.Controller.Preview = ColorPreview.Calibration(5000);
+            await r.Run(1, false, false, null);
+            Check(!r.Bridge.Light("plug").On && r.Bridge.Light("plug2").On && !r.Bridge.Light("white").On && !r.Bridge.Light("gradient").On, "others and selected plug are off");
+            Check(r.Bridge.Light("color").On && r.Bridge.Light("strip").Brightness == 100, "the controlled lights show the white");
+            r.Bridge.Light("white").On = true;
+            var sentOff = r.Bridge.Commands.Count(c => c.StartsWith("light plug"));
+            await r.Run(4, true, true, 750);
+            Check(r.Bridge.Light("white").On && r.Bridge.Commands.Count(c => c.StartsWith("light plug")) == sentOff, "a start of the sim restores and switches nothing again");
+            r.Controller.Preview = null;
+            await r.Run(7, false, false, null);
+            Check(r.State() == before, "everything restored: " + r.State());
+            r.Settings.SwitchOffOthers = false;
+            r.Settings.PlugIds = new List<string>();
+            r.Controller.Preview = ColorPreview.Calibration(5000);
+            await r.Run(1, false, false, null);
+            Check(r.Bridge.Light("plug").On && r.Bridge.Light("white").Brightness == 40, "nothing else is switched without the option");
+            r.Controller.Preview = null;
+            await r.Run(7, false, false, null);
+
             // A light that was off keeps its own brightness for the next time.
             r = ColorRig();
             r.Bridge.Light("strip").On = false;

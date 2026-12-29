@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+
+namespace User.SimDaylightPlugin
+{
+    public abstract class NotifyBase : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        protected bool Set<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        {
+            var changed = !EqualityComparer<T>.Default.Equals(field, value);
+            field = value;
+            // Always report, so that a text box shows the stored value again after an invalid input.
+            Raise(propertyName);
+            return changed;
+        }
+
+        protected void Raise(string propertyName)
+        {
+            var handler = PropertyChanged;
+            if (handler != null) { handler(this, new PropertyChangedEventArgs(propertyName)); }
+        }
+    }
+
+    /// <summary>Conversion between "HH:mm" and minutes since midnight.</summary>
+    public static class ClockTime
+    {
+        public const int MinutesPerDay = 24 * 60;
+
+        public static string Format(double minutes)
+        {
+            var total = ((int)Math.Floor(minutes) % MinutesPerDay + MinutesPerDay) % MinutesPerDay;
+            return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", total / 60, total % 60);
+        }
+
+        /// <summary>Accepts "5", "5:30" and "05:30" ("." works as separator, too).</summary>
+        public static bool TryParse(string text, out int minutes)
+        {
+            minutes = 0;
+            var parts = (text ?? "").Trim().Replace('.', ':').Split(':');
+            int hour;
+            var minute = 0;
+            if (parts.Length > 2
+                || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out hour)
+                || (parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out minute))
+                || hour > 23 || minute > 59)
+            {
+                return false;
+            }
+            minutes = hour * 60 + minute;
+            return true;
+        }
+    }
+
+    /// <summary>Switch, times and shape of the day of one simulation.</summary>
+    public sealed class SimSchedule : NotifyBase
+    {
+        public const int DefaultSunrise = 5 * 60;
+        public const int DefaultSunset = 20 * 60;
+        public const double DefaultRamp = 1;
+        public const double MaxRamp = 2;
+        /// <summary>The glow ends at least this many minutes after its start.</summary>
+        public const int MinGlowMinutes = 5;
+        private const int HalfDay = ClockTime.MinutesPerDay / 2;
+
+        private string _name = "";
+        private int _sunriseMinutes = DefaultSunrise;
+        private int _sunsetMinutes = DefaultSunset;
+        private int _sunriseGlowStart = -30;
+        private int _sunriseGlowEnd = 60;
+        private int _sunsetGlowStart = -60;
+        private int _sunsetGlowEnd = 30;
+        private double _rampUp = DefaultRamp;
+        private double _rampDown = DefaultRamp;
+        private bool _enabled;
+        private bool _useColor = true;
+        private bool _isActive;
+
+        /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
+        public string Simulation { get; set; } = "";
+
+        public string Name { get { return _name; } set { Set(ref _name, value ?? ""); } }
+
+        /// <summary>The lights are only controlled for simulations that are switched on.</summary>
+        public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
+
+        /// <summary>The color is controlled, too, if the color control is switched on; otherwise the lights keep their color.</summary>
+        public bool UseColor { get { return _useColor; } set { Set(ref _useColor, value); } }
+
+        /// <summary>Sunrise as "HH:mm"; invalid input is ignored.</summary>
+        public string Sunrise
+        {
+            get { return ClockTime.Format(_sunriseMinutes); }
+            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); RaiseGlow(); }
+        }
+
+        /// <summary>Sunset as "HH:mm"; invalid input is ignored.</summary>
+        public string Sunset
+        {
+            get { return ClockTime.Format(_sunsetMinutes); }
+            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); RaiseGlow(); }
+        }
+
+        /// <summary>
+        /// Beginning and end of the glow in minutes relative to sunrise or sunset, negative before it. This way, they
+        /// move along, and times after midnight are in the right order.
+        /// </summary>
+        public int SunriseGlowStartOffset { get { return _sunriseGlowStart; } set { _sunriseGlowStart = value; } }
+        public int SunriseGlowEndOffset { get { return _sunriseGlowEnd; } set { _sunriseGlowEnd = value; } }
+        public int SunsetGlowStartOffset { get { return _sunsetGlowStart; } set { _sunsetGlowStart = value; } }
+        public int SunsetGlowEndOffset { get { return _sunsetGlowEnd; } set { _sunsetGlowEnd = value; } }
+
+        /// <summary>As "HH:mm"; invalid input is ignored, and a time in the wrong order is replaced by the nearest possible one.</summary>
+        [JsonIgnore]
+        public string SunriseGlowStart
+        {
+            get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowStart); }
+            set { Set(ref _sunriseGlowStart, Math.Min(Offset(value, _sunriseMinutes, _sunriseGlowStart), _sunriseGlowEnd - MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunriseGlowEnd
+        {
+            get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowEnd); }
+            set { Set(ref _sunriseGlowEnd, Math.Max(Offset(value, _sunriseMinutes, _sunriseGlowEnd), _sunriseGlowStart + MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunsetGlowStart
+        {
+            get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowStart); }
+            set { Set(ref _sunsetGlowStart, Math.Min(Offset(value, _sunsetMinutes, _sunsetGlowStart), _sunsetGlowEnd - MinGlowMinutes)); }
+        }
+
+        [JsonIgnore]
+        public string SunsetGlowEnd
+        {
+            get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowEnd); }
+            set { Set(ref _sunsetGlowEnd, Math.Max(Offset(value, _sunsetMinutes, _sunsetGlowEnd), _sunsetGlowStart + MinGlowMinutes)); }
+        }
+
+        private static int Offset(string time, int sun, int current)
+        {
+            int minutes;
+            return ClockTime.TryParse(time, out minutes) ? (minutes - sun + HalfDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay - HalfDay : current;
+        }
+
+        private void RaiseGlow()
+        {
+            Raise(nameof(SunriseGlowStart));
+            Raise(nameof(SunriseGlowEnd));
+            Raise(nameof(SunsetGlowStart));
+            Raise(nameof(SunsetGlowEnd));
+        }
+
+        /// <summary>Repairs values from a file edited by hand.</summary>
+        internal void Normalize()
+        {
+            Order(ref _sunriseGlowStart, ref _sunriseGlowEnd);
+            Order(ref _sunsetGlowStart, ref _sunsetGlowEnd);
+        }
+
+        private static void Order(ref int start, ref int end)
+        {
+            start = Math.Max(-HalfDay, Math.Min(HalfDay - 1 - MinGlowMinutes, start));
+            end = Math.Max(start + MinGlowMinutes, Math.Min(HalfDay - 1, end));
+        }
+
+        /// <summary>How quickly it gets bright in the morning: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
+        public double RampUp
+        {
+            get { return _rampUp; }
+            set { Set(ref _rampUp, ValidRamp(value)); Raise(nameof(RampUpText)); }
+        }
+
+        /// <summary>How quickly it gets dark in the evening: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
+        public double RampDown
+        {
+            get { return _rampDown; }
+            set { Set(ref _rampDown, ValidRamp(value)); Raise(nameof(RampDownText)); }
+        }
+
+        /// <summary>For the text box; accepts comma and point, invalid input is ignored.</summary>
+        [JsonIgnore] public string RampUpText { get { return FormatRamp(_rampUp); } set { RampUp = ParseRamp(value, _rampUp); } }
+        [JsonIgnore] public string RampDownText { get { return FormatRamp(_rampDown); } set { RampDown = ParseRamp(value, _rampDown); } }
+
+        /// <summary>The language has changed and with it the decimal separator.</summary>
+        internal void RefreshTexts()
+        {
+            Raise(nameof(RampUpText));
+            Raise(nameof(RampDownText));
+        }
+
+        private static double ValidRamp(double value)
+        {
+            return double.IsNaN(value) ? DefaultRamp : Math.Round(Math.Max(0, Math.Min(MaxRamp, value)), 1, MidpointRounding.AwayFromZero);
+        }
+
+        private static string FormatRamp(double value)
+        {
+            return value.ToString("0.0", Loc.Culture);
+        }
+
+        internal static double ParseRamp(string text, double current)
+        {
+            double value;
+            var number = (text ?? "").Trim().Replace(",", ".");
+            return double.TryParse(number, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value)
+                && !double.IsNaN(value) ? value : current;
+        }
+
+        [JsonIgnore] public int SunriseMinutes { get { return _sunriseMinutes; } }
+        [JsonIgnore] public int SunsetMinutes { get { return _sunsetMinutes; } }
+
+        /// <summary>Whether this simulation is the one selected in SimHub.</summary>
+        [JsonIgnore] public bool IsActive { get { return _isActive; } set { Set(ref _isActive, value); } }
+
+        /// <summary>Takes over everything except the simulation itself.</summary>
+        internal void CopyFrom(SimSchedule other)
+        {
+            _sunriseGlowStart = other._sunriseGlowStart;
+            _sunriseGlowEnd = other._sunriseGlowEnd;
+            _sunsetGlowStart = other._sunsetGlowStart;
+            _sunsetGlowEnd = other._sunsetGlowEnd;
+            // They also report the glow.
+            Sunrise = other.Sunrise;
+            Sunset = other.Sunset;
+            RampUp = other.RampUp;
+            RampDown = other.RampDown;
+            UseColor = other.UseColor;
+            Enabled = other.Enabled;
+        }
+
+        /// <summary>Default times and course; the switches are kept.</summary>
+        public void Reset()
+        {
+            Sunrise = ClockTime.Format(DefaultSunrise);
+            Sunset = ClockTime.Format(DefaultSunset);
+            var normal = new SimSchedule();
+            _sunriseGlowStart = normal._sunriseGlowStart;
+            _sunriseGlowEnd = normal._sunriseGlowEnd;
+            _sunsetGlowStart = normal._sunsetGlowStart;
+            _sunsetGlowEnd = normal._sunsetGlowEnd;
+            RaiseGlow();
+            RampUp = DefaultRamp;
+            RampDown = DefaultRamp;
+        }
+    }
+
+    /// <summary>All settings of the plugin; stored as PluginsData\Common\SimDaylight.Settings.json.</summary>
+    public sealed class PluginSettings : NotifyBase
+    {
+        public const int MaxRepeatCount = 10;
+        public const int MinKelvin = 2000;
+        public const int MaxKelvin = 6500;
+        private const int DefaultDayKelvin = 5500;
+        private const int DefaultLowSunKelvin = 2200;
+        private const int DefaultNightKelvin = 2000;
+        private const int DefaultIdleKelvin = 4000;
+        public const double MinBoost = 1;
+        public const double MaxBoost = 10;
+        private const double DefaultBoost = 2;
+        private const string DefaultSunriseStartColor = "#6E9BFF";
+        private const string DefaultSunriseColor = "#FF8C69";
+        private const string DefaultSunsetStartColor = "#FFA820";
+        private const string DefaultSunsetColor = "#FF4A14";
+        private const string DefaultMenuColor = "#3C6EFF";
+
+        private bool _enabled;
+        private string _bridgeIp = "";
+        private string _roomId = "";
+        private bool _wholeRoom = true;
+        private int _dayBrightness = 100;
+        private int _nightBrightness = 10;
+        private int _idleBrightness = 60;
+        private int _minimumBrightness = 5;
+        private int _intervalSeconds = 5;
+        private int _commandFadeSeconds = 5;
+        private double _transitionSeconds = 2;
+        private bool _turnOnLights = true;
+        private bool _switchOffOthers = true;
+        private bool _repeatSwitching;
+        private int _repeatCount = 2;
+        private bool _colorEnabled;
+        private int _dayKelvin = DefaultDayKelvin;
+        private int _lowSunKelvin = DefaultLowSunKelvin;
+        private int _nightKelvin = DefaultNightKelvin;
+        private int _idleKelvin = DefaultIdleKelvin;
+        private bool _sunriseGlow;
+        private bool _sunsetGlow;
+        private string _sunriseGlowStartColor = DefaultSunriseStartColor;
+        private string _sunriseGlowColor = DefaultSunriseColor;
+        private string _sunsetGlowStartColor = DefaultSunsetStartColor;
+        private string _sunsetGlowColor = DefaultSunsetColor;
+        private bool _menuGlow;
+        private string _menuGlowColor = DefaultMenuColor;
+        private bool _sunriseBoostEnabled;
+        private bool _sunsetBoostEnabled;
+        private double _sunriseBoost = DefaultBoost;
+        private double _sunsetBoost = DefaultBoost;
+
+        /// <summary>Main switch.</summary>
+        public bool Enabled { get { return _enabled; } set { Set(ref _enabled, value); } }
+
+        public string BridgeIp { get { return _bridgeIp; } set { Set(ref _bridgeIp, (value ?? "").Trim()); } }
+        public string BridgeId { get; set; } = "";
+        public string BridgeName { get; set; } = "";
+        /// <summary>SHA-256 of the bridge certificate, remembered when pairing.</summary>
+        public string BridgeCertificate { get; set; } = "";
+        /// <summary>Application key, encrypted for the Windows user. Never log it.</summary>
+        public string ProtectedKey { get; set; } = "";
+
+        /// <summary>Room or zone with all lights of the sim room; the only lights the plugin ever touches.</summary>
+        public string RoomId { get { return _roomId; } set { Set(ref _roomId, value ?? ""); } }
+        public string RoomName { get; set; } = "";
+        public bool WholeRoom { get { return _wholeRoom; } set { Set(ref _wholeRoom, value); } }
+        /// <summary>Lights to control if not the whole room is controlled. Replaced as a whole, never modified.</summary>
+        public List<string> LightIds { get; set; } = new List<string>();
+        /// <summary>The other lights of the room are off during the control.</summary>
+        public bool SwitchOffOthers { get { return _switchOffOthers; } set { Set(ref _switchOffOthers, value); } }
+        /// <summary>Devices without dimming (smart plugs) that are off during the control; all others are never switched.</summary>
+        public List<string> PlugIds { get; set; } = new List<string>();
+
+        public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
+        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); } }
+        /// <summary>Otherwise the lights are off at night and its white tone has no effect.</summary>
+        [JsonIgnore] public bool IsLitAtNight { get { return _nightBrightness > 0; } }
+        public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
+        /// <summary>Below this value the lamps no longer get visibly darker.</summary>
+        public int MinimumBrightness { get { return _minimumBrightness; } set { Set(ref _minimumBrightness, Clamp(value, 1, 20)); } }
+        /// <summary>
+        /// Distance of the commands while driving. Their fade may not be longer, as the next command would cut it short.
+        /// A fade without a pause stays that way when the interval changes.
+        /// </summary>
+        public int IntervalSeconds
+        {
+            get { return _intervalSeconds; }
+            set
+            {
+                var continuous = _commandFadeSeconds == _intervalSeconds;
+                Set(ref _intervalSeconds, Clamp(value, 1, 60));
+                CommandFadeSeconds = continuous ? _intervalSeconds : _commandFadeSeconds;
+            }
+        }
+
+        /// <summary>Fade of each command while driving. Stored after the interval, which limits it.</summary>
+        public int CommandFadeSeconds { get { return _commandFadeSeconds; } set { Set(ref _commandFadeSeconds, Clamp(value, 0, _intervalSeconds)); } }
+
+        /// <summary>Fade of everything else: menu, pause and replay, start and end of the control. Independent of the interval. The stored name is the one of version 0.2.</summary>
+        [JsonProperty("FadeSeconds")]
+        public double TransitionSeconds
+        {
+            get { return _transitionSeconds; }
+            set
+            {
+                var valid = double.IsNaN(value) ? 2 : Math.Round(value * 2, MidpointRounding.AwayFromZero) / 2;
+                Set(ref _transitionSeconds, Math.Max(0, Math.Min(10, valid)));
+                Raise(nameof(TransitionText));
+            }
+        }
+
+        [JsonIgnore] public string TransitionText { get { return _transitionSeconds.ToString("0.0", Loc.Culture) + " s"; } }
+        public bool TurnOnLights { get { return _turnOnLights; } set { Set(ref _turnOnLights, value); } }
+
+        /// <summary>Repeat commands that switch on or off, for lights that sometimes miss one.</summary>
+        public bool RepeatSwitching { get { return _repeatSwitching; } set { Set(ref _repeatSwitching, value); } }
+        /// <summary>Number of additional commands.</summary>
+        public int RepeatCount { get { return _repeatCount; } set { Set(ref _repeatCount, Clamp(value, 1, MaxRepeatCount)); } }
+
+        /// <summary>Color control for all simulations that use it; if switched off, the lights are only dimmed.</summary>
+        public bool ColorEnabled { get { return _colorEnabled; } set { Set(ref _colorEnabled, value); } }
+        /// <summary>Lights that are only dimmed although they are capable of more. Replaced as a whole, never modified.</summary>
+        public List<string> ColorExcludedIds { get; set; } = new List<string>();
+        public int DayKelvin { get { return _dayKelvin; } set { Set(ref _dayKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        /// <summary>White at sunrise and sunset.</summary>
+        public int LowSunKelvin { get { return _lowSunKelvin; } set { Set(ref _lowSunKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public int NightKelvin { get { return _nightKelvin; } set { Set(ref _nightKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public int IdleKelvin { get { return _idleKelvin; } set { Set(ref _idleKelvin, Clamp(value, MinKelvin, MaxKelvin)); } }
+        public bool SunriseGlow { get { return _sunriseGlow; } set { Set(ref _sunriseGlow, value); } }
+        public bool SunsetGlow { get { return _sunsetGlow; } set { Set(ref _sunsetGlow, value); } }
+        /// <summary>
+        /// The glow changes from the start color to the other one, which is the only color of version 0.3 and keeps its name.
+        /// As "#RRGGBB"; invalid values are ignored.
+        /// </summary>
+        public string SunriseGlowStartColor { get { return _sunriseGlowStartColor; } set { Set(ref _sunriseGlowStartColor, ValidColor(value, _sunriseGlowStartColor)); } }
+        public string SunsetGlowStartColor { get { return _sunsetGlowStartColor; } set { Set(ref _sunsetGlowStartColor, ValidColor(value, _sunsetGlowStartColor)); } }
+        public string SunriseGlowColor { get { return _sunriseGlowColor; } set { Set(ref _sunriseGlowColor, ValidColor(value, _sunriseGlowColor)); } }
+        public string SunsetGlowColor { get { return _sunsetGlowColor; } set { Set(ref _sunsetGlowColor, ValidColor(value, _sunsetGlowColor)); } }
+
+        /// <summary>Color in the menu, during a pause and in a replay instead of the white tone.</summary>
+        public bool MenuGlow { get { return _menuGlow; } set { Set(ref _menuGlow, value); } }
+        public string MenuGlowColor { get { return _menuGlowColor; } set { Set(ref _menuGlowColor, ValidColor(value, _menuGlowColor)); } }
+
+        /// <summary>The lights that show the glow are brighter than calculated.</summary>
+        public bool SunriseBoostEnabled { get { return _sunriseBoostEnabled; } set { Set(ref _sunriseBoostEnabled, value); } }
+        public bool SunsetBoostEnabled { get { return _sunsetBoostEnabled; } set { Set(ref _sunsetBoostEnabled, value); } }
+        /// <summary>Multiplier of the calculated brightness while the glow is strongest: 1 (unchanged) to 10.</summary>
+        public double SunriseBoost { get { return _sunriseBoost; } set { Set(ref _sunriseBoost, ValidBoost(value)); Raise(nameof(SunriseBoostText)); } }
+        public double SunsetBoost { get { return _sunsetBoost; } set { Set(ref _sunsetBoost, ValidBoost(value)); Raise(nameof(SunsetBoostText)); } }
+
+        /// <summary>For the text box; accepts comma and point, invalid input is ignored.</summary>
+        [JsonIgnore] public string SunriseBoostText { get { return FormatBoost(_sunriseBoost); } set { SunriseBoost = SimSchedule.ParseRamp(value, _sunriseBoost); } }
+        [JsonIgnore] public string SunsetBoostText { get { return FormatBoost(_sunsetBoost); } set { SunsetBoost = SimSchedule.ParseRamp(value, _sunsetBoost); } }
+
+        /// <summary>The language has changed and with it the decimal separator.</summary>
+        internal void RefreshTexts()
+        {
+            Raise(nameof(SunriseBoostText));
+            Raise(nameof(SunsetBoostText));
+            Raise(nameof(TransitionText));
+            foreach (var s in Simulations) { s.RefreshTexts(); }
+        }
+
+        private static double ValidBoost(double value)
+        {
+            return double.IsNaN(value) ? DefaultBoost : Math.Round(Math.Max(MinBoost, Math.Min(MaxBoost, value)), 1, MidpointRounding.AwayFromZero);
+        }
+
+        private static string FormatBoost(double value)
+        {
+            return value.ToString("0.0", Loc.Culture);
+        }
+
+        /// <summary>Default white tones, colors and boosts; switches and lights are kept.</summary>
+        public void ResetColors()
+        {
+            DayKelvin = DefaultDayKelvin;
+            LowSunKelvin = DefaultLowSunKelvin;
+            NightKelvin = DefaultNightKelvin;
+            IdleKelvin = DefaultIdleKelvin;
+            SunriseGlowStartColor = DefaultSunriseStartColor;
+            SunriseGlowColor = DefaultSunriseColor;
+            SunsetGlowStartColor = DefaultSunsetStartColor;
+            SunsetGlowColor = DefaultSunsetColor;
+            MenuGlowColor = DefaultMenuColor;
+            SunriseBoost = DefaultBoost;
+            SunsetBoost = DefaultBoost;
+        }
+
+        public ObservableCollection<SimSchedule> Simulations { get; set; } = new ObservableCollection<SimSchedule>();
+
+        [JsonIgnore] public bool IsPaired { get { return BridgeIp.Length > 0 && !string.IsNullOrEmpty(ProtectedKey); } }
+
+        /// <summary>Bridge paired, room selected and at least one light to control.</summary>
+        [JsonIgnore]
+        public bool IsConfigured
+        {
+            get { return IsPaired && RoomId.Length > 0 && (WholeRoom || (LightIds != null && LightIds.Count > 0)); }
+        }
+
+        /// <summary>Repairs missing values after loading, e.g. from a file edited by hand.</summary>
+        public void Normalize()
+        {
+            LightIds = CleanIds(LightIds);
+            PlugIds = CleanIds(PlugIds);
+            ColorExcludedIds = CleanIds(ColorExcludedIds);
+            var valid = (Simulations ?? new ObservableCollection<SimSchedule>())
+                .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Simulation))
+                .GroupBy(s => s.Simulation, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First());
+            Simulations = new ObservableCollection<SimSchedule>(valid);
+            foreach (var s in Simulations) { s.Normalize(); }
+        }
+
+        /// <summary>Another room or bridge: the selection no longer applies.</summary>
+        public void SelectRoom(string id, string name)
+        {
+            RoomName = name;
+            WholeRoom = true;
+            LightIds = new List<string>();
+            PlugIds = new List<string>();
+            ColorExcludedIds = new List<string>();
+            RoomId = id;
+        }
+
+        private static List<string> CleanIds(List<string> ids)
+        {
+            return (ids ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+        }
+
+        private static string ValidColor(string value, string current)
+        {
+            byte r, g, b;
+            return ColorMath.TryParseHex(value, out r, out g, out b) ? value : current;
+        }
+
+        private static int Clamp(int value, int min, int max)
+        {
+            return Math.Max(min, Math.Min(max, value));
+        }
+    }
+
+    /// <summary>Encrypts the application key so that only the current Windows user can read it.</summary>
+    public static class KeyProtector
+    {
+        public static string Protect(string key)
+        {
+            return Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser));
+        }
+
+        /// <summary>The key, or an empty string if it cannot be decrypted (e.g. copied from another PC).</summary>
+        public static string Unprotect(string protectedKey)
+        {
+            if (string.IsNullOrEmpty(protectedKey)) { return ""; }
+            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(protectedKey), null, DataProtectionScope.CurrentUser)); }
+            catch (Exception ex) when (ex is CryptographicException || ex is FormatException) { return ""; }
+        }
+    }
+
+    internal static class Log
+    {
+        public static void Info(string message)
+        {
+            try { SimHub.Logging.Current.Info("SimDaylight: " + message); } catch { }
+        }
+
+        public static void Warn(string message)
+        {
+            try { SimHub.Logging.Current.Warn("SimDaylight: " + message); } catch { }
+        }
+
+        public static void Error(string message)
+        {
+            try { SimHub.Logging.Current.Error("SimDaylight: " + message); } catch { }
+        }
+    }
+}

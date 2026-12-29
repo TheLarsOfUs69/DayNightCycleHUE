@@ -1,22 +1,23 @@
 # Project rules
 
 - The leading language is English: code, comments, log messages, scripts, commit messages and README.
-- No visible text in code or XAML. All UI texts are in `src/DayNightCycleHUE/Localization`:
-  - `User.DayNightCycleHUE.resx`: English, leading
-  - `User.DayNightCycleHUE.de-DE.resx`: German, informal address ("du")
+- No visible text in code or XAML. All UI texts are in `src/SimDaylight/Localization`:
+  - `User.SimDaylight.resx`: English, leading
+  - `User.SimDaylight.de-DE.resx`: German, informal address ("du")
 - With every change to a UI text, update both files in the same commit (same keys, order and placeholders).
   `tools/test.ps1` checks this, including missing and unused keys.
 - English headings in the UI (tabs, sections, columns) start every word with a capital letter; German follows its spelling rules.
 - UI texts always say "sim" / "sims" (German "die Sim" / "Sims"), never game, simulation or Spiel (decided by the user, checked by a test).
-- The displayed name is "Day-Night Cycle HUE". The technical name `DayNightCycleHUE` (class, properties, actions, files, repository)
-  must stay: SimHub, the saved settings and assigned buttons depend on it.
-- The version is maintained only in `DayNightCycleHUE.csproj` (shown on the tab "About"). Raise it once per push that changes the
+- The name is `SimDaylight` everywhere: displayed name, class, properties, actions, files and repository (namespace `User.SimDaylightPlugin`, as it must
+  differ from the class). It must stay: SimHub, the saved settings and assigned buttons depend on it. Until 0.8.2, the plugin was called
+  `DayNightCycleHUE`; never create a repository with this name again, as it would end the redirects of GitHub.
+- The version is maintained only in `SimDaylight.csproj` (shown on the tab "About"). Raise it once per push that changes the
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
 - Every release gets new screenshots in the README: run `tools/screenshots.ps1` after raising the version, look at all four pictures and commit them with
   the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings in English; the
   user allows the names of their rooms and lights there. The address of the bridge is always hidden. "los+" includes them, but ask before uploading if
   something private is visible that was not there before, e.g. a new room or light.
-- A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/DayNightCycleHUE/`, approved by the user).
+- A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/SimDaylight/`, approved by the user).
   `tools/gallery.ps1` creates it, called by `tools/screenshots.ps1`; never edit it by hand. Everything in `docs` is public there.
 - Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
   and run `tools/release.ps1`. No release if only notes, tests or tools have changed. Never change a published version or tag.

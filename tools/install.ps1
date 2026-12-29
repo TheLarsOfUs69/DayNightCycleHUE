@@ -8,8 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$bin = "$root\src\DayNightCycleHUE\bin\Release"
-if (-not (Test-Path "$bin\User.DayNightCycleHUE.dll")) { throw 'Plugin not built yet. Run tools\test.ps1 first.' }
+$bin = "$root\src\SimDaylight\bin\Release"
+if (-not (Test-Path "$bin\User.SimDaylight.dll")) { throw 'Plugin not built yet. Run tools\test.ps1 first.' }
 
 $simHub = Get-Process SimHubWPF -ErrorAction SilentlyContinue
 if ($simHub) {
@@ -19,10 +19,10 @@ if ($simHub) {
     if (Get-Process SimHubWPF -ErrorAction SilentlyContinue) { throw 'SimHub could not be closed. Nothing was installed.' }
 }
 
-Copy-Item "$bin\User.DayNightCycleHUE.dll", "$bin\User.DayNightCycleHUE.pdb" $SimHubPath -Force
+Copy-Item "$bin\User.SimDaylight.dll", "$bin\User.SimDaylight.pdb" $SimHubPath -Force
 Write-Host 'Plugin installed.'
 
-foreach ($file in Get-ChildItem "$root\src\DayNightCycleHUE\Localization" -Filter 'User.DayNightCycleHUE*.resx') {
+foreach ($file in Get-ChildItem "$root\src\SimDaylight\Localization" -Filter 'User.SimDaylight*.resx') {
     $target = "$SimHubPath\Languages\$($file.Name)"
     if ((Test-Path $target) -and (Get-FileHash $target).Hash -ne (Get-FileHash $file.FullName).Hash) {
         if (-not $UpdateLanguages) {

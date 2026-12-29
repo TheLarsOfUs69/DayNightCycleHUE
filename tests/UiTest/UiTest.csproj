@@ -17,8 +17,8 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="User.DayNightCycleHUE">
-      <HintPath>..\..\src\DayNightCycleHUE\bin\Release\User.DayNightCycleHUE.dll</HintPath>
+    <Reference Include="User.SimDaylight">
+      <HintPath>..\..\src\SimDaylight\bin\Release\User.SimDaylight.dll</HintPath>
     </Reference>
     <Reference Include="MahApps.Metro"><HintPath>$(SimHubPath)\MahApps.Metro.dll</HintPath></Reference>
     <Reference Include="SimHub.Plugins"><HintPath>$(SimHubPath)\SimHub.Plugins.dll</HintPath></Reference>

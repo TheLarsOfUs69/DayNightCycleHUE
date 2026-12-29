@@ -11,7 +11,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Newtonsoft.Json;
-using User.DayNightCycleHuePlugin;
+using User.SimDaylightPlugin;
 
 namespace UiTest
 {
@@ -28,14 +28,14 @@ namespace UiTest
 
         public static int Create(Application app, string settingsFile, string folder)
         {
-            var plugin = new DayNightCycleHUE();
+            var plugin = new SimDaylight();
             JsonConvert.PopulateObject(File.ReadAllText(settingsFile), plugin.Settings);
             var settings = plugin.Settings;
             settings.Normalize();
             if (!settings.IsConfigured) { return Fail("The plugin is not set up on this PC."); }
             var secrets = new[] { settings.BridgeIp, settings.BridgeId, settings.BridgeCertificate, settings.ProtectedKey }.Where(s => !string.IsNullOrEmpty(s)).ToList();
 
-            Tuple<List<User.DayNightCycleHuePlugin.Hue.HueRoom>, List<User.DayNightCycleHuePlugin.Hue.HueLight>> data;
+            Tuple<List<User.SimDaylightPlugin.Hue.HueRoom>, List<User.SimDaylightPlugin.Hue.HueLight>> data;
             try { data = Task.Run(() => plugin.LoadRoomsAsync(new CancellationTokenSource(15000).Token)).Result; }
             catch (AggregateException ex) { return Fail("The bridge could not be read: " + ex.GetBaseException().GetType().Name); }
 
@@ -63,14 +63,14 @@ namespace UiTest
 
             using (var git = new LogicTest.FakeGitHub())
             {
-                plugin.Updates = git.Client(typeof(DayNightCycleHUE).Assembly.GetName().Version.ToString());
+                plugin.Updates = git.Client(typeof(SimDaylight).Assembly.GetName().Version.ToString());
                 plugin.Updates.CheckAsync().Wait();
             }
 
             var control = new SettingsControl(plugin);
             control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
             // The page adds SimHub's editor itself only within SimHub.
-            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "DayNightCycleHUE.ToggleActive", FriendlyName = Loc.T("UI_Button_Toggle") };
+            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "SimDaylight.ToggleActive", FriendlyName = Loc.T("UI_Button_Toggle") };
             control.ShowRooms(data.Item1, data.Item2);
             var window = new Window { Content = control, Width = 1000, Height = 900, Left = 20, Top = 20 };
             window.Show();

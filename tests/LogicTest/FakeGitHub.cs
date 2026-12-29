@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using User.DayNightCycleHuePlugin;
+using User.SimDaylightPlugin;
 
 namespace LogicTest
 {
@@ -19,7 +19,7 @@ namespace LogicTest
     internal sealed class FakeGitHub : IDisposable
     {
         public const string Repository = "owner/plugin";
-        public const string PluginFile = "User.DayNightCycleHUE.dll";
+        public const string PluginFile = "User.SimDaylight.dll";
         private readonly HttpListener _listener = new HttpListener();
         private readonly string _url;
 
@@ -71,9 +71,9 @@ namespace LogicTest
         }
 
         /// <summary>An empty DLL with this name and version.</summary>
-        public static byte[] Dll(string version, string name = "User.DayNightCycleHUE")
+        public static byte[] Dll(string version, string name = "User.SimDaylight")
         {
-            var folder = Path.Combine(Path.GetTempPath(), "DayNightCycleHUE-dll-" + Guid.NewGuid().ToString("N"));
+            var folder = Path.Combine(Path.GetTempPath(), "SimDaylight-dll-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             try
             {

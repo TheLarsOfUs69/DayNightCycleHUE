@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using User.DayNightCycleHuePlugin;
+using User.SimDaylightPlugin;
 
 namespace LogicTest
 {
@@ -36,7 +36,7 @@ namespace LogicTest
                     check(service.State == UpdateState.Unknown, "no state before the check");
                     await service.CheckAsync();
                     check(service.State == UpdateState.Current && service.Offer == null && service.Error == "", "the installed version is the newest: " + service.State + " " + service.Error);
-                    check(git.UserAgent == "User.DayNightCycleHUE/0.7.0.0", "only name and version are sent: " + git.UserAgent);
+                    check(git.UserAgent == "User.SimDaylight/0.7.0.0", "only name and version are sent: " + git.UserAgent);
 
                     git.Add("v0.10.0", "### Added\n\n- ten");
                     git.Add("v0.9.0", "- nine");
@@ -84,8 +84,8 @@ namespace LogicTest
         {
             using (var git = new FakeGitHub())
             {
-                var good = FakeGitHub.Pack(FakeGitHub.PluginFile, FakeGitHub.Dll("9.9.9.0"), "Languages\\User.DayNightCycleHUE.resx", "en", "Languages/User.DayNightCycleHUE.de-DE.resx", "de",
-                    "Languages/User.Other.resx", "x", "../User.DayNightCycleHUE.evil.resx", "x", "LICENSE.txt", "x");
+                var good = FakeGitHub.Pack(FakeGitHub.PluginFile, FakeGitHub.Dll("9.9.9.0"), "Languages\\User.SimDaylight.resx", "en", "Languages/User.SimDaylight.de-DE.resx", "de",
+                    "Languages/User.Other.resx", "x", "../User.SimDaylight.evil.resx", "x", "LICENSE.txt", "x");
                 Func<byte[], string, Task<string>> load = async (zip, hash) =>
                 {
                     git.Zip = zip;
@@ -103,7 +103,7 @@ namespace LogicTest
                     }
                 };
                 var result = await load(good, null);
-                check(result == "ok 9.9.9 User.DayNightCycleHUE.de-DE.resx,User.DayNightCycleHUE.resx", "only the files of the plugin: " + result);
+                check(result == "ok 9.9.9 User.SimDaylight.de-DE.resx,User.SimDaylight.resx", "only the files of the plugin: " + result);
                 check((await load(good, new string('0', 64))).Contains("damaged"), "wrong checksum");
                 check((await load(new byte[] { 1, 2, 3 }, null)).StartsWith("failed"), "no ZIP");
                 check((await load(FakeGitHub.Pack("readme.txt", "x"), null)).Contains("does not contain"), "ZIP without the plugin");
@@ -136,24 +136,24 @@ namespace LogicTest
             var target = Path.Combine(folder, FakeGitHub.PluginFile);
             Func<string, string> text = name => File.ReadAllText(Path.Combine(languages, name));
             byte[] old = FakeGitHub.Dll("0.7.0.0"), fresh = FakeGitHub.Dll("9.9.9.0");
-            using (var git = new FakeGitHub { Zip = FakeGitHub.Pack(FakeGitHub.PluginFile, fresh, "Languages/User.DayNightCycleHUE.resx", "new", "Languages/User.DayNightCycleHUE.de-DE.resx", "neu", "Languages/User.DayNightCycleHUE.fr-FR.resx", "nouveau") })
+            using (var git = new FakeGitHub { Zip = FakeGitHub.Pack(FakeGitHub.PluginFile, fresh, "Languages/User.SimDaylight.resx", "new", "Languages/User.SimDaylight.de-DE.resx", "neu", "Languages/User.SimDaylight.fr-FR.resx", "nouveau") })
             {
                 git.Add("v9.9.9", "- new");
-                using (var service = git.Client("0.7.0", name => name == "User.DayNightCycleHUE.fr-FR.resx" ? null : System.Text.Encoding.UTF8.GetBytes("shipped")))
+                using (var service = git.Client("0.7.0", name => name == "User.SimDaylight.fr-FR.resx" ? null : System.Text.Encoding.UTF8.GetBytes("shipped")))
                 {
                     await service.CheckAsync();
                     var package = await service.DownloadAsync(service.Offer, null, CancellationToken.None);
 
                     // Replacing is not possible: everything stays as it is.
                     File.WriteAllBytes(target, old);
-                    File.WriteAllText(Path.Combine(languages, "User.DayNightCycleHUE.resx"), "shipped");
-                    File.WriteAllText(Path.Combine(languages, "User.DayNightCycleHUE.de-DE.resx"), "own");
+                    File.WriteAllText(Path.Combine(languages, "User.SimDaylight.resx"), "shipped");
+                    File.WriteAllText(Path.Combine(languages, "User.SimDaylight.de-DE.resx"), "own");
                     var failed = false;
                     using (File.Open(target, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
                         try { service.Install(package, folder); } catch (IOException) { failed = true; }
                     }
-                    check(failed && !service.IsInstalled && File.ReadAllBytes(target).SequenceEqual(old) && Directory.GetFiles(folder).Length == 1 && text("User.DayNightCycleHUE.resx") == "shipped", "failed installation changes nothing");
+                    check(failed && !service.IsInstalled && File.ReadAllBytes(target).SequenceEqual(old) && Directory.GetFiles(folder).Length == 1 && text("User.SimDaylight.resx") == "shipped", "failed installation changes nothing");
 
                     // Like in SimHub, the DLL is loaded.
                     File.WriteAllBytes(target + ".previous", new byte[] { 1 });
@@ -165,13 +165,13 @@ namespace LogicTest
                     service.Install(package, folder);
                     check(service.IsInstalled && File.ReadAllBytes(target).SequenceEqual(fresh) && File.ReadAllBytes(target + ".previous").SequenceEqual(old), "running DLL replaced, the previous one is kept");
                     check(Directory.GetFiles(folder, "*.dll").Length == 1, "SimHub does not find the previous DLL");
-                    check(text("User.DayNightCycleHUE.resx") == "new" && text("User.DayNightCycleHUE.de-DE.resx") == "neu" && text("User.DayNightCycleHUE.fr-FR.resx") == "nouveau", "language files replaced");
-                    check(text("User.DayNightCycleHUE.de-DE.resx.own-0.7.0") == "own" && Directory.GetFiles(languages).Length == 4, "only the changed language file is kept as a copy");
+                    check(text("User.SimDaylight.resx") == "new" && text("User.SimDaylight.de-DE.resx") == "neu" && text("User.SimDaylight.fr-FR.resx") == "nouveau", "language files replaced");
+                    check(text("User.SimDaylight.de-DE.resx.own-0.7.0") == "own" && Directory.GetFiles(languages).Length == 4, "only the changed language file is kept as a copy");
                     FreeLibrary(module);
                     check(!service.RestartSimHub(), "no restart outside of SimHub");
                 }
             }
-            check(Loc.ShippedFile("User.DayNightCycleHUE.de-DE.resx").Length > 1000 && Loc.ShippedFile("User.DayNightCycleHUE.resx").Length > 1000 && Loc.ShippedFile("User.DayNightCycleHUE.fr-FR.resx") == null, "original language files");
+            check(Loc.ShippedFile("User.SimDaylight.de-DE.resx").Length > 1000 && Loc.ShippedFile("User.SimDaylight.resx").Length > 1000 && Loc.ShippedFile("User.SimDaylight.fr-FR.resx") == null, "original language files");
         }
     }
 }

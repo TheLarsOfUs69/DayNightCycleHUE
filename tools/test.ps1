@@ -52,7 +52,7 @@ foreach ($name in $selected) {
     }
     $arguments = switch ($name) {
         'UiTest' { "$dir\bin\shots" }
-        'LogicTest' { "$root\src\DayNightCycleHUE" }
+        'LogicTest' { "$root\src\SimDaylight" }
     }
     dotnet run --project $dir -c Release "-p:SimHubPath=$SimHubPath" -- $arguments
     if ($LASTEXITCODE) { $failed += $name }

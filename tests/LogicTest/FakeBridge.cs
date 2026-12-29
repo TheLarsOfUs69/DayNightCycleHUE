@@ -12,8 +12,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using User.DayNightCycleHuePlugin;
-using User.DayNightCycleHuePlugin.Hue;
+using User.SimDaylightPlugin;
+using User.SimDaylightPlugin.Hue;
 
 namespace LogicTest
 {

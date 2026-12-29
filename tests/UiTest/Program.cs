@@ -9,8 +9,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using User.DayNightCycleHuePlugin;
-using User.DayNightCycleHuePlugin.Hue;
+using User.SimDaylightPlugin;
+using User.SimDaylightPlugin.Hue;
 
 namespace UiTest
 {
@@ -46,7 +46,7 @@ namespace UiTest
             }
             Loc.Activate("de-DE");
 
-            var plugin = new DayNightCycleHUE();
+            var plugin = new SimDaylight();
             plugin.ActivateSimulation("AssettoCorsaRally");
             plugin.ActivateSimulation("LMU");
             plugin.ActivateSimulation("AssettoCorsaEVO");
@@ -473,7 +473,7 @@ namespace UiTest
             Pump();
             Check(System.Text.RegularExpressions.Regex.IsMatch(Find<TextBlock>(control).First(t => t.Name == "VersionInfo").Text, @"^\d+\.\d+\.\d+$"), "version: " + control.AboutVersion);
             var links = Find<TextBlock>(control).SelectMany(t => t.Inlines.OfType<System.Windows.Documents.Hyperlink>()).Select(h => h.NavigateUri.ToString()).ToList();
-            Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/DayNightCycleHUE https://github.com/TheLarsOfUs69/DayNightCycleHUE/blob/main/LICENSE.md", "links: " + string.Join(" ", links));
+            Check(string.Join(" ", links) == "https://github.com/TheLarsOfUs69 https://github.com/TheLarsOfUs69/SimDaylight https://github.com/TheLarsOfUs69/SimDaylight/blob/main/LICENSE.md", "links: " + string.Join(" ", links));
             Save(control, folder, "3-en");
             var notes = Find<Expander>(control).ToList();
             Check(notes.Count == control.ReleaseNotes.Count && notes.Count >= 7 && control.ReleaseNotes[0].Version == control.AboutVersion, "release notes: " + notes.Count);
@@ -503,7 +503,7 @@ namespace UiTest
         }
 
         /// <summary>Mark behind the version and the popups, from the check to the restart, with an imitated GitHub.</summary>
-        private static void CheckUpdate(Application app, DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckUpdate(Application app, SimDaylight plugin, SettingsControl control, string folder)
         {
             var target = Path.Combine(folder, "SimHub");
             Directory.CreateDirectory(target);
@@ -514,7 +514,7 @@ namespace UiTest
             Check(!mark.IsVisible, "no dot before the first check");
             using (var git = new LogicTest.FakeGitHub())
             {
-                git.Zip = LogicTest.FakeGitHub.Pack(LogicTest.FakeGitHub.PluginFile, LogicTest.FakeGitHub.Dll("9.1.0.0"), "Languages/User.DayNightCycleHUE.resx", "new");
+                git.Zip = LogicTest.FakeGitHub.Pack(LogicTest.FakeGitHub.PluginFile, LogicTest.FakeGitHub.Dll("9.1.0.0"), "Languages/User.SimDaylight.resx", "new");
                 plugin.Updates = git.Client(control.AboutVersion);
                 plugin.Updates.CheckAsync().Wait();
                 Wait();
@@ -605,7 +605,7 @@ namespace UiTest
         }
 
         /// <summary>Export, import and backup; the file dialogs are replaced.</summary>
-        private static void CheckTransfer(Application app, DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckTransfer(Application app, SimDaylight plugin, SettingsControl control, string folder)
         {
             string target = null, source = null, proposed = null;
             Transfer.ChooseTarget = (owner, name) => { proposed = name; return target; };
@@ -752,7 +752,7 @@ namespace UiTest
         }
 
         /// <summary>The line stands out from its background at any time, above and below the curve.</summary>
-        private static void CheckMarker(DayNightCycleHUE plugin, SettingsControl control, string folder, string theme)
+        private static void CheckMarker(SimDaylight plugin, SettingsControl control, string folder, string theme)
         {
             var marker = Find<DayMarker>(control).First();
             var width = (int)control.ActualWidth;
@@ -791,7 +791,7 @@ namespace UiTest
         }
 
         /// <summary>The chart only contains the boost while the color control is used.</summary>
-        private static void CheckBoost(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckBoost(SimDaylight plugin, SettingsControl control, string folder)
         {
             var chart = Find<DayChart>(control).First();
             Func<bool, bool, byte[]> render = (color, boost) =>
@@ -833,7 +833,7 @@ namespace UiTest
         }
 
         /// <summary>List on the left and details with the chart on the right.</summary>
-        private static void CheckSimulations(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckSimulations(SimDaylight plugin, SettingsControl control, string folder)
         {
             var list = Find<ListBox>(control).First(l => l.Name == "SimulationList");
             var chart = Find<DayChart>(control).First();
@@ -885,7 +885,7 @@ namespace UiTest
         }
 
         /// <summary>List, chart and groups of settings in windows of different widths.</summary>
-        private static void CheckWidths(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckWidths(SimDaylight plugin, SettingsControl control, string folder)
         {
             var window = Window.GetWindow(control);
             var list = (ListBox)control.FindName("SimulationList");
@@ -1093,7 +1093,7 @@ namespace UiTest
         }
 
         /// <summary>Overview, progress and marker while the day-night cycle test is running.</summary>
-        private static void CheckTest(DayNightCycleHUE plugin, SettingsControl control, string folder)
+        private static void CheckTest(SimDaylight plugin, SettingsControl control, string folder)
         {
             var controller = plugin.Controller;
             var bar = Find<ProgressBar>(control).First();
@@ -1152,7 +1152,7 @@ namespace UiTest
             run(null, 5);
             Check(controller.Test == null && control.TestText.StartsWith("--:--") && control.TestResultText == "Test cancelled." && bar.Value == 0, "test cancelled: " + control.TestResultText);
             // The page adds SimHub's editor itself only within SimHub.
-            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "DayNightCycleHUE.ToggleActive", FriendlyName = "Switch light control on/off" };
+            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "SimDaylight.ToggleActive", FriendlyName = "Switch light control on/off" };
             SavePage(control, folder, "2-en-editor");
         }
 

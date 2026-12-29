@@ -5,7 +5,7 @@ param([string]$SimHubPath = 'C:\Program Files (x86)\SimHub')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$settings = "$SimHubPath\PluginsData\Common\DayNightCycleHUE.Settings.json"
+$settings = "$SimHubPath\PluginsData\Common\SimDaylight.Settings.json"
 if (-not (Test-Path $settings)) { throw 'The plugin has no settings on this PC.' }
 
 & "$PSScriptRoot\build.ps1" -SimHubPath $SimHubPath
@@ -20,7 +20,7 @@ $target = "$root\docs\screenshots"
 New-Item -ItemType Directory $target -Force | Out-Null
 Copy-Item "$new\*.png" $target -Force
 # Checked by release.ps1
-$version = ([xml](Get-Content "$root\src\DayNightCycleHUE\DayNightCycleHUE.csproj" -Raw)).SelectSingleNode('//Version').InnerText
+$version = ([xml](Get-Content "$root\src\SimDaylight\SimDaylight.csproj" -Raw)).SelectSingleNode('//Version').InnerText
 [IO.File]::WriteAllText("$target\version.txt", "$version`r`n")
 # Gallery that opens with a click on a picture of the README
 & "$PSScriptRoot\gallery.ps1"

@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 TheLarsOfUs69
 
-Day-Night Cycle HUE is licensed under the PolyForm Strict License 1.0.0 (full text below).
+SimDaylight is licensed under the PolyForm Strict License 1.0.0 (full text below).
 
 In short, without replacing the license text: you may use the plugin free of charge for noncommercial purposes. You may not redistribute it, change it,
 make new works based on it or sell it, neither alone nor as part of a package.

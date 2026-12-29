@@ -10,8 +10,8 @@ using System.Xml.Linq;
 using GameReaderCommon;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using User.DayNightCycleHuePlugin;
-using User.DayNightCycleHuePlugin.Hue;
+using User.SimDaylightPlugin;
+using User.SimDaylightPlugin.Hue;
 
 namespace LogicTest
 {
@@ -28,7 +28,7 @@ namespace LogicTest
 
         private static int Main(string[] args)
         {
-            _folder = Path.Combine(Path.GetTempPath(), "DayNightCycleHUE-test-" + Guid.NewGuid().ToString("N"));
+            _folder = Path.Combine(Path.GetTempPath(), "SimDaylight-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
             try
             {
@@ -354,21 +354,21 @@ namespace LogicTest
 
         private static void TestGameData()
         {
-            Check(!DayNightCycleHUE.ReadGame(null).GameActive, "null");
+            Check(!SimDaylight.ReadGame(null).GameActive, "null");
             var data = new GameData();
-            Check(!DayNightCycleHUE.ReadGame(data).GameActive, "no game");
+            Check(!SimDaylight.ReadGame(data).GameActive, "no game");
             SetProperty(data, "RunningGameProcessDetected", true);
-            Check(DayNightCycleHUE.ReadGame(data).GameActive && !DayNightCycleHUE.ReadGame(data).OnTrack, "main menu");
+            Check(SimDaylight.ReadGame(data).GameActive && !SimDaylight.ReadGame(data).OnTrack, "main menu");
             var status = new FakeStatus();
             SetProperty(status, "TimeOfDay", (TimeSpan?)TimeSpan.FromHours(5.5));
             data.NewData = status;
             SetProperty(data, "GameRunning", true);
-            var game = DayNightCycleHUE.ReadGame(data);
+            var game = SimDaylight.ReadGame(data);
             Check(game.OnTrack && game.TimeOfDay == 330, "driving at 05:30");
             foreach (var name in new[] { "GamePaused", "GameInMenu", "GameReplay" })
             {
                 SetProperty(data, name, true);
-                Check(!DayNightCycleHUE.ReadGame(data).OnTrack && DayNightCycleHUE.ReadGame(data).IsPaused, name);
+                Check(!SimDaylight.ReadGame(data).OnTrack && SimDaylight.ReadGame(data).IsPaused, name);
                 SetProperty(data, name, false);
             }
         }
@@ -493,7 +493,7 @@ namespace LogicTest
 
         private static void TestPlugin()
         {
-            var plugin = new DayNightCycleHUE();
+            var plugin = new SimDaylight();
             plugin.ActivateSimulation("LMU");
             plugin.ActivateSimulation("AssettoCorsaEVO");
             plugin.ActivateSimulation("lmu");
@@ -516,7 +516,7 @@ namespace LogicTest
 
         private static void TestTransfer()
         {
-            var from = new DayNightCycleHUE();
+            var from = new SimDaylight();
             from.ActivateSimulation("AssettoCorsaEVO");
             var s = from.Settings;
             s.BridgeIp = "10.9.8.7"; s.BridgeId = "secret-id"; s.BridgeName = "secret-name"; s.BridgeCertificate = "secret-cert"; s.ProtectedKey = "secret-key";
@@ -540,7 +540,7 @@ namespace LogicTest
             var settings = JObject.FromObject(s).Properties().Select(p => p.Name).ToList();
             Check(settings.OrderBy(n => n).SequenceEqual(exported.Concat(excluded).OrderBy(n => n)), "every setting is considered: " + string.Join(", ", settings.Except(exported).Except(excluded)));
 
-            var to = new DayNightCycleHUE();
+            var to = new SimDaylight();
             to.ActivateSimulation("LMU");
             to.Settings.BridgeIp = "1.1.1.1";
             var before = JObject.FromObject(to.Settings).ToString();
@@ -569,10 +569,10 @@ namespace LogicTest
             fails("{ \"Plugin\": ", SettingsFileError.Damaged, "cut off");
             fails("[]", SettingsFileError.Damaged, "list");
             fails("{ \"a\": 1 }", SettingsFileError.Foreign, "other file");
-            fails(json.Replace("\"DayNightCycleHUE\"", "\"Other\""), SettingsFileError.Foreign, "other plugin");
+            fails(json.Replace("\"SimDaylight\"", "\"Other\""), SettingsFileError.Foreign, "other plugin");
             fails(json.Replace("\"Format\": 1", "\"Format\": 2"), SettingsFileError.Newer, "newer");
-            fails("{ \"Plugin\": \"DayNightCycleHUE\", \"Format\": 1 }", SettingsFileError.Damaged, "without sections");
-            fails("{ \"Plugin\": \"DayNightCycleHUE\" }", SettingsFileError.Damaged, "without a format");
+            fails("{ \"Plugin\": \"SimDaylight\", \"Format\": 1 }", SettingsFileError.Damaged, "without sections");
+            fails("{ \"Plugin\": \"SimDaylight\" }", SettingsFileError.Damaged, "without a format");
             fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": \"bright\""), SettingsFileError.Damaged, "text instead of a number");
             fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": null"), SettingsFileError.Damaged, "missing number");
             fails(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": 99999999999"), SettingsFileError.Damaged, "number too big");
@@ -587,8 +587,8 @@ namespace LogicTest
         {
             Func<string, Dictionary<string, string>> read = file => XDocument.Load(Path.Combine(source, "Localization", file)).Root.Elements("data")
                 .ToDictionary(d => (string)d.Attribute("name"), d => (string)d.Element("value"));
-            var en = read("User.DayNightCycleHUE.resx");
-            var de = read("User.DayNightCycleHUE.de-DE.resx");
+            var en = read("User.SimDaylight.resx");
+            var de = read("User.SimDaylight.de-DE.resx");
             Check(en.Keys.SequenceEqual(de.Keys), "same keys in both files: " + string.Join(", ", en.Keys.Except(de.Keys).Concat(de.Keys.Except(en.Keys))));
             Func<string, string> placeholders = t => string.Join(",", Regex.Matches(t, @"\{\w+\}").Cast<Match>().Select(m => m.Value).OrderBy(x => x));
             foreach (var pair in en)
@@ -615,10 +615,10 @@ namespace LogicTest
             // A later language file without all texts shows English instead of nothing.
             var folder = Path.Combine(_folder, "Languages");
             Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, "User.DayNightCycleHUE.fr-FR.resx"),
+            File.WriteAllText(Path.Combine(folder, "User.SimDaylight.fr-FR.resx"),
                 "<root><data name=\"UI_Fade\"><value>Fondu</value></data><data name=\"UI_Interval\"><value></value></data></root>");
             Loc.Initialize(folder);
-            Check(File.Exists(Path.Combine(folder, "User.DayNightCycleHUE.de-DE.resx")), "language files are created");
+            Check(File.Exists(Path.Combine(folder, "User.SimDaylight.de-DE.resx")), "language files are created");
             Loc.Activate("fr-FR");
             Check(Loc.T("UI_Fade") == "Fondu", "French text");
             Check(Loc.T("UI_Interval") == en["UI_Interval"], "empty text in English");
@@ -1592,9 +1592,9 @@ namespace LogicTest
             await r.Run(31, false, false, null);
             Check(r.State() == before && !r.Controller.LastError.HasValue, "restored after the failure");
 
-            var signal = DayNightCycleHUE.IdentifyBody(new HueLight { CanSignal = true });
+            var signal = SimDaylight.IdentifyBody(new HueLight { CanSignal = true });
             Check((int)signal.SelectToken("signaling.duration") == 5000, "flashes for 5 seconds");
-            Check(DayNightCycleHUE.IdentifyBody(new HueLight()).SelectToken("identify.action") != null, "light without signaling");
+            Check(SimDaylight.IdentifyBody(new HueLight()).SelectToken("identify.action") != null, "light without signaling");
         }
 
         private static void TestLoop()

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project. The version is set in `src\DayNightCycleHUE\DayNightCycleHUE.csproj`.
+All notable changes to this project. The version is set in `src\SimDaylight\SimDaylight.csproj`.
 
 - `0.x.0`: new functions
 - `0.x.y`: corrections and texts

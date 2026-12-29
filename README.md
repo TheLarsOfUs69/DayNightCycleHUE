@@ -1,16 +1,16 @@
-# Day-Night Cycle HUE – SimHub Plugin
+# SimDaylight – SimHub Plugin
 
-SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
+SimHub plugin (`User.SimDaylight.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
 time of day in the running sim.
 
 Click a picture to enlarge it in the gallery.
 
 <table>
   <tr>
-    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#settings"><img src="docs/screenshots/settings.png" width="210" alt="Sims and course of the day"></a></td>
-    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#color"><img src="docs/screenshots/color.png" width="210" alt="Color control and test"></a></td>
-    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Bridge, room and lights"></a></td>
-    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#about"><img src="docs/screenshots/about.png" width="210" alt="Version and release notes"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#settings"><img src="docs/screenshots/settings.png" width="210" alt="Sims and course of the day"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#color"><img src="docs/screenshots/color.png" width="210" alt="Color control and test"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Bridge, room and lights"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#about"><img src="docs/screenshots/about.png" width="210" alt="Version and release notes"></a></td>
   </tr>
   <tr>
     <td align="center">Sims and course of the day</td>
@@ -53,8 +53,8 @@ not provide it.
 
 ## Setup
 
-1. Close SimHub, extract the ZIP of the latest [release](https://github.com/TheLarsOfUs69/DayNightCycleHUE/releases) into the SimHub
-   folder (or see [Build](#build)), start SimHub and enable **Day-Night Cycle HUE** in SimHub.
+1. Close SimHub, extract the ZIP of the latest [release](https://github.com/TheLarsOfUs69/SimDaylight/releases) into the SimHub
+   folder (or see [Build](#build)), start SimHub and enable **SimDaylight** in SimHub.
 2. Tab **Hue Bridge & Lights**: search for the bridge or enter its IP address, click **Pair** and press the round button on
    the bridge within 30 seconds.
 3. Select the room, zone, group or entertainment area with all lights of the sim room. Optionally control only some of its
@@ -194,19 +194,19 @@ The dot behind the version at the top shows the result of the last check:
 - The plugin checks when SimHub starts and then once a day (every hour while it fails). Without a click, nothing is downloaded or changed.
 - The download is only accepted if its checksum matches the one of GitHub and the ZIP contains the expected version. After a last message, the plugin
   replaces its files and restarts SimHub, also while a sim is running.
-- The previous DLL stays as `User.DayNightCycleHUE.dll.previous` in the SimHub folder. To go back, close SimHub and rename it.
+- The previous DLL stays as `User.SimDaylight.dll.previous` in the SimHub folder. To go back, close SimHub and rename it.
 - Language files are replaced, too. Files with your own changes are kept as `....resx.own-<version>`.
 
 ## Remote control (Stream Deck and buttons)
 
-Assign a button to `DayNightCycleHUE.ToggleActive` on the tab **Light & Color Settings** or in SimHub under **Controls and events**.
+Assign a button to `SimDaylight.ToggleActive` on the tab **Light & Color Settings** or in SimHub under **Controls and events**.
 
 | Action | Effect |
 | --- | --- |
-| `DayNightCycleHUE.ToggleActive` | switches the control on or off |
-| `DayNightCycleHUE.Enable`, `DayNightCycleHUE.Disable` | switches it on, switches it off |
+| `SimDaylight.ToggleActive` | switches the control on or off |
+| `SimDaylight.Enable`, `SimDaylight.Disable` | switches it on, switches it off |
 
-| Property (`DayNightCycleHUE.*`) | Meaning |
+| Property (`SimDaylight.*`) | Meaning |
 | --- | --- |
 | `Enabled` | main switch, e.g. for the state of a Stream Deck button |
 | `SimulationEnabled` | the active sim is switched on in the list |
@@ -223,8 +223,8 @@ Files in `SimHub\PluginsData\Common\`:
 
 | File | Content |
 | --- | --- |
-| `DayNightCycleHUE.Settings.json` | settings |
-| `DayNightCycleHUE.LightState.json` | saved state of the lights, only exists during the control |
+| `SimDaylight.Settings.json` | settings |
+| `SimDaylight.LightState.json` | saved state of the lights, only exists during the control |
 
 - The access key of the bridge is encrypted for the Windows user and never logged.
 - The certificate of the bridge is remembered when pairing and checked on every connection.
@@ -234,8 +234,8 @@ Files in `SimHub\PluginsData\Common\`:
 ## Languages
 
 The plugin follows the language of SimHub. The language files are in `SimHub\Languages\`:
-`User.DayNightCycleHUE.resx` (English) and `User.DayNightCycleHUE.de-DE.resx` (German). Further languages can be added as
-`User.DayNightCycleHUE.<culture code>.resx`; texts that are missing or empty there appear in English.
+`User.SimDaylight.resx` (English) and `User.SimDaylight.de-DE.resx` (German). Further languages can be added as
+`User.SimDaylight.<culture code>.resx`; texts that are missing or empty there appear in English.
 
 Existing files are only replaced by an update. `tools\install.ps1 -UpdateLanguages` replaces them, too.
 
@@ -256,7 +256,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 
 | Source file | Purpose |
 | --- | --- |
-| `DayNightCycleHUE.cs` | entry point, settings, properties and actions |
+| `SimDaylight.cs` | entry point, settings, properties and actions |
 | `Daylight.cs` | daylight curve and detection of the situation |
 | `LightColor.cs` | color of the light by the height of the sun, color conversions |
 | `SettingsFile.cs`, `TransferDialog.xaml` | exported files, popups of export and import |

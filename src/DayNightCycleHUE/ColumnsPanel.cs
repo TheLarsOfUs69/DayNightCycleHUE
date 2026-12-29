@@ -7,7 +7,7 @@ using System.Windows.Controls;
 namespace User.DayNightCycleHuePlugin
 {
     /// <summary>
-    /// Shows two sections side by side with the same width. If there is not enough space, the second one is below
+    /// Shows two sections side by side with the same width, unless the second one needs more. If there is not enough space, the second one is below
     /// the first; a section without a visible neighbor uses the whole width.
     /// </summary>
     public sealed class ColumnsPanel : Panel
@@ -18,6 +18,14 @@ namespace User.DayNightCycleHuePlugin
 
         /// <summary>Space between the columns. Within a section, a larger one compensates for the padding of the section.</summary>
         public double ColumnGap { get; set; } = DefaultGap;
+
+        /// <summary>Side by side, the second section never gets narrower than this; the first one has the rest.</summary>
+        public double MinSecondWidth { get; set; }
+
+        private double SecondWidth(double width)
+        {
+            return Math.Max((width - ColumnGap) / 2, MinSecondWidth);
+        }
 
         private List<UIElement> VisibleChildren
         {
@@ -33,8 +41,12 @@ namespace User.DayNightCycleHuePlugin
         {
             var children = VisibleChildren;
             var sideBySide = IsSideBySide(children.Count, available.Width);
-            var width = sideBySide ? (available.Width - ColumnGap) / 2 : available.Width;
-            foreach (var child in children) { child.Measure(new Size(width, double.PositiveInfinity)); }
+            foreach (var child in children)
+            {
+                var second = SecondWidth(available.Width);
+                var width = !sideBySide ? available.Width : child == children[1] ? second : available.Width - ColumnGap - second;
+                child.Measure(new Size(width, double.PositiveInfinity));
+            }
             if (children.Count == 0) { return new Size(); }
             return sideBySide
                 ? new Size(available.Width, children.Max(c => c.DesiredSize.Height))
@@ -46,9 +58,9 @@ namespace User.DayNightCycleHuePlugin
             var children = VisibleChildren;
             if (IsSideBySide(children.Count, final.Width))
             {
-                var width = (final.Width - ColumnGap) / 2;
-                children[0].Arrange(new Rect(0, 0, width, final.Height));
-                children[1].Arrange(new Rect(width + ColumnGap, 0, width, final.Height));
+                var second = SecondWidth(final.Width);
+                children[0].Arrange(new Rect(0, 0, final.Width - ColumnGap - second, final.Height));
+                children[1].Arrange(new Rect(final.Width - second, 0, second, final.Height));
                 return final;
             }
             var top = 0.0;

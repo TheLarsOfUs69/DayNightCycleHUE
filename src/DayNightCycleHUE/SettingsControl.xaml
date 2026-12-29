@@ -166,7 +166,7 @@
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" />
                                                 <TextBlock Text="{loc:Loc UI_Sunrise}" Style="{StaticResource Sub}" Margin="0" />
                                             </StackPanel>
-                                            <!-- The three gaps share the remaining space; two of them are around the fields of the glow -->
+                                            <!-- The three gaps share the space of the group; two of them are around the fields of the glow -->
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
@@ -198,7 +198,7 @@
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" />
                                                 <TextBlock Text="{loc:Loc UI_Sunset}" Style="{StaticResource Sub}" Margin="0" />
                                             </StackPanel>
-                                            <!-- The three gaps share the remaining space; two of them are around the fields of the glow -->
+                                            <!-- The three gaps share the space of the group; two of them are around the fields of the glow -->
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
@@ -317,7 +317,7 @@
                                 <CheckBox x:Name="ColorCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Color_Enabled}" IsChecked="{Binding Settings.ColorEnabled}" />
                             </loc:Card.Actions>
                             <StackPanel IsEnabled="{Binding Settings.ColorEnabled}">
-                                <loc:ColumnsPanel ColumnGap="44">
+                                <loc:ColumnsPanel ColumnGap="44" MinSecondWidth="434">
                                     <StackPanel>
                                         <TextBlock Text="{loc:Loc UI_Color_White}" Style="{StaticResource Sub}" />
                                         <Grid>

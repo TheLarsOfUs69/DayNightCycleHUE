@@ -894,7 +894,7 @@ namespace UiTest
             var before = window.Width;
             var selected = control.SelectedSimulation;
             control.SelectedSimulation = plugin.Settings.Simulations.Last();
-            foreach (var width in new[] { 1000, 1500, 700, 630, 560, 700 })
+            foreach (var width in new[] { 1000, 1500, 1130, 1080, 940, 930, 700, 630, 560, 700 })
             {
                 window.Width = width;
                 Pump();
@@ -916,9 +916,16 @@ namespace UiTest
                 var left = boxes.Select(b => b.TranslatePoint(new Point(), details).X).ToList();
                 Func<int, double> gap = i => left[i + 1] - left[i] - boxes[i].ActualWidth;
                 Check(boxes.Count == 8 && boxes.All(b => Math.Abs(b.ActualWidth - 62) < 1), name + "the fields keep their size " + string.Join(" ", boxes.Select(b => b.ActualWidth)));
-                Check(left[0] < 0.1 && Math.Abs(left[7] + boxes[7].ActualWidth - details.ActualWidth) < 1 && (group.X > 0 || left[4] < 0.1 && Math.Abs(left[3] - left[7]) < 1), name + "the fields use the whole width " + string.Join(" ", left));
-                Check(new[] { 0, 1, 2, 4, 5, 6 }.All(i => gap(i) > 11 && Math.Abs(gap(i) - gap(0)) < 2), name + "same gaps " + gap(0) + " " + gap(1) + " " + gap(2));
-                Check((group.X > 0) == (details.ActualWidth > 601) && (group.X == 0 || gap(3) > gap(0) + 5), name + "groups are recognizable " + gap(3));
+                // Smallest gaps 10 and 25 with a width of 581, largest ones 30 and 50 from 726 on; from 776 on, sunset starts in the middle.
+                var space = details.ActualWidth;
+                var growth = Math.Min(1, (space - 581) / 145);
+                double fieldGap = space < 581 ? 30 : 10 + 20 * growth, groupGap = 25 + 25 * growth;
+                var start = space < 581 ? 0 : Math.Max(248 + 3 * fieldGap + groupGap, space >= 776 ? space / 2 : 0);
+                Check((group.X > 0) == (space >= 581), name + "sunset beside or below sunrise " + space);
+                Check(left[0] < 0.1 && Math.Abs(left[4] - start) < 1.5, name + "start of the groups " + left[4] + " instead of " + start);
+                Check(left[7] + boxes[7].ActualWidth < space + 1, name + "the fields are not cut off " + left[7]);
+                Action<string> checkGaps = language => Check(new[] { 0, 1, 2, 4, 5, 6 }.All(i => Math.Abs(gap(i) - fieldGap) < 1.6), name + language + " gaps " + string.Join(" ", new[] { 0, 1, 2, 4, 5, 6 }.Select(gap)) + " instead of " + fieldGap);
+                checkGaps("en");
                 foreach (var language in new[] { "de", "en" })
                 {
                     Loc.Activate(language);
@@ -930,6 +937,19 @@ namespace UiTest
                     Check(bridge.Text.Length > 15 && HasWholeText(bridge), name + "state of the bridge is not cut off: " + bridge.Text + " " + bridge.ActualWidth);
                     if (language == "de" && width == 560) { Save(control, folder, "2-width-560-problem"); }
                     bridge.GetBindingExpression(TextBlock.TextProperty).UpdateTarget();
+                    left = boxes.Select(b => b.TranslatePoint(new Point(), details).X).ToList();
+                    checkGaps(language);
+                    var titles = boxes.Select(b => ((StackPanel)b.Parent).Children.OfType<TextBlock>().First()).ToList();
+                    Check(titles.All(h => HasWholeText(h) && h.DesiredSize.Width < 66), name + language + " titles fit above the fields " + string.Join(" ", titles.Select(h => h.Text + " " + h.DesiredSize.Width)));
+                    foreach (var part in new[] { "SunriseCheck SunriseStartField", "SunsetCheck SunsetStartField", "MenuCheck MenuField" })
+                    {
+                        var names = part.Split(' ');
+                        var field = (FrameworkElement)control.FindName(names[1]);
+                        var caption = Find<TextBlock>((DependencyObject)control.FindName(names[0])).First(b => b.Text.Length > 1);
+                        var space2 = field.TranslatePoint(new Point(), caption).X - caption.ActualWidth;
+                        Check(HasWholeText(caption) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
+                    }
+                    if (language == "de" && width == 940) { SavePage(control, folder, "2-width-940-de"); }
                     if (language == "de" && width == 630) { SavePage(control, folder, "2-width-630-de"); }
                 }
                 SavePage(control, folder, "2-width-" + width);

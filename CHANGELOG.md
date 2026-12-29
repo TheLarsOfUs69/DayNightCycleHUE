@@ -9,6 +9,16 @@ All notable changes to this project. The version is set in `src\DayNightCycleHUE
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.8.2] - 2026-12-29
+
+### Changed
+
+- The fields for sunrise and sunset stay closer together in a wide window, and sunset starts in the middle of the chart.
+
+### Fixed
+
+- In a narrow window, the names of the glow colors were partly covered by the color fields.
+
 ## [0.8.1] - 2026-12-28
 
 ### Changed

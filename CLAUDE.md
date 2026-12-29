@@ -58,8 +58,10 @@
   to the thumb, subtle gradient on buttons, version behind the title, list of simulations never higher than the details beside it.
 - Narrow window (decided by the user, also in the styleguide): if the details would have less than 340 beside the list, `ListDetailsPanel` puts
   the list above them with the whole width and at most five entries. The chart hides 3, 9, 15 and 21 h if the times would be too close.
-- The settings for sunrise and sunset always use the whole width (`SunGroupsPanel`): the fields keep their size, only the gaps grow, without a limit
-  (decided by the user, also in the styleguide).
+- Settings for sunrise and sunset (`SunGroupsPanel`, decided by the user, replaces the unlimited gaps, which are still in the styleguide): the fields keep
+  their size, the gaps between them grow from 10 to 30 and the one before sunset from 25 to 50. If the chart is wide enough, sunset starts in its middle
+  (12:00) and only this gap grows on. If the smallest gaps do not fit, sunset is below sunrise with gaps of 30.
+- Color control: the glow column is never narrower than 434 (`MinSecondWidth` of `ColumnsPanel`, only here, not in the styleguide), as the names were covered.
 - Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
   plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.
 - The main switch has the text "Enabled" / "Disabled" (German "Aktiv" / "Inaktiv") beside it, unlike the styleguide (decided by the user, only here).

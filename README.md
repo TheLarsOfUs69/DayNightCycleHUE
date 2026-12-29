@@ -7,15 +7,17 @@ Click a picture to enlarge it in the gallery.
 
 <table>
   <tr>
-    <td><a href="https://thelarsofus69.github.io/SimDaylight/#settings"><img src="docs/screenshots/settings.png" width="210" alt="Sims and course of the day"></a></td>
-    <td><a href="https://thelarsofus69.github.io/SimDaylight/#color"><img src="docs/screenshots/color.png" width="210" alt="Color control and test"></a></td>
-    <td><a href="https://thelarsofus69.github.io/SimDaylight/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Connections and lights"></a></td>
-    <td><a href="https://thelarsofus69.github.io/SimDaylight/#about"><img src="docs/screenshots/about.png" width="210" alt="Version and release notes"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#settings"><img src="docs/screenshots/settings.png" width="165" alt="Sims and course of the day"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#color"><img src="docs/screenshots/color.png" width="165" alt="Color control and test"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#bridge"><img src="docs/screenshots/bridge.png" width="165" alt="Connections and lights"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#calibration"><img src="docs/screenshots/calibration.png" width="165" alt="Light calibration"></a></td>
+    <td><a href="https://thelarsofus69.github.io/SimDaylight/#about"><img src="docs/screenshots/about.png" width="165" alt="Version and release notes"></a></td>
   </tr>
   <tr>
     <td align="center">Sims and course of the day</td>
     <td align="center">Color control and test</td>
     <td align="center">Connections and lights</td>
+    <td align="center">Light calibration</td>
     <td align="center">Version and release notes</td>
   </tr>
 </table>

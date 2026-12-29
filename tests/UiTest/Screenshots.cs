@@ -85,10 +85,12 @@ namespace UiTest
             window.Show();
             var tabs = (TabControl)control.FindName("MainTabs");
             var pictures = new Dictionary<string, BitmapSource>();
-            foreach (var picture in new[] { "settings,0,top", "color,0,end", "bridge,1,top", "about,2,top" })
+            foreach (var picture in new[] { "settings,0,top", "color,0,end", "bridge,1,top", "calibration,1,end", "about,2,top" })
             {
                 var parts = picture.Split(',');
                 tabs.SelectedIndex = int.Parse(parts[1]);
+                // Only the lights in memory show it; it ends with the change to the next tab.
+                control.IsCalibrating = parts[0] == "calibration";
                 for (var i = 0; i < 6; i++) { Program.Pump(); }
                 var page = Program.Find<ScrollViewer>(tabs).First(v => ReferenceEquals(v.Style, control.FindResource("Page")));
                 if (parts[2] == "end") { page.ScrollToEnd(); } else { page.ScrollToTop(); }
@@ -97,6 +99,7 @@ namespace UiTest
                 var texts = Texts(control).ToList();
                 if (texts.Any(t => secrets.Any(t.Contains) || Regex.IsMatch(t, @"\b\d{1,3}(\.\d{1,3}){3}\b"))) { return Fail("An address or ID is visible on the page: " + parts[0]); }
                 if (control.HasBridgeError || !control.IsBridgeOk || control.HeadColor == null) { return Fail("The page does not show the normal state: " + parts[0]); }
+                if (control.IsCalibrating != (parts[0] == "calibration")) { return Fail("The calibration is not shown correctly: " + parts[0]); }
                 pictures.Add(parts[0], Draw(control));
             }
             window.Close();

@@ -13,7 +13,7 @@
   `DayNightCycleHUE`; never create a repository with this name again, as it would end the redirects of GitHub.
 - The version is maintained only in `SimDaylight.csproj` (shown on the tab "About"). Raise it once per push that changes the
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
-- Every release gets new screenshots in the README: run `tools/screenshots.ps1` after raising the version, look at all four pictures and commit them with
+- Every release gets new screenshots in the README: run `tools/screenshots.ps1` after raising the version, look at all five pictures (settings, color, connections, calibration, about; the one of the calibration is always included, decided by the user) and commit them with
   the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings in English; the
   user allows the names of their rooms and lights there. The address of the bridge is always hidden. "los+" includes them, but ask before uploading if
   something private is visible that was not there before, e.g. a new room or light.

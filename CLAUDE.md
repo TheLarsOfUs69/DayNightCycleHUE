@@ -16,6 +16,8 @@
   the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings in English; the
   user allows the names of their rooms and lights there. The address of the bridge is always hidden. "los+" includes them, but ask before uploading if
   something private is visible that was not there before, e.g. a new room or light.
+- A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/DayNightCycleHUE/`, approved by the user).
+  `tools/gallery.ps1` creates it, called by `tools/screenshots.ps1`; never edit it by hand. Everything in `docs` is public there.
 - Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
   and run `tools/release.ps1`. No release if only notes, tests or tools have changed. Never change a published version or tag.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.

@@ -22,4 +22,6 @@ Copy-Item "$new\*.png" $target -Force
 # Checked by release.ps1
 $version = ([xml](Get-Content "$root\src\DayNightCycleHUE\DayNightCycleHUE.csproj" -Raw)).SelectSingleNode('//Version').InnerText
 [IO.File]::WriteAllText("$target\version.txt", "$version`r`n")
+# Gallery that opens with a click on a picture of the README
+& "$PSScriptRoot\gallery.ps1"
 Write-Host "Screenshots of version $version saved in docs\screenshots. Look at them before committing." -ForegroundColor Green

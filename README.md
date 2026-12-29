@@ -3,12 +3,14 @@
 SimHub plugin (`User.DayNightCycleHUE.dll`) that adjusts the brightness and optionally the color of Philips Hue lights to the
 time of day in the running sim.
 
+Click a picture to enlarge it in the gallery.
+
 <table>
   <tr>
-    <td width="25%"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="List of sims and course of the day"></a></td>
-    <td width="25%"><a href="docs/screenshots/color.png"><img src="docs/screenshots/color.png" alt="Color control and test"></a></td>
-    <td width="25%"><a href="docs/screenshots/bridge.png"><img src="docs/screenshots/bridge.png" alt="Bridge, room and lights"></a></td>
-    <td width="25%"><a href="docs/screenshots/about.png"><img src="docs/screenshots/about.png" alt="Version and release notes"></a></td>
+    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#settings"><img src="docs/screenshots/settings.png" width="210" alt="Sims and course of the day"></a></td>
+    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#color"><img src="docs/screenshots/color.png" width="210" alt="Color control and test"></a></td>
+    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#bridge"><img src="docs/screenshots/bridge.png" width="210" alt="Bridge, room and lights"></a></td>
+    <td><a href="https://thelarsofus69.github.io/DayNightCycleHUE/#about"><img src="docs/screenshots/about.png" width="210" alt="Version and release notes"></a></td>
   </tr>
   <tr>
     <td align="center">Sims and course of the day</td>
@@ -247,6 +249,7 @@ Requirements: .NET SDK and an installed SimHub.
 | `tools\test.ps1` | builds and runs all tests with a simulated bridge; SimHub is not changed. `-Only LogicTest,UiTest` runs only these, `-IfChanged` skips them if exactly this state has already passed all tests |
 | `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
 | `tools\screenshots.ps1` | replaces the pictures at the top of this page, with the settings of this PC and a simulated drive |
+| `tools\gallery.ps1` | creates the gallery `docs\index.html` (GitHub Pages) from the pictures at the top of this page and links them to it; called by `screenshots.ps1` |
 | `tools\release.ps1` | publishes the pushed state as a GitHub release with a ZIP, tests it only if that has not been done yet |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`

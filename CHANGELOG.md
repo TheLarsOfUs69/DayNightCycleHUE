@@ -9,6 +9,14 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
+## [0.11.1] - 2026-12-30
+
+### Changed
+
+- Every setting with an explanation now has an info symbol. The explanation appears over the symbol and over the text beside it, also while the setting is disabled.
+- All explanations are much shorter. Details are in the README.
+- The arrow keys up and down change all times by 5 minutes; for sunrise and sunset, it was 30 minutes.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added

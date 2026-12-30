@@ -9,7 +9,7 @@ namespace User.SimDaylightPlugin
 {
     public enum StepFormat
     {
-        /// <summary>"00:00" to "23:59", steps of 30 minutes by default, continues after midnight.</summary>
+        /// <summary>"00:00" to "23:59", steps of 5 minutes, continues after midnight.</summary>
         Time,
         /// <summary>"0.0" to "2.0", steps of 0.1. The separator is the one of the bound text.</summary>
         Ramp,
@@ -23,13 +23,10 @@ namespace User.SimDaylightPlugin
     /// </summary>
     public sealed class StepBox : TextBox
     {
-        private const int DefaultMinutesPerStep = 30;
+        private const int MinutesPerStep = 5;
         private const double NumberStep = 0.1;
 
         public StepFormat Format { get; set; }
-
-        /// <summary>Step of the arrow keys for times.</summary>
-        public int MinutesPerStep { get; set; } = DefaultMinutesPerStep;
 
         private double Minimum { get { return Format == StepFormat.Boost ? PluginSettings.MinBoost : 0; } }
         private double Maximum { get { return Format == StepFormat.Boost ? PluginSettings.MaxBoost : SimSchedule.MaxRamp; } }

@@ -48,11 +48,16 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.15.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
+- Styleguide: based on version 1.16.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
   color button (`ColorDot`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
+- Tooltips (decided by the user, also in the styleguide): an explanation (`*_Hint`) appears over the text of a setting and the info symbol behind it as one area (`HintText`, for
+  switches `HintRow`), also if it is disabled, never over sliders and fields. Controls without a text (test buttons, color fields, symbols) keep a short `*_Tooltip`, no heading is
+  added for them. "Sunrise" and "Sunset" explain their four fields together. Checked by tests.
+- Tooltips are short (at most 135 characters per line, checked by a test): nothing that can be seen or found by trying, no arrow keys, no limits or steps. Details belong in the README.
+- The arrow keys change all times by 5 minutes, ramps and boost by 0.1 (decided by the user).
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only
   for this plugin, not for the styleguide).
 - The release notes on the tab "About" are the embedded `CHANGELOG.md`: write it for users. It is not translated.
@@ -72,7 +77,7 @@
   widths (five in `CheckNarrow`, decided by the user), not small steps.
 - Narrow window (decided by the user, also in the styleguide except for `GlowGrid`): `StatusPanel` moves time, brightness and color into a second row if the distances
   would be less than 10. `GlowGrid` first shortens the names ("Sunrise..." must stay readable), then the test buttons and gaps, then the colors; the headings
-  "Start" and "End" always stay. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
+  "Start", "End" and "Light Boost" always stay. The name of the bias moves to the left instead of getting shorter. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
   (`MinSecondWidth`). `ContentButtonPanel` puts the reset button below the lights. Headings of cards and links (`ShortText`) end with "..." and have a
   tooltip then; info symbol and switch stay visible.
 - The switch of the color control shows "Enabled" / "Disabled", its former text is the tooltip (decided by the user, only here, not in the styleguide).
@@ -112,7 +117,7 @@
 
 - Rows of the Govee lights (`LampRow`, all decided by the user): dot, name, pencil, flash, use, speed, bin (only while the mouse is over the row), with headings and in columns; the
   longest name decides on the position of the pencils. Nothing hangs at the right edge, no popup. Renaming happens in the row: field instead of the name, check mark of the same size instead of the
-  pencil, nothing moves; only Enter and the check mark apply the name, Escape and everything else that leaves the field cancel. Narrow: two or three lines without headings.
+  pencil, nothing moves; only Enter and the check mark apply the name, Escape and everything else that leaves the field cancel. Narrow: two or three lines without headings, their info symbols are then behind the choices of the first lamp.
 - `GoveeUse` per lamp instead of a check box (decided by the user): "Color" (`Control`), "Off" (`SwitchOff`: off during the whole control and the calibration, restored afterwards, stays on if switched on by hand) or "Ignore". The columns are called "Control" and "Dimming Intervals" (`Use`, `Speed`). No common
   switch "switch off the others" as for Hue, as Govee knows no rooms. Lamps that are only switched off do not count as configured.
 - "Light Calibration" (decided by the user): all controlled lights of both systems with their maximum brightness, five colors and a big wheel; `ColorPreview.Calibration` includes lights without colors

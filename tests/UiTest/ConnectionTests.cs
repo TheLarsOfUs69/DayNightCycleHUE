@@ -116,6 +116,7 @@ namespace UiTest
                 };
                 Check(isAligned(1) && row(0).Lines == 1, "rows form columns");
                 Check(cell(0, LampPart.HeadSpeed).IsVisible && !cell(1, LampPart.HeadSpeed).IsVisible && Math.Abs(left(0, LampPart.HeadSpeed) - left(0, LampPart.Speed)) < 0.1 && Math.Abs(left(0, LampPart.HeadUse) - left(0, LampPart.Use)) < 0.1, "headings only above the first row");
+                Check(!cell(0, LampPart.InfoUse).IsVisible && !cell(0, LampPart.InfoSpeed).IsVisible, "info symbols are in the headings");
                 Check((string)((FrameworkElement)cell(0, LampPart.Dot)).ToolTip == "Erreichbar" && !cell(0, LampPart.Remove).IsVisible, "state as a dot");
                 var before = places();
                 var height = row(0).ActualHeight;
@@ -334,6 +335,12 @@ namespace UiTest
                         Check(Program.Find<Slider>(part("CalibrationCard")).Where(s => s.IsVisible).All(s => s.Orientation == Orientation.Vertical || s.ActualWidth > 90) && Program.Find<ShortText>(part("CalibrationCard")).All(t => !t.IsShortened), name + "sliders are long enough, names are not cut off");
                         var circle = part("CalibrationWheel");
                         Check(circle.ActualWidth > 190 && Math.Abs(circle.ActualWidth - circle.ActualHeight) < 1, name + "size of the wheel " + circle.ActualWidth + " x " + circle.ActualHeight);
+                        Program.CheckHints(control, name);
+                        foreach (var info in new[] { LampPart.InfoUse, LampPart.InfoSpeed })
+                        {
+                            Check(cell(0, info).IsVisible == (row(0).Lines > 1) && !cell(1, info).IsVisible && (width != 412 || row(0).Lines > 1), name + "info symbols of the first lamp without headings");
+                        }
+                        Check(isAligned(1), name + "rows form columns");
                         Program.SavePage(control, folder, "3-missing-" + language + "-" + width);
                     }
                 }

@@ -6,7 +6,7 @@ using System.Windows.Controls;
 namespace User.SimDaylightPlugin
 {
     /// <summary>
-    /// First row of a card: symbol, heading, note, extra, info and, as the last child, the controls at the right end with a distance of at least 10.
+    /// First row of a card: symbol, heading with its info symbol, note, extra and, as the last child, the controls at the right end with a distance of at least 10.
     /// If there is not enough space, only the heading (second child) gets shorter.
     /// </summary>
     public sealed class CardHeadPanel : Panel

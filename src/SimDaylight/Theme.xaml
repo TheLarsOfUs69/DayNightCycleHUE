@@ -64,10 +64,9 @@
                         <StackPanel Margin="18,14,18,16">
                             <loc:CardHeadPanel Margin="0,0,0,14">
                                 <TextBlock Style="{StaticResource Icon}" Text="{TemplateBinding Icon}" FontSize="16" Foreground="{DynamicResource AccentColorBrush}" Margin="0,1,10,0" />
-                                <loc:ShortText x:Name="Heading" Text="{TemplateBinding Header}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <loc:HintText x:Name="Heading" Text="{TemplateBinding Header}" Hint="{TemplateBinding Info}" FontSize="15" FontWeight="SemiBold" />
                                 <TextBlock x:Name="Note" Text="{TemplateBinding Note}" FontSize="11" Opacity="0.5" Margin="8,3,0,0" VerticalAlignment="Center" />
                                 <ContentPresenter Content="{TemplateBinding Extra}" VerticalAlignment="Center" />
-                                <TextBlock x:Name="Info" Style="{DynamicResource Info}" HorizontalAlignment="Left" ToolTip="{TemplateBinding Info}" />
                                 <ContentPresenter Content="{TemplateBinding Actions}" VerticalAlignment="Center" />
                             </loc:CardHeadPanel>
                             <ContentPresenter />
@@ -75,7 +74,6 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Note" Value="{x:Null}"><Setter TargetName="Note" Property="Visibility" Value="Collapsed" /></Trigger>
-                        <Trigger Property="Info" Value="{x:Null}"><Setter TargetName="Info" Property="Visibility" Value="Collapsed" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -294,7 +292,7 @@
         </Setter>
     </Style>
 
-    <!-- Info symbol: the hint appears as a tooltip -->
+    <!-- Info symbol: only alone if there is no text for it, otherwise see HintText and HintRow -->
     <Style TargetType="TextBlock" x:Key="Info" BasedOn="{StaticResource Icon}">
         <Setter Property="Text" Value="&#xE946;" />
         <Setter Property="Opacity" Value="0.55" />
@@ -302,6 +300,46 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
         <Setter Property="ToolTipService.ShowDuration" Value="60000" />
+    </Style>
+    <!-- Text with an info symbol, both with the same tooltip -->
+    <Style TargetType="loc:HintText">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="300" />
+        <Setter Property="ToolTipService.ShowDuration" Value="60000" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="loc:HintText">
+                    <DockPanel Background="Transparent">
+                        <TextBlock x:Name="Symbol" DockPanel.Dock="Right" Style="{DynamicResource Info}" IsHitTestVisible="False" />
+                        <loc:ShortText x:Name="Caption" Text="{TemplateBinding Text}" Hint="{TemplateBinding Hint}" Style="{TemplateBinding TextStyle}" Margin="0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Hint" Value="{x:Null}"><Setter TargetName="Symbol" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="loc:HintText" x:Key="LabelHint" BasedOn="{StaticResource {x:Type loc:HintText}}">
+        <Setter Property="TextStyle" Value="{StaticResource Label}" />
+        <Setter Property="Margin" Value="0,0,14,0" />
+    </Style>
+    <Style TargetType="loc:HintText" x:Key="SubHint" BasedOn="{StaticResource {x:Type loc:HintText}}">
+        <Setter Property="TextStyle" Value="{StaticResource Sub}" />
+    </Style>
+    <Style TargetType="loc:HintText" x:Key="SmallHint" BasedOn="{StaticResource {x:Type loc:HintText}}">
+        <Setter Property="TextStyle" Value="{StaticResource Small}" />
+    </Style>
+    <!-- Switch with its text and an info symbol: the hint is the tooltip of the whole row -->
+    <Style TargetType="Panel" x:Key="HintRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="300" />
+        <Setter Property="ToolTipService.ShowDuration" Value="60000" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
     </Style>
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />

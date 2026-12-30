@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace User.SimDaylightPlugin
 {
-    /// <summary>Text that ends with "..." if there is not enough space. Only then, a tooltip shows all of it.</summary>
+    /// <summary>Text that ends with "..." if there is not enough space. Only then, a tooltip shows all of it, above the hint if there is one.</summary>
     public sealed class ShortText : TextBlock
     {
         static ShortText()
@@ -13,6 +13,12 @@ namespace User.SimDaylightPlugin
             // The width may stay the same with another text.
             TextProperty.OverrideMetadata(typeof(ShortText), new FrameworkPropertyMetadata((d, e) => { if (((ShortText)d).IsLoaded) { ((ShortText)d).Update(); } }));
         }
+
+        public static readonly DependencyProperty HintProperty = DependencyProperty.Register(nameof(Hint), typeof(string), typeof(ShortText),
+            new PropertyMetadata((d, e) => ((ShortText)d).ShowTip()));
+
+        /// <summary>Explanation in the tooltip, see <see cref="HintText"/>.</summary>
+        public string Hint { get { return (string)GetValue(HintProperty); } set { SetValue(HintProperty, value); } }
 
         public ShortText()
         {
@@ -31,7 +37,12 @@ namespace User.SimDaylightPlugin
             TextOptions.SetTextFormattingMode(full, TextOptions.GetTextFormattingMode(this));
             full.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             IsShortened = ActualWidth < full.DesiredSize.Width - 1;
-            ToolTip = IsShortened ? FullText : null;
+            ShowTip();
+        }
+
+        private void ShowTip()
+        {
+            ToolTip = !IsShortened ? Hint : string.IsNullOrEmpty(Hint) ? FullText : FullText + "\n" + Hint;
         }
     }
 

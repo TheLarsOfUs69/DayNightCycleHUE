@@ -169,14 +169,17 @@ namespace UiTest
             ((StepBox)box).Paste("23:45");
             Check(box.Text == "23:45" && active.Sunrise == "05:00", "pasted, applies when leaving");
             Press(box, Key.Up);
-            Check(box.Text == "00:15" && active.Sunrise == "00:15", "arrow up after midnight, applies immediately: " + active.Sunrise);
+            Check(box.Text == "23:50" && active.Sunrise == "23:50", "arrow: 5 minutes: " + active.Sunrise);
+            Press(box, Key.Up);
+            Press(box, Key.Up);
+            Check(box.Text == "00:00" && active.Sunrise == "00:00", "arrow up after midnight, applies immediately: " + active.Sunrise);
             Press(box, Key.Down);
             Press(box, Key.Down);
-            Check(box.Text == "23:15" && active.Sunrise == "23:15", "arrow down: " + active.Sunrise);
+            Check(box.Text == "23:50" && active.Sunrise == "23:50", "arrow down: " + active.Sunrise);
 
             box.Select(0, 0);
             TypeText(box, "0815");
-            Check(active.Sunrise == "23:15", "typed, not applied yet");
+            Check(active.Sunrise == "23:50", "typed, not applied yet");
             LeaveWindow(box);
             Check(active.Sunrise == "08:15", "applied when changing to another window: " + active.Sunrise);
 
@@ -427,7 +430,7 @@ namespace UiTest
                 Check(parts.Distinct().Count() == 1, "whole row of " + glow + ": " + string.Join(" ", parts));
                 return parts[0];
             };
-            var headings = ((GlowGrid)control.FindName("GlowGrid")).Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).ToList();
+            var headings = ((GlowGrid)control.FindName("GlowGrid")).Children.Cast<FrameworkElement>().Where(b => Grid.GetRow(b) == 0 && Grid.GetColumn(b) > 0).ToList();
             foreach (var glow in new[] { "Sunrise", "Sunset", "Menu" })
             {
                 var check = (CheckBox)control.FindName(glow + "Check");
@@ -1028,8 +1031,9 @@ namespace UiTest
                     var chartTop = chart.TranslatePoint(new Point(0, 26), list).Y;
                     Check(stacked ? Math.Abs(chart.ActualHeight - 213) < 0.6 && Math.Abs(chartTop - place.Y - 26) < 0.6 : Math.Abs(chart.ActualHeight - 239) < 0.6 && Math.Abs(chartTop) < 0.6, name + language + " top of the chart " + chartTop + " height " + chart.ActualHeight);
                     var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Simulations"));
-                    var info = (FrameworkElement)card.Template.FindName("Info", card);
-                    Check(!((ShortText)card.Template.FindName("Heading", card)).IsShortened && (stacked || info.TranslatePoint(new Point(info.ActualWidth, 0), chart).X < -5), name + language + " heading ends before the chart");
+                    var heading = (HintText)card.Template.FindName("Heading", card);
+                    var info = heading.Symbol;
+                    Check(!heading.Caption.IsShortened && (stacked || info.TranslatePoint(new Point(info.ActualWidth, 0), chart).X < -5), name + language + " heading ends before the chart");
                     if (language == "de" && width == 940) { SavePage(control, folder, "2-width-940-de"); }
                     if (language == "de" && width == 630) { SavePage(control, folder, "2-width-630-de"); }
                 }
@@ -1082,18 +1086,20 @@ namespace UiTest
                     // Heading of the color control
                     var check = (CheckBox)part("ColorCheck");
                     var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Color"));
-                    var info = (FrameworkElement)card.Template.FindName("Info", card);
+                    var heading = (HintText)card.Template.FindName("Heading", card);
+                    var info = heading.Symbol;
                     var switchArea = area(check);
-                    Check(switchArea.Left - area(info).Right > 9.4 && HasWholeText((TextBlock)card.Template.FindName("Heading", card)), name + "distance before the switch " + (switchArea.Left - area(info).Right));
+                    Check(switchArea.Left - area(info).Right > 9.4 && HasWholeText(heading.Caption), name + "distance before the switch " + (switchArea.Left - area(info).Right));
                     var states = Find<TextBlock>(check).ToList();
                     Check(states.Count == 2 && states.All(HasWholeText) && states.Single(b => b.IsVisible).Text == Loc.T(check.IsChecked == true ? "UI_Enabled" : "UI_Disabled") && (string)check.ToolTip == Loc.T("UI_Color_Enabled"), name + "text and tooltip of the switch");
                     Check(Math.Abs(switchArea.Right - area(card).Right + 18) < 1.5, name + "switch at the right edge " + switchArea.Right);
                     // Headings of all sections, their info symbols are always visible
                     foreach (var c in Find<Card>(control).Where(c => c.IsVisible))
                     {
-                        var title = (ShortText)c.Template.FindName("Heading", c);
-                        var symbol = (FrameworkElement)c.Template.FindName("Info", c);
-                        Check(title.IsShortened == !HasWholeText(title) && ((string)title.ToolTip == title.Text) == title.IsShortened, name + "tooltip of the heading " + title.Text);
+                        var whole = (HintText)c.Template.FindName("Heading", c);
+                        ShortText title = whole.Caption;
+                        FrameworkElement symbol = whole.Symbol;
+                        Check(title.IsShortened == !HasWholeText(title) && (string)whole.ToolTip == (!title.IsShortened ? c.Info : c.Info == null ? title.Text : title.Text + "\n" + c.Info), name + "tooltip of the heading " + title.Text);
                         Check((symbol.IsVisible ? area(symbol) : area(title)).Right < area(c).Right - 17 && title.ActualWidth > 60, name + "end of the heading " + title.Text);
                     }
                     // Lights
@@ -1129,15 +1135,16 @@ namespace UiTest
                         if (names[0] == "Menu") { continue; }
                         Check(first.Width >= 20 && Math.Abs(first.Width - last.Width) < 0.9 && last.Left - first.Right > 4.4, name + "color fields " + first.Width + " " + (last.Left - first.Right) + " " + last.Width);
                         var switchBoost = area(part(names[0] + "BoostCheck"));
-                        TextBlock biasLabel = (TextBlock)part(names[0] + "BiasLabel"), biasValue = (TextBlock)part(names[0] + "BiasValue");
-                        Check(Math.Abs(area(biasLabel).Left - area(text).Left) < 0.6 && HasWholeText(biasLabel), name + "bias below the name " + area(biasLabel) + " " + area(text));
+                        TextBlock biasLabel = ((HintText)part(names[0] + "BiasLabel")).Caption, biasValue = (TextBlock)part(names[0] + "BiasValue");
+                        Check((Math.Abs(area(biasLabel).Left - area(text).Left) < 0.6 || width <= 470 && area(biasLabel).Left < area(text).Left && area(biasLabel).Left > area(card).Left + 17) && HasWholeText(biasLabel) && area(part(names[0] + "Bias")).Left - area(((HintText)part(names[0] + "BiasLabel")).Symbol).Right > 5.4, name + "bias below the name " + area(biasLabel) + " " + area(text));
                         var biasBar = area(part(names[0] + "Bias"));
                         Check(Math.Abs(biasBar.Right - test.Right) < 0.9 && Math.Abs(area(biasValue).Left - switchBoost.Left) < 0.9 && area(biasValue).Left - biasBar.Right < 13.6, name + "value directly behind the bias " + area(biasValue));
                         var box = area(part(names[0] + "BoostBox"));
                         Check(switchBoost.Left - test.Right > 7.4 && box.Left - switchBoost.Right > 5.4 && box.Right < area(card).Right - 17, name + "boost " + switchBoost + " " + box);
                     }
                     var glow = (GlowGrid)part("GlowGrid");
-                    var titles = glow.Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).ToList();
+                    var titles = glow.Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).Concat(new[] { ((HintText)part("BoostHeading")).Caption }).ToList();
+                    Check(area(((HintText)part("BoostHeading")).Symbol).Right < area(card).Right - 17, name + "info symbol of the boost");
                     Check(titles.Count == 3 && titles.All(HasWholeText) && Enumerable.Range(0, 2).All(i => area(titles[i + 1]).Left - area(titles[i]).Left - Wide(titles[i]) > 4), name + "headings of the colors " + string.Join(" ", titles.Select(b => area(b).Left + "+" + Wide(b))));
                     // The longer caption while a test is running
                     var button = (Button)part("SunriseTest");
@@ -1148,6 +1155,7 @@ namespace UiTest
                     var running = Find<TextOrSymbol>(button).First();
                     Check(((TextBlock)running.Children[0]).Text == Loc.T("UI_Test_Cancel") && running.ShowsSymbol == (Wide((TextBlock)running.Children[0]) > button.ActualWidth - 8) && button.ActualHeight == normal, name + "caption while the test is running " + button.ActualWidth + " " + button.ActualHeight);
                     Check(running.ShowsSymbol == (width == smallest) || width == 470, name + "symbol only in a narrow button");
+                    CheckHints(control, name);
                     if (width < 1000) { SavePage(control, folder, "narrow-" + language + "-" + width); }
                     button.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding("SunriseTestText"));
                     Pump();
@@ -1168,6 +1176,22 @@ namespace UiTest
             }
             window.Width = before;
             Pump();
+        }
+
+        /// <summary>Text and info symbol share one tooltip, are never cut off and stay within their card; no setting itself explains anything.</summary>
+        internal static void CheckHints(SettingsControl control, string name)
+        {
+            foreach (var hint in Find<HintText>(control).Where(h => h.IsVisible && h.Hint != null))
+            {
+                Check(((string)hint.ToolTip).EndsWith(hint.Hint) && !hint.Caption.IsHitTestVisible && !hint.Symbol.IsHitTestVisible && ToolTipService.GetShowOnDisabled(hint), name + "one tooltip for text and symbol: " + hint.Text);
+                var middle = hint.Caption.TranslatePoint(new Point(hint.Caption.ActualWidth + 4, hint.Caption.ActualHeight / 2), hint);
+                Check(hint.Symbol.IsVisible && VisualTreeHelper.HitTest(hint, middle) != null, name + "also in the gap: " + hint.Text);
+                Check(hint.TextStyle == null || !hint.Caption.IsShortened, name + "text is not cut off: " + hint.Text);
+            }
+            foreach (var box in Find<Slider>(control).Cast<FrameworkElement>().Concat(Find<StepBox>(control)).Concat(Find<ComboBox>(control)).Concat(Find<ListBox>(control)))
+            {
+                Check(box.ToolTip == null || box.Name == "CalibrationKelvinSlider", name + "tooltip on a setting: " + box.ToolTip);
+            }
         }
 
         private static double Wide(TextBlock caption)

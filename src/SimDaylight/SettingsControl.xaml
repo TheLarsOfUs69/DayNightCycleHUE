@@ -192,14 +192,14 @@
                                         <StackPanel x:Name="SunriseGroup">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" />
-                                                <TextBlock Text="{loc:Loc UI_Sunrise}" Style="{StaticResource Sub}" Margin="0" />
+                                                <loc:HintText x:Name="SunriseHeading" Text="{loc:Loc UI_Sunrise}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Sunrise_Hint}" />
                                             </StackPanel>
                                             <!-- The three gaps share the space of the group; two of them are around the fields of the glow -->
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
                                                     <TextBlock Text="{loc:Loc UI_Column_Time}" Style="{StaticResource TimeHead}" />
-                                                    <loc:StepBox Format="Time" Text="{Binding Sunrise}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
+                                                    <loc:StepBox Format="Time" Text="{Binding Sunrise}" Style="{StaticResource TimeBox}" />
                                                 </StackPanel>
                                                 <!-- The glow needs both color switches -->
                                                 <Grid Grid.Column="1" IsEnabled="{Binding Settings.ColorEnabled, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
@@ -207,23 +207,23 @@
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowStart}" Style="{StaticResource TimeHead}" />
-                                                            <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunriseGlowStart}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
+                                                            <loc:StepBox Format="Time" Text="{Binding SunriseGlowStart}" Style="{StaticResource TimeBox}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="3">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowEnd}" Style="{StaticResource TimeHead}" />
-                                                            <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunriseGlowEnd}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
+                                                            <loc:StepBox Format="Time" Text="{Binding SunriseGlowEnd}" Style="{StaticResource TimeBox}" />
                                                         </StackPanel>
                                                     </Grid>
                                                 </Grid>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="{loc:Loc UI_Column_RampUp}" Style="{StaticResource TimeHead}" />
-                                                    <loc:StepBox Format="Ramp" Text="{Binding RampUpText}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_RampUp_Tooltip}" />
+                                                    <loc:StepBox Format="Ramp" Text="{Binding RampUpText}" Style="{StaticResource TimeBox}" />
                                                 </StackPanel>
                                             </Grid>
                                             <!-- Also without the color control -->
-                                            <Grid Margin="0,8,0,0" Background="Transparent" ToolTip="{loc:Loc UI_Dawn_Tooltip}">
+                                            <Grid Margin="0,8,0,0">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
-                                                <TextBlock Text="{loc:Loc UI_Dawn}" Style="{StaticResource Label}" />
+                                                <loc:HintText Text="{loc:Loc UI_Dawn}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Dawn_Hint}" />
                                                 <Slider x:Name="DawnSlider" Grid.Column="1" Minimum="5" Maximum="120" LargeChange="5" Value="{Binding Dawn}" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Dawn, StringFormat={}{0} min}" Style="{StaticResource Value}" />
                                             </Grid>
@@ -231,14 +231,14 @@
                                         <StackPanel x:Name="SunsetGroup">
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" />
-                                                <TextBlock Text="{loc:Loc UI_Sunset}" Style="{StaticResource Sub}" Margin="0" />
+                                                <loc:HintText x:Name="SunsetHeading" Text="{loc:Loc UI_Sunset}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Sunset_Hint}" />
                                             </StackPanel>
                                             <!-- The three gaps share the space of the group; two of them are around the fields of the glow -->
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
                                                     <TextBlock Text="{loc:Loc UI_Column_Time}" Style="{StaticResource TimeHead}" />
-                                                    <loc:StepBox Format="Time" Text="{Binding Sunset}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Time_Tooltip}" />
+                                                    <loc:StepBox Format="Time" Text="{Binding Sunset}" Style="{StaticResource TimeBox}" />
                                                 </StackPanel>
                                                 <!-- The glow needs both color switches -->
                                                 <Grid Grid.Column="1" IsEnabled="{Binding Settings.ColorEnabled, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
@@ -246,23 +246,23 @@
                                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowStart}" Style="{StaticResource TimeHead}" />
-                                                            <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunsetGlowStart}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
+                                                            <loc:StepBox Format="Time" Text="{Binding SunsetGlowStart}" Style="{StaticResource TimeBox}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="3">
                                                             <TextBlock Text="{loc:Loc UI_Column_GlowEnd}" Style="{StaticResource TimeHead}" />
-                                                            <loc:StepBox Format="Time" MinutesPerStep="5" Text="{Binding SunsetGlowEnd}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_Glow_Tooltip}" />
+                                                            <loc:StepBox Format="Time" Text="{Binding SunsetGlowEnd}" Style="{StaticResource TimeBox}" />
                                                         </StackPanel>
                                                     </Grid>
                                                 </Grid>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="{loc:Loc UI_Column_RampDown}" Style="{StaticResource TimeHead}" />
-                                                    <loc:StepBox Format="Ramp" Text="{Binding RampDownText}" Style="{StaticResource TimeBox}" ToolTip="{loc:Loc UI_RampDown_Tooltip}" />
+                                                    <loc:StepBox Format="Ramp" Text="{Binding RampDownText}" Style="{StaticResource TimeBox}" />
                                                 </StackPanel>
                                             </Grid>
                                             <!-- Also without the color control -->
-                                            <Grid Margin="0,8,0,0" Background="Transparent" ToolTip="{loc:Loc UI_Dusk_Tooltip}">
+                                            <Grid Margin="0,8,0,0">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
-                                                <TextBlock Text="{loc:Loc UI_Dusk}" Style="{StaticResource Label}" />
+                                                <loc:HintText Text="{loc:Loc UI_Dusk}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Dusk_Hint}" />
                                                 <Slider x:Name="DuskSlider" Grid.Column="1" Minimum="5" Maximum="120" LargeChange="5" Value="{Binding Dusk}" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Dusk, StringFormat={}{0} min}" Style="{StaticResource Value}" />
                                             </Grid>
@@ -301,25 +301,27 @@
                                             <RowDefinition Height="30" />
                                             <RowDefinition Height="30" />
                                         </Grid.RowDefinitions>
-                                        <TextBlock Text="{loc:Loc UI_Interval}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Interval_Tooltip}" />
-                                        <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" ToolTip="{loc:Loc UI_Interval_Tooltip}" />
+                                        <loc:HintText Text="{loc:Loc UI_Interval}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Interval_Hint}" />
+                                        <Slider Grid.Column="1" Minimum="1" Maximum="60" Value="{Binding Settings.IntervalSeconds}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Settings.IntervalSeconds, StringFormat={}{0} s}" Style="{StaticResource Value}" />
                                         <!-- This fade ends at the interval -->
-                                        <TextBlock Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Fade_Tooltip}" />
-                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="{Binding Settings.IntervalSeconds, Mode=OneWay}" LargeChange="1" Value="{Binding Settings.CommandFadeSeconds}" ToolTip="{loc:Loc UI_Fade_Tooltip}" />
+                                        <loc:HintText Grid.Row="1" Text="{loc:Loc UI_Fade}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Fade_Hint}" />
+                                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="{Binding Settings.IntervalSeconds, Mode=OneWay}" LargeChange="1" Value="{Binding Settings.CommandFadeSeconds}" />
                                         <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.CommandFadeSeconds, StringFormat={}{0} s}" Style="{StaticResource Value}" />
-                                        <TextBlock Grid.Row="2" Text="{loc:Loc UI_Transition}" Style="{StaticResource Label}" ToolTip="{loc:Loc UI_Transition_Tooltip}" />
+                                        <loc:HintText Grid.Row="2" Text="{loc:Loc UI_Transition}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Transition_Hint}" />
                                         <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding Settings.TransitionSeconds}"
-                                                TickFrequency="0.5" SmallChange="0.5" LargeChange="1" ToolTip="{loc:Loc UI_Transition_Tooltip}" />
+                                                TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
                                         <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.TransitionText}" Style="{StaticResource Value}" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_TurnOn_Hint}">
                                         <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_TurnOn_Hint}" />
+                                        <TextBlock Style="{StaticResource Info}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <CheckBox x:Name="RepeatCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Repeat_Hint}" />
+                                        <StackPanel Orientation="Horizontal" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_Repeat_Hint}">
+                                            <CheckBox x:Name="RepeatCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" />
+                                            <TextBlock Style="{StaticResource Info}" />
+                                        </StackPanel>
                                         <ComboBox x:Name="RepeatCombo" ItemsSource="{Binding RepeatCounts}" SelectedItem="{Binding Settings.RepeatCount, Mode=TwoWay}" IsEnabled="{Binding Settings.RepeatSwitching}" Width="58" Margin="14,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -352,10 +354,7 @@
                                     <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Minimum}" Style="{StaticResource Label}" />
                                     <Slider Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" LargeChange="1" Value="{Binding Settings.MinimumBrightness}" />
                                     <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.MinimumBrightness, StringFormat={}{0} %}" Style="{StaticResource Value}" />
-                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Left">
-                                        <TextBlock Text="{loc:Loc UI_Smoothing}" Style="{StaticResource Label}" Margin="0" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Smoothing_Hint}" />
-                                    </StackPanel>
+                                    <loc:HintText Grid.Row="4" Grid.ColumnSpan="3" Text="{loc:Loc UI_Smoothing}" Style="{StaticResource LabelHint}" Margin="0" Hint="{loc:Loc UI_Smoothing_Hint}" />
                                     <!-- StepsGrid sets the place -->
                                     <ListBox x:Name="SmoothingSteps" HorizontalAlignment="Left" Style="{StaticResource Steps}" SelectedIndex="{Binding Settings.CurveSmoothing, Mode=TwoWay}">
                                         <ListBoxItem Content="{loc:Loc UI_Smoothing_Off}" />
@@ -407,8 +406,8 @@
                                             <Slider Grid.Row="1" Grid.Column="1" Value="{Binding Settings.LowSunKelvin}" Style="{StaticResource Kelvin}" />
                                             <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.LowSunKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" />
                                             <!-- Without effect while the lights are off at night -->
-                                            <TextBlock Grid.Row="2" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource Label}" IsEnabled="{Binding Settings.IsLitAtNight}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Night_Tooltip}" />
-                                            <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Settings.NightKelvin}" Style="{StaticResource Kelvin}" IsEnabled="{Binding Settings.IsLitAtNight}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Night_Tooltip}" />
+                                            <loc:HintText Grid.Row="2" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Color_Night_Hint}" IsEnabled="{Binding Settings.IsLitAtNight}" />
+                                            <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Settings.NightKelvin}" Style="{StaticResource Kelvin}" IsEnabled="{Binding Settings.IsLitAtNight}" />
                                             <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.NightKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" IsEnabled="{Binding Settings.IsLitAtNight}" />
                                             <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
                                             <Slider Grid.Row="3" Grid.Column="1" Value="{Binding Settings.IdleKelvin}" Style="{StaticResource Kelvin}" />
@@ -428,13 +427,10 @@
                                             <RowDefinition Height="34" />
                                             <RowDefinition Height="38" />
                                         </Grid.RowDefinitions>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                            <TextBlock Text="{loc:Loc UI_Color_Glow}" Style="{StaticResource Sub}" Margin="0" />
-                                            <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Color_Glow_Hint}" />
-                                        </StackPanel>
+                                        <loc:HintText Margin="0,0,0,8" Text="{loc:Loc UI_Color_Glow}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Color_Glow_Hint}" />
                                         <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="{loc:Loc UI_Color_Start}" Style="{StaticResource Sub}" IsEnabled="{Binding HasSunGlow}" />
                                         <TextBlock Grid.Column="3" Grid.ColumnSpan="3" Text="{loc:Loc UI_Color_End}" Style="{StaticResource Sub}" IsEnabled="{Binding HasSunGlow}" />
-                                        <TextBlock Grid.Column="7" Text="{loc:Loc UI_Color_Boost}" Style="{StaticResource Sub}" IsEnabled="{Binding HasSunGlow}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                        <loc:HintText x:Name="BoostHeading" Grid.Column="7" Text="{loc:Loc UI_Color_Boost}" Style="{StaticResource SubHint}" Margin="0,0,0,8" Hint="{loc:Loc UI_Color_Boost_Hint}" IsEnabled="{Binding HasSunGlow}" />
 
                                         <CheckBox x:Name="SunriseCheck" Grid.Row="1" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunrise}" IsChecked="{Binding Settings.SunriseGlow}" />
                                         <!-- Transition between the two colors -->
@@ -454,14 +450,14 @@
                                                 ToolTip="{loc:Loc UI_Color_Test_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
                                         <!-- Without effect while the glow is switched off -->
                                         <Grid Grid.Row="1" Grid.Column="7" IsEnabled="{Binding Settings.SunriseGlow}">
-                                            <CheckBox x:Name="SunriseBoostCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SunriseBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                            <CheckBox x:Name="SunriseBoostCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SunriseBoostEnabled}" />
                                             <loc:StepBox x:Name="SunriseBoostBox" Format="Boost" Text="{Binding Settings.SunriseBoostText}" Style="{StaticResource CellBox}" Width="44" HorizontalAlignment="Right"
-                                                         IsEnabled="{Binding Settings.SunriseBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                                         IsEnabled="{Binding Settings.SunriseBoostEnabled}" />
                                         </Grid>
 
-                                        <loc:ShortText x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" />
+                                        <loc:HintText x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_Bias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" />
                                         <loc:BiasSlider x:Name="SunriseBias" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunriseGlowBias}" StartColor="{Binding Settings.SunriseGlowStartColor}"
-                                                        EndColor="{Binding Settings.SunriseGlowColor}" IsEnabled="{Binding Settings.SunriseGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                                        EndColor="{Binding Settings.SunriseGlowColor}" IsEnabled="{Binding Settings.SunriseGlow}" />
                                         <TextBlock x:Name="SunriseBiasValue" Grid.Row="2" Grid.Column="7" Text="{Binding Settings.SunriseGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
 
                                         <CheckBox x:Name="SunsetCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
@@ -482,14 +478,14 @@
                                                 ToolTip="{loc:Loc UI_Color_Test_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
                                         <!-- Without effect while the glow is switched off -->
                                         <Grid Grid.Row="3" Grid.Column="7" IsEnabled="{Binding Settings.SunsetGlow}">
-                                            <CheckBox x:Name="SunsetBoostCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                            <CheckBox x:Name="SunsetBoostCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SunsetBoostEnabled}" />
                                             <loc:StepBox x:Name="SunsetBoostBox" Format="Boost" Text="{Binding Settings.SunsetBoostText}" Style="{StaticResource CellBox}" Width="44" HorizontalAlignment="Right"
-                                                         IsEnabled="{Binding Settings.SunsetBoostEnabled}" ToolTip="{loc:Loc UI_Color_Boost_Tooltip}" />
+                                                         IsEnabled="{Binding Settings.SunsetBoostEnabled}" />
                                         </Grid>
 
-                                        <loc:ShortText x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Style="{StaticResource Label}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" />
+                                        <loc:HintText x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_Bias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" />
                                         <loc:BiasSlider x:Name="SunsetBias" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunsetGlowBias}" StartColor="{Binding Settings.SunsetGlowStartColor}"
-                                                        EndColor="{Binding Settings.SunsetGlowColor}" IsEnabled="{Binding Settings.SunsetGlow}" ToolTipService.ShowOnDisabled="True" ToolTip="{loc:Loc UI_Color_Bias_Tooltip}" />
+                                                        EndColor="{Binding Settings.SunsetGlowColor}" IsEnabled="{Binding Settings.SunsetGlow}" />
                                         <TextBlock x:Name="SunsetBiasValue" Grid.Row="4" Grid.Column="7" Text="{Binding Settings.SunsetGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
 
                                         <CheckBox x:Name="MenuCheck" Grid.Row="5" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
@@ -500,10 +496,7 @@
                                     </loc:GlowGrid>
                                 </loc:ColumnsPanel>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
-                                    <TextBlock Text="{loc:Loc UI_Color_Lights}" Style="{StaticResource Sub}" Margin="0" />
-                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Color_Lights_Hint}" />
-                                </StackPanel>
+                                <loc:HintText Margin="0,14,0,6" Text="{loc:Loc UI_Color_Lights}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Color_Lights_Hint}" />
                                 <loc:ContentButtonPanel>
                                     <ItemsControl ItemsSource="{Binding ColorLights}" Focusable="False">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -604,10 +597,7 @@
                         <loc:Card x:Name="HueCard" Icon="&#xEA80;" Header="{loc:Loc UI_Section_Hue}" Margin="0,12,0,0" Visibility="{Binding HasHue, Converter={StaticResource BoolToVis}}">
                             <loc:RoomLightsPanel x:Name="HueParts">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                        <TextBlock Text="{loc:Loc UI_Section_Room}" Style="{StaticResource Sub}" Margin="0" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Room_Hint}" />
-                                    </StackPanel>
+                                    <loc:HintText Margin="0,0,0,8" Text="{loc:Loc UI_Section_Room}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Room_Hint}" />
                                     <WrapPanel IsEnabled="{Binding CanUseBridge}">
                                         <ComboBox x:Name="RoomCombo" ItemsSource="{Binding Rooms}" DisplayMemberPath="Name"
                                                   SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" Width="260" Margin="0,0,8,6" />
@@ -615,10 +605,7 @@
                                     </WrapPanel>
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding HasPlugs, Converter={StaticResource BoolToVis}}">
-                                    <DockPanel Margin="0,0,0,8" LastChildFill="False">
-                                        <TextBlock Text="{loc:Loc UI_Section_Plugs}" Style="{StaticResource Sub}" Margin="0" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Plugs_Hint}" />
-                                    </DockPanel>
+                                    <loc:HintText Margin="0,0,0,8" Text="{loc:Loc UI_Section_Plugs}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Plugs_Hint}" />
                                     <TextBlock Text="{loc:Loc UI_Plugs_Warning}" Style="{StaticResource Warn}" Margin="0,0,0,6" />
                                     <ItemsControl ItemsSource="{Binding Plugs}" ItemTemplate="{StaticResource Device}" IsEnabled="{Binding CanUseBridge}" Focusable="False" />
                                 </StackPanel>
@@ -642,8 +629,8 @@
                                     <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
                                     <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
                                     <!-- Without effect while all lights are controlled -->
-                                    <DockPanel IsEnabled="{Binding HasOtherLights}" HorizontalAlignment="Left" Margin="0,14,0,0">
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Hint}" ToolTipService.ShowOnDisabled="True" />
+                                    <DockPanel IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_Lights_Hint}">
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Info}" />
                                         <CheckBox x:Name="OthersCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SwitchOffOthers}">
                                             <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="330" />
                                         </CheckBox>
@@ -660,14 +647,11 @@
                                             <loc:LampRow x:Name="Row" Background="Transparent" HorizontalAlignment="Left" IsFirst="{Binding IsFirst}"
                                                          NameWidth="{Binding LampNameWidth, RelativeSource={RelativeSource AncestorType=loc:SettingsControl}}">
                                                 <TextBlock loc:LampRow.Part="HeadName" Text="{loc:Loc UI_Govee_Name}" Style="{StaticResource Small}" />
-                                                <StackPanel loc:LampRow.Part="HeadSpeed" Orientation="Horizontal">
-                                                    <TextBlock Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource Small}" />
-                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Speed_Hint}" />
-                                                </StackPanel>
-                                                <StackPanel loc:LampRow.Part="HeadUse" Orientation="Horizontal">
-                                                    <TextBlock Text="{loc:Loc UI_Govee_Use}" Style="{StaticResource Small}" />
-                                                    <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Use_Hint}" />
-                                                </StackPanel>
+                                                <loc:HintText loc:LampRow.Part="HeadSpeed" Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource SmallHint}" Hint="{loc:Loc UI_Govee_Speed_Hint}" />
+                                                <loc:HintText loc:LampRow.Part="HeadUse" Text="{loc:Loc UI_Govee_Use}" Style="{StaticResource SmallHint}" Hint="{loc:Loc UI_Govee_Use_Hint}" />
+                                                <!-- Only without headings, behind the settings of the first light -->
+                                                <TextBlock loc:LampRow.Part="InfoUse" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Use_Hint}" Margin="-6,1,14,0" />
+                                                <TextBlock loc:LampRow.Part="InfoSpeed" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Speed_Hint}" Margin="0,1,0,0" />
                                                 <Border loc:LampRow.Part="Dot" Background="Transparent" Padding="0,4,9,4" VerticalAlignment="Center" ToolTip="{Binding StateText}">
                                                     <Ellipse Style="{StaticResource StateDot}" Tag="{Binding State}" />
                                                 </Border>
@@ -716,13 +700,13 @@
                                                     </Button.Style>
                                                 </Button>
                                                 <ListBox loc:LampRow.Part="Use" Style="{StaticResource Steps}" SelectedValue="{Binding Use, Mode=TwoWay}" SelectedValuePath="Tag"
-                                                         VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="{loc:Loc UI_Govee_Use_Hint}">
+                                                         VerticalAlignment="Center" Margin="0,0,14,0">
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Control}" Tag="{x:Static loc:GoveeUse.Control}" Padding="8,0" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_SwitchOff}" Tag="{x:Static loc:GoveeUse.SwitchOff}" Padding="8,0" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Ignore}" Tag="{x:Static loc:GoveeUse.Ignore}" Padding="8,0" />
                                                 </ListBox>
                                                 <ListBox loc:LampRow.Part="Speed" Style="{StaticResource Steps}" SelectedValue="{Binding Speed, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsControlled}"
-                                                         VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{loc:Loc UI_Govee_Speed_Hint}">
+                                                         VerticalAlignment="Center" Margin="0,0,8,0">
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Slow}" Tag="{x:Static loc:GoveeSpeed.Slow}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Normal}" Tag="{x:Static loc:GoveeSpeed.Normal}" />
                                                     <ListBoxItem Content="{loc:Loc UI_Govee_Fast}" Tag="{x:Static loc:GoveeSpeed.Fast}" />
@@ -755,14 +739,8 @@
                             <loc:ColumnsPanel ColumnGap="44">
                                 <StackPanel>
                                     <!-- Never visible: all sliders begin behind this name, even if the correction itself is hidden -->
-                                    <StackPanel x:Name="CalibrationNameSize" Orientation="Horizontal" HorizontalAlignment="Left" Height="0" Visibility="Hidden">
-                                        <TextBlock Text="{loc:Loc UI_Calibration_Correction}" />
-                                        <TextBlock Style="{StaticResource Info}" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource Sub}" Margin="0" />
-                                        <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Lights_Maximum_Hint}" />
-                                    </StackPanel>
+                                    <loc:HintText x:Name="CalibrationNameSize" Text="{loc:Loc UI_Calibration_Correction}" Hint="{loc:Loc UI_Calibration_Correction_Hint}" Height="0" Visibility="Hidden" />
+                                    <loc:HintText Margin="0,0,0,6" Text="{loc:Loc UI_Lights_Maximum}" Style="{StaticResource SubHint}" Hint="{loc:Loc UI_Lights_Maximum_Hint}" />
                                     <ItemsControl x:Name="CalibrationList" ItemsSource="{Binding CalibrationLights}" Focusable="False">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -778,10 +756,7 @@
                                     <!-- Only useful for comparing both systems -->
                                     <Grid x:Name="CorrectionPart" MinHeight="34" Margin="0,10,0,0" Visibility="{Binding HasCorrection, Converter={StaticResource BoolToVis}}">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <TextBlock Text="{loc:Loc UI_Calibration_Correction}" />
-                                            <TextBlock Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Calibration_Correction_Hint}" />
-                                        </StackPanel>
+                                        <loc:HintText VerticalAlignment="Center" Margin="0,0,12,0" Text="{loc:Loc UI_Calibration_Correction}" Hint="{loc:Loc UI_Calibration_Correction_Hint}" />
                                         <Slider x:Name="CorrectionSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Settings.GoveeCorrection}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Settings.GoveeCorrection, StringFormat={}{0} %}" Style="{StaticResource Value}" />
                                     </Grid>

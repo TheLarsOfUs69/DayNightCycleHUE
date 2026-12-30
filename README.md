@@ -29,7 +29,7 @@ lists the sims; a gamepad symbol marks the active one. The round button of an en
 reset and remove it appear when the mouse points at it. For the selected sim, a chart shows brightness and color of the lights
 over 24 hours: the solid line belongs to lights that can show colors, the dashed one to all others. The current time moves through the chart
 while driving and during the day-night cycle test. A screen can only approximate the colors of the lights. All colors of the page
-follow the theme and the accent color of SimHub. Hints are behind the info symbols. Until lights are connected, the page opens on the tab **Connection & Lights**.
+follow the theme and the accent color of SimHub. Explanations appear when the mouse is over an info symbol or the text beside it. Until lights are connected, the page opens on the tab **Connection & Lights**.
 
 ## Behavior
 
@@ -47,6 +47,8 @@ follow the theme and the accent color of SimHub. Hints are behind the info symbo
 - Of the Hue lights, only the selected room, zone, group or entertainment area is touched. Its lights that are not selected are off during the control (can be switched off).
 - Smart plugs and other devices without dimming are never switched unless they are selected individually. Selected ones are
   off during the control and return to their previous state afterwards.
+- With **Switch on lights that are off**, lights that were off before are switched on, and lights switched off by hand while driving go on again within a minute. Without it, lights
+  that are off stay off.
 - Lights that were off before fade out in their current color. They keep their own brightness and color for the next time they are switched on.
 - Running dynamic scenes may not continue exactly as before.
 
@@ -146,9 +148,10 @@ room keep a distance of one second.
 
 If lights or plugs sometimes do not go on or off, **Repeat on/off commands** sends every switching command again, about every
 2 seconds, also when the previous state is restored. A new switching command replaces outstanding repetitions. When SimHub
-closes, only a few seconds remain for them. Dimming commands are not repeated.
+closes, only a few seconds remain for them. Dimming commands are not repeated. During the repetitions, switching by hand is overridden, and some lights may flicker briefly.
+Govee lights do not need this, as they are always checked.
 
-In the fields of a sim, the arrow keys up and down change a time by 30 minutes, a glow time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
+In the fields of a sim, the arrow keys up and down change a time by 5 minutes and a ramp by 0.1; this applies immediately. Typed values
 apply with Enter or when leaving the field.
 
 ### Course of the day
@@ -312,7 +315,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |
 | `Govee\GoveeClient.cs`, `Govee\GoveeHub.cs`, `Govee\GoveeColor.cs` | local interface of Govee, one shared connection with search, colors |
 | `DeviceDialog.xaml(.cs)`, `SettingsControl.Connection.cs`, `RoomLightsPanel.cs`, `LampRow.cs` | popup of the search, tab with the connections |
-| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, fields with a fixed format, color picker |
+| `SettingsControl.xaml(.cs)`, `ColumnsPanel.cs`, `HintText.cs`, `StepBox.cs`, `ColorWheel.cs` | settings page, sections side by side, texts with an info symbol, fields with a fixed format, color picker |
 | `Theme.xaml`, `Card.cs`, `DayChart.cs` | look of the page, sections, chart over 24 hours with the marker |
 | `Models.cs`, `SimulationNames.cs`, `Localization.cs` | settings, readable names, languages |
 | `Updates.cs`, `UpdateMark.cs`, `UpdateDialog.xaml(.cs)` | check, download and installation of updates, dot behind the version, popups |

@@ -68,7 +68,7 @@
     <value>Remote Control</value>
   </data>
   <data name="UI_Connections_Hint" xml:space="preserve">
-    <value>The search looks for Hue Bridges and Govee lamps in the local network. Only if no bridge is found there, the discovery service of Philips (discovery.meethue.com) is asked. Both systems can be used alone or together.</value>
+    <value>Searches the local network. Only if no bridge is found there, the Philips service discovery.meethue.com is asked.</value>
   </data>
   <data name="UI_Connections_None" xml:space="preserve">
     <value>No lights connected yet. The plugin searches for Hue Bridges and Govee lamps in your network at the same time.</value>
@@ -131,7 +131,7 @@
     <value>{detail}  ·  only one bridge possible</value>
   </data>
   <data name="UI_Govee_Hint" xml:space="preserve">
-    <value>The lamps are controlled directly over Wi-Fi, without the Govee cloud. Their previous state is restored after the sim. Scenes and several colors of a light strip cannot be restored.</value>
+    <value>Controlled directly over Wi-Fi, without a cloud. Scenes and multicolored light strips cannot be restored after the sim.</value>
   </data>
   <data name="UI_Govee_Flash" xml:space="preserve">
     <value>Flash</value>
@@ -155,7 +155,7 @@
     <value>Fast</value>
   </data>
   <data name="UI_Govee_Speed_Hint" xml:space="preserve">
-    <value>How many steps the lamp gets while dimming. If it lags behind, choose slow; if you see steps, choose fast.</value>
+    <value>If the lamp lags behind, choose slow. If you see steps, choose fast.</value>
   </data>
   <data name="UI_Govee_Save" xml:space="preserve">
     <value>Apply name (Enter)</value>
@@ -167,9 +167,9 @@
     <value>Control</value>
   </data>
   <data name="UI_Govee_Use_Hint" xml:space="preserve">
-    <value>Color: the lamp follows the daylight with its brightness and, if the color control is enabled, with its color.
-Off: the lamp is off as long as the light control is active, also in menus and during a pause. Afterwards it returns to its previous state.
-Ignore: the lamp is never switched.</value>
+    <value>Color: follows the daylight.
+Off: is off during the sim.
+Ignore: is never switched.</value>
   </data>
   <data name="UI_Govee_Control" xml:space="preserve">
     <value>Color</value>
@@ -184,7 +184,7 @@ Ignore: the lamp is never switched.</value>
     <value>Light Calibration</value>
   </data>
   <data name="UI_Calibration_Hint" xml:space="preserve">
-    <value>For adjusting lights of different strength to each other. While it is enabled, all controlled lights show the chosen color or white with their maximum brightness, also while driving. Lights without colors are off while a color is chosen, and everything that is off during the sim is also off here. It ends when you change the tab or leave this page.</value>
+    <value>Shows the same color on all controlled lights, so that you can match them to each other. Ends when you leave the tab.</value>
   </data>
   <data name="UI_Calibration_Switch" xml:space="preserve">
     <value>Show the chosen color or white on the controlled lights</value>
@@ -193,7 +193,7 @@ Ignore: the lamp is never switched.</value>
     <value>Govee Color Correction</value>
   </data>
   <data name="UI_Calibration_Correction_Hint" xml:space="preserve">
-    <value>Without correction, Govee lamps show colors paler than Hue lights. Choose a color and move the slider until both look the same. White tones are not affected.</value>
+    <value>Makes Govee colors stronger, so that they match Hue. White tones stay the same.</value>
   </data>
   <data name="UI_Calibration_Red" xml:space="preserve">
     <value>Red</value>
@@ -220,7 +220,7 @@ Ignore: the lamp is never switched.</value>
     <value>Max. Brightness</value>
   </data>
   <data name="UI_Lights_Maximum_Hint" xml:space="preserve">
-    <value>Reduces every brightness of a light, so that lights of different strength look equally bright. The values always apply, not only during the calibration. The state before the sim is restored unchanged.</value>
+    <value>Matches lights of different strength. Always applies, not only during the calibration.</value>
   </data>
   <data name="Govee_Answers" xml:space="preserve">
     <value>Reachable</value>
@@ -259,7 +259,7 @@ Ignore: the lamp is never switched.</value>
     <value>Remove</value>
   </data>
   <data name="UI_Room_Hint" xml:space="preserve">
-    <value>Select the room, zone, group or entertainment area that contains all lights of your sim room. The state of exactly these lights is saved when a sim starts and restored afterwards. All other lights are never touched.</value>
+    <value>Room, zone, group or entertainment area of your sim room. Lights outside of it are never switched.</value>
   </data>
   <data name="UI_Room_Reload" xml:space="preserve">
     <value>Reload</value>
@@ -274,10 +274,10 @@ Ignore: the lamp is never switched.</value>
     <value>Flash lights</value>
   </data>
   <data name="UI_Lights_Hint" xml:space="preserve">
-    <value>The other lights are off as long as the light control is active, also in menus and during a pause. Afterwards they return to their previous state.</value>
+    <value>They are off during the sim and return to their previous state afterwards.</value>
   </data>
   <data name="UI_Plugs_Hint" xml:space="preserve">
-    <value>Selected devices are switched off when the light control starts and return to their previous state when it ends. Devices that are not selected are never switched. This does not depend on the switch for the other lights.</value>
+    <value>Selected devices are off during the sim and return to their previous state afterwards.</value>
   </data>
   <data name="UI_Plugs_Warning" xml:space="preserve">
     <value>Do not select a plug that powers the PC, a monitor, the rig, the router or the Hue Bridge.</value>
@@ -288,8 +288,18 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Sunrise" xml:space="preserve">
     <value>Sunrise</value>
   </data>
+  <data name="UI_Sunrise_Hint" xml:space="preserve">
+    <value>Time: sunrise in the sim.
+Glow: period of the sunrise glow, moves along with the sunrise.
+Ramp-Up: how quickly it gets bright. 1 is natural, higher is faster.</value>
+  </data>
   <data name="UI_Sunset" xml:space="preserve">
     <value>Sunset</value>
+  </data>
+  <data name="UI_Sunset_Hint" xml:space="preserve">
+    <value>Time: sunset in the sim.
+Glow: period of the sunset glow, moves along with the sunset.
+Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   </data>
   <data name="UI_Legend_Color" xml:space="preserve">
     <value>Color lights</value>
@@ -306,23 +316,11 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Column_GlowEnd" xml:space="preserve">
     <value>Glow End</value>
   </data>
-  <data name="UI_Glow_Tooltip" xml:space="preserve">
-    <value>The color lights show the glow between these times if it is switched on under Color Control. The end must be after the start. Both move along with sunrise or sunset. If the lights are off at night, the glow switches the color lights on before dawn and keeps them on after dusk; all other lights only follow the daylight. Arrow keys up and down: 5 minutes later or earlier.</value>
-  </data>
   <data name="UI_Column_RampUp" xml:space="preserve">
     <value>Ramp-Up</value>
   </data>
   <data name="UI_Column_RampDown" xml:space="preserve">
     <value>Ramp-Down</value>
-  </data>
-  <data name="UI_Time_Tooltip" xml:space="preserve">
-    <value>Arrow keys up and down: 30 minutes later or earlier.</value>
-  </data>
-  <data name="UI_RampUp_Tooltip" xml:space="preserve">
-    <value>How quickly it gets bright in the morning (0 to 2). 1 is the natural course, higher values are brighter soon after sunrise. Arrow keys up and down: 0.1 more or less.</value>
-  </data>
-  <data name="UI_RampDown_Tooltip" xml:space="preserve">
-    <value>How quickly it gets dark in the evening (0 to 2). 1 is the natural course, with higher values it is darker earlier. Arrow keys up and down: 0.1 more or less.</value>
   </data>
   <data name="UI_Dawn" xml:space="preserve">
     <value>Dawn</value>
@@ -330,14 +328,14 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Dusk" xml:space="preserve">
     <value>Dusk</value>
   </data>
-  <data name="UI_Dawn_Tooltip" xml:space="preserve">
-    <value>How many minutes before sunrise it begins to get light (5 to 120). The day itself stays the same. At first, the value follows from the length of the day; resetting the sim restores this.</value>
+  <data name="UI_Dawn_Hint" xml:space="preserve">
+    <value>How many minutes before sunrise it begins to get light.</value>
   </data>
-  <data name="UI_Dusk_Tooltip" xml:space="preserve">
-    <value>How many minutes after sunset it is dark (5 to 120). The day itself stays the same. At first, the value follows from the length of the day; resetting the sim restores this.</value>
+  <data name="UI_Dusk_Hint" xml:space="preserve">
+    <value>How many minutes after sunset it is completely dark.</value>
   </data>
   <data name="UI_Color_Tooltip" xml:space="preserve">
-    <value>Adjust the color in this sim, too. If it is gray, the lights keep their current color and are only dimmed. Only available while the color control is switched on.</value>
+    <value>Adjust the color in this sim. Gray: the lights are only dimmed.</value>
   </data>
   <data name="UI_Simulation_Reset" xml:space="preserve">
     <value>Reset to default values</value>
@@ -349,7 +347,7 @@ Ignore: the lamp is never switched.</value>
     <value>No sim yet. It is added as soon as it is selected in SimHub.</value>
   </data>
   <data name="UI_Simulations_Hint" xml:space="preserve">
-    <value>The lights are only controlled for sims that are switched on here. A new sim is added automatically as soon as it is selected in SimHub and is switched off at first. The gamepad symbol marks the sim currently selected in SimHub. Click a sim to see its times; point at it to reset or remove it.</value>
+    <value>Only sims that are switched on are controlled. New sims appear automatically as soon as you select them in SimHub and are off at first.</value>
   </data>
   <data name="UI_Brightness_Day" xml:space="preserve">
     <value>Day</value>
@@ -364,7 +362,7 @@ Ignore: the lamp is never switched.</value>
     <value>Lowest visible brightness</value>
   </data>
   <data name="UI_Brightness_Hint" xml:space="preserve">
-    <value>Night at 0 % switches the lights off: they first dim to the lowest visible brightness and then go off. Set it to the value below which your lights no longer get visibly darker.</value>
+    <value>Night at 0 % switches the lights off. Below the lowest visible brightness, your lights no longer get noticeably darker.</value>
   </data>
   <data name="UI_Smoothing" xml:space="preserve">
     <value>Light curve smoothing</value>
@@ -379,7 +377,7 @@ Ignore: the lamp is never switched.</value>
     <value>Strong</value>
   </data>
   <data name="UI_Smoothing_Hint" xml:space="preserve">
-    <value>Finds corners in the course of the brightness, e.g. where a light boost begins or ends, and rounds them. The lights only get brighter there, never darker, and go on and off at the same times. Strong is softer, but also brighter around the corners. The chart shows the result. Applies to all sims.</value>
+    <value>Rounds corners in the course of the brightness. The lights get a little brighter there, never darker.</value>
   </data>
   <data name="UI_Interval" xml:space="preserve">
     <value>Interval of the commands</value>
@@ -387,35 +385,35 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Fade" xml:space="preserve">
     <value>Fade of the commands</value>
   </data>
-  <data name="UI_Interval_Tooltip" xml:space="preserve">
-    <value>Distance of the commands while driving.</value>
+  <data name="UI_Interval_Hint" xml:space="preserve">
+    <value>Time between two commands while driving.</value>
   </data>
-  <data name="UI_Fade_Tooltip" xml:space="preserve">
-    <value>How long each command fades while driving; at most the interval. If it is as long as the interval, the light changes without a pause.</value>
+  <data name="UI_Fade_Hint" xml:space="preserve">
+    <value>Length of the fade of each command. As long as the interval: the light changes without a pause.</value>
   </data>
   <data name="UI_Transition" xml:space="preserve">
     <value>Menu transition</value>
   </data>
-  <data name="UI_Transition_Tooltip" xml:space="preserve">
-    <value>Fade of brightness and color outside of the race (pausing, menu, start and end).</value>
+  <data name="UI_Transition_Hint" xml:space="preserve">
+    <value>Fade at start, end, pause and menu.</value>
   </data>
   <data name="UI_TurnOn" xml:space="preserve">
     <value>Switch on lights that are off</value>
   </data>
   <data name="UI_TurnOn_Hint" xml:space="preserve">
-    <value>If switched on, lights switched off by hand while driving are also switched on again within a minute. If switched off, lights that are off stay off.</value>
+    <value>Also switches on lights that were off before or have been switched off by hand while driving.</value>
   </data>
   <data name="UI_Color_Enabled" xml:space="preserve">
     <value>Adjust the color to the time of day</value>
   </data>
   <data name="UI_Color_Hint" xml:space="preserve">
-    <value>If switched off, the lights keep their current color and are only dimmed. The colors apply to all sims; the round color button in the sim list determines which of them use the color control.</value>
+    <value>Applies to all sims with the colorful button in the sim list. If switched off, the lights are only dimmed.</value>
   </data>
   <data name="UI_Color_Lights" xml:space="preserve">
     <value>Lights</value>
   </data>
   <data name="UI_Color_Lights_Hint" xml:space="preserve">
-    <value>Lights without a checkmark are only dimmed. Every light shows the colors as well as it can.</value>
+    <value>Lights without a checkmark are only dimmed.</value>
   </data>
   <data name="UI_Color_White" xml:space="preserve">
     <value>White Tones</value>
@@ -423,8 +421,8 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Color_LowSun" xml:space="preserve">
     <value>Sunrise and sunset</value>
   </data>
-  <data name="UI_Color_Night_Tooltip" xml:space="preserve">
-    <value>White tone while the lights stay on at night. Only has an effect if the brightness for the night is above 0 %.</value>
+  <data name="UI_Color_Night_Hint" xml:space="preserve">
+    <value>Only has an effect if the brightness for the night is above 0 %.</value>
   </data>
   <data name="UI_Color_Glow" xml:space="preserve">
     <value>Glow</value>
@@ -441,17 +439,17 @@ Ignore: the lamp is never switched.</value>
   <data name="UI_Color_Boost" xml:space="preserve">
     <value>Light Boost</value>
   </data>
-  <data name="UI_Color_Boost_Tooltip" xml:space="preserve">
-    <value>Multiplies the calculated brightness of the color lights during the glow (1 to 10). 1 changes nothing, 2 is twice as bright. Never brighter than the brightness set for the day. Arrow keys up and down: 0.1 more or less.</value>
+  <data name="UI_Color_Boost_Hint" xml:space="preserve">
+    <value>Makes the color lights brighter during the glow, e.g. 2 = twice as bright. Never brighter than during the day.</value>
   </data>
   <data name="UI_Color_Bias" xml:space="preserve">
     <value>Glow bias</value>
   </data>
-  <data name="UI_Color_Bias_Tooltip" xml:space="preserve">
-    <value>When the start color changes into the end color (20 to 80 % of the glow). The bar shows the glow from its start to its end, the line is in the middle of the change. Both colors are always fully reached.</value>
+  <data name="UI_Color_Bias_Hint" xml:space="preserve">
+    <value>When the start color changes into the end color.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
-    <value>Only for lights that can show colors. Sunrise and sunset glow are shown between the times in the sim list. They fade in with the start color, change gradually into the end color and fade out; the glow bias determines when the color changes. The menu glow is shown in the menu, during a pause and in a replay.</value>
+    <value>Only for color lights. Sunrise and sunset glow appear at the times of the sim, the menu glow in menu, pause and replay.</value>
   </data>
   <data name="UI_Color_Start" xml:space="preserve">
     <value>Start</value>
@@ -472,10 +470,10 @@ Ignore: the lamp is never switched.</value>
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
-    <value>All controlled lights run through the sunrise or sunset of the active sim in fast motion, including the times of the glow, with the set brightness, colors and boost. It starts again and again until you cancel, even while a sim is running. Changed settings apply immediately.</value>
+    <value>Shows the sunrise or sunset of the active sim in fast motion until you cancel.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
-    <value>The selected color lights show the menu glow with the brightness for menu, pause and replay until you cancel, even while a sim is running.</value>
+    <value>Shows the menu glow until you cancel.</value>
   </data>
   <data name="UI_Color_Preview" xml:space="preserve">
     <value>The selected color lights show the color while this window is open, even while a sim or a test is running.</value>
@@ -553,10 +551,10 @@ Ignore: the lamp is never switched.</value>
     <value>Repeat on/off commands</value>
   </data>
   <data name="UI_Repeat_Hint" xml:space="preserve">
-    <value>Only switch this on if Hue lights or plugs sometimes do not go on or off. Every switching command is then repeated about every 2 seconds, as often as set beside it; during this time, switching by hand is overridden. Some lights may flicker briefly. Govee lights do not need this: they are always checked.</value>
+    <value>Only needed if Hue lights or plugs sometimes do not react. Some lights may flicker briefly.</value>
   </data>
   <data name="UI_Test_Hint" xml:space="preserve">
-    <value>Runs through 24 hours in fast motion with the real lights, starting at 16:00, using the times of the active sim. The night is cut short to about 5 seconds. Changed settings apply immediately. Afterwards, the previous state of the lights is restored. Not available while a sim is running.</value>
+    <value>Shows 24 hours of the active sim in fast motion with your real lights. Not available while a sim is running.</value>
   </data>
   <data name="UI_Test_Start" xml:space="preserve">
     <value>Start Test</value>

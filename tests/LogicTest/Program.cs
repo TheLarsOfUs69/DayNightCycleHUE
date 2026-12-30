@@ -751,6 +751,24 @@ namespace LogicTest
                 Check(!Regex.IsMatch(pair.Value + " " + german, @"\b(games?|simulation(s|en)?|spiel(e|s|en)?)\b", RegexOptions.IgnoreCase), "always \"sim\" instead of game or simulation: " + pair.Key);
             }
 
+            // Explanations (_Hint) are only shown by a text with its info symbol, controls without a text have a short _Tooltip.
+            foreach (var pair in en.Concat(de).Where(p => p.Key.EndsWith("_Hint") || p.Key.EndsWith("_Tooltip")))
+            {
+                Check(pair.Value.Split('\n').All(line => line.Length <= 135), "short tooltip " + pair.Key + ": " + pair.Value.Length);
+                Check(!Regex.IsMatch(pair.Value, "arrow key|pfeiltaste", RegexOptions.IgnoreCase), "no hint for the arrow keys: " + pair.Key);
+            }
+            foreach (var file in Directory.GetFiles(source, "*.xaml"))
+            {
+                foreach (Match m in Regex.Matches(File.ReadAllText(file), "<(?<type>[\\w:]+)(?<rest>[^<>]*\\{loc:Loc (?<key>\\w+_(Hint|Tooltip))\\}[^<>]*)>"))
+                {
+                    var rest = m.Groups["rest"].Value;
+                    var asTip = Regex.IsMatch(rest, "ToolTip=\"\\{loc:Loc \\w+_Hint\\}\"");
+                    var hasSymbol = rest.Contains("{StaticResource HintRow}") || rest.Contains("{StaticResource Info}");
+                    Check(!asTip || hasSymbol, "explanation without an info symbol: " + m.Value);
+                    Check(!Regex.IsMatch(rest, "(Hint|Info)=\"\\{loc:Loc \\w+(?<!_Hint)\\}\""), "wrong kind of text: " + m.Value);
+                }
+            }
+
             // Every key used in the source must exist, and every entry must be used.
             var used = new HashSet<string>(Enum.GetNames(typeof(HueError)).Select(e => "Error_" + e).Concat(Enum.GetNames(typeof(GoveeError)).Select(e => "Govee_" + e)));
             foreach (var file in Directory.GetFiles(source, "*.*", SearchOption.TopDirectoryOnly).Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml")))

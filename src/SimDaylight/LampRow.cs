@@ -6,12 +6,12 @@ using System.Windows.Controls;
 
 namespace User.SimDaylightPlugin
 {
-    public enum LampPart { Dot, Name, Edit, Flash, Use, Speed, Remove, HeadName, HeadUse, HeadSpeed }
+    public enum LampPart { Dot, Name, Edit, Flash, Use, Speed, Remove, HeadName, HeadUse, HeadSpeed, InfoUse, InfoSpeed }
 
     /// <summary>
     /// Row of a Govee light with its settings. The parts have the same position in all rows, as the width of the name is given from outside (that of the
     /// longest one) and all others have the same content. The first row also has the headings. If there is not enough space, use and speed are in a second
-    /// line without headings, or in one line each.
+    /// line without headings, or in one line each. The first row then has the info symbols of the headings behind use and speed.
     /// </summary>
     public sealed class LampRow : Panel
     {
@@ -53,11 +53,18 @@ namespace User.SimDaylightPlugin
             var width = available.Width;
             var buttons = WidthOf(LampPart.Dot, LampPart.Edit, LampPart.Flash, LampPart.Remove);
             double use = WidthOf(LampPart.Use), speed = WidthOf(LampPart.Speed);
-            Lines = NameWidth + buttons + use + speed <= width ? 1 : use + speed <= width ? 2 : 3;
+            // All rows keep the space for the symbols, so that they stay in line.
+            double useInfo = use + WidthOf(LampPart.InfoUse), speedInfo = speed + WidthOf(LampPart.InfoSpeed);
+            Lines = NameWidth + buttons + use + speed <= width ? 1 : useInfo + speedInfo <= width ? 2 : 3;
             _name = Math.Max(0, Math.Min(NameWidth, width - buttons));
-            _indent = Math.Max(0, Math.Min(WidthOf(LampPart.Dot), width - (Lines == 2 ? use + speed : Math.Max(use, speed))));
+            _indent = Math.Max(0, Math.Min(WidthOf(LampPart.Dot), width - (Lines == 2 ? useInfo + speedInfo : Math.Max(useInfo, speedInfo))));
             Child(LampPart.Name).Measure(new Size(_name, double.PositiveInfinity));
 
+            foreach (var info in new[] { LampPart.InfoUse, LampPart.InfoSpeed }.Select(Child))
+            {
+                var visibility = IsFirst && Lines > 1 ? Visibility.Visible : Visibility.Hidden;
+                if (info.Visibility != visibility) { info.Visibility = visibility; }
+            }
             _head = 0;
             foreach (var head in new[] { LampPart.HeadName, LampPart.HeadUse, LampPart.HeadSpeed }.Select(Child))
             {
@@ -83,6 +90,11 @@ namespace User.SimDaylightPlugin
                 x += width;
             };
             Action<LampPart> head = part => Child(part).Arrange(new Rect(x, 0, WidthOf(part), _head));
+            Action<LampPart> info = part =>
+            {
+                if (Lines > 1) { place(part); }
+                else { Child(part).Arrange(new Rect()); }
+            };
             Action nextLine = () =>
             {
                 x = _indent;
@@ -101,9 +113,11 @@ namespace User.SimDaylightPlugin
             }
             head(LampPart.HeadUse);
             place(LampPart.Use);
+            info(LampPart.InfoUse);
             if (Lines > 2) { nextLine(); }
             head(LampPart.HeadSpeed);
             place(LampPart.Speed);
+            info(LampPart.InfoSpeed);
             if (Lines == 1) { place(LampPart.Remove); }
             return final;
         }

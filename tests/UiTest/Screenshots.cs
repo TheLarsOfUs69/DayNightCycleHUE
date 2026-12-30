@@ -13,19 +13,67 @@ using System.Windows.Media.Imaging;
 using Newtonsoft.Json;
 using User.SimDaylightPlugin;
 using User.SimDaylightPlugin.Govee;
+using User.SimDaylightPlugin.Hue;
 
 namespace UiTest
 {
     /// <summary>
-    /// Pictures for the README with the real settings. The bridge is only read once for the names of rooms and lights;
+    /// Pictures for the README with the real settings of sims, colors and timing, but an invented room with invented lights. The bridge is never asked;
     /// the drive that is shown is simulated with lights in memory, so no real light is switched.
     /// </summary>
     internal static class Screenshots
     {
-        private const string HiddenIp = "192.168.x.x";
+        private const string HiddenIp = "192.xxx.xxx.xxx";
         private const double Scale = 1.5;
         /// <summary>Time of day in the simulated drive: shortly before sunset, so that the glow is visible.</summary>
         private const int MinutesBeforeSunset = 15;
+
+        private static readonly HueRoom Room = new HueRoom { Id = "room", Name = "Mancave" };
+        private const string LampName = "Simrig Bias Light";
+        private static readonly List<HueLight> Lights = new List<HueLight>
+        {
+            Light("Desk Left", LightKind.Dimming),
+            Light("Desk Right", LightKind.Dimming),
+            Light("Ceiling", LightKind.White),
+            Light("Ambient Sim Left", LightKind.Color),
+            Light("Ambient Sim Right", LightKind.Color),
+            Light("Backlight Monitors", LightKind.White),
+            Light("Window Light", LightKind.Switch)
+        };
+
+        private static HueLight Light(string name, LightKind kind)
+        {
+            var light = new HueLight { Id = "light " + name, DeviceId = "device " + name, Name = name };
+            if (kind != LightKind.Switch) { light.Brightness = 50; }
+            if (kind == LightKind.White || kind == LightKind.Color)
+            {
+                light.MirekMin = 153;
+                light.MirekMax = kind == LightKind.Color ? 500 : 454;
+            }
+            if (kind == LightKind.Color) { light.X = light.Y = 0.4; }
+            return light;
+        }
+
+        /// <summary>Replaces everything that belongs to the real room.</summary>
+        private static void Invent(PluginSettings settings)
+        {
+            settings.BridgeIp = HiddenIp;
+            settings.BridgeId = "bridge";
+            settings.BridgeName = "Hue Bridge";
+            settings.BridgeCertificate = "";
+            settings.ProtectedKey = "x";
+            Room.Children = new HashSet<string>(Lights.Select(l => l.DeviceId));
+            settings.RoomId = Room.Id;
+            settings.RoomName = Room.Name;
+            settings.WholeRoom = false;
+            settings.LightIds = Lights.Where(l => l.CanDim).Select(l => l.Id).ToList();
+            settings.PlugIds = Lights.Where(l => !l.CanDim).Select(l => l.Id).ToList();
+            settings.ColorExcludedIds = new List<string>();
+            settings.LightMaximums = new Dictionary<string, int>();
+            // One lamp with the real maximum
+            var maximum = settings.GoveeLamps.Select(l => l.MaxBrightness).DefaultIfEmpty(100).First();
+            settings.GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "00:00:00:00:00:00:00:01", Model = "H6008", Name = LampName, MaxBrightness = maximum } };
+        }
 
         public static int Create(Application app, string settingsFile, string folder)
         {
@@ -33,21 +81,16 @@ namespace UiTest
             JsonConvert.PopulateObject(File.ReadAllText(settingsFile), plugin.Settings);
             var settings = plugin.Settings;
             settings.Normalize();
-            if (!settings.IsHueConfigured) { return Fail("The plugin is not set up on this PC."); }
-            var secrets = settings.GoveeLamps.SelectMany(l => new[] { l.Id, l.Address }).Concat(new[] { settings.BridgeIp, settings.BridgeId, settings.BridgeCertificate, settings.ProtectedKey }).Where(s => !string.IsNullOrEmpty(s)).ToList();
-
-            Tuple<List<User.SimDaylightPlugin.Hue.HueRoom>, List<User.SimDaylightPlugin.Hue.HueLight>> data;
-            try { data = Task.Run(() => plugin.LoadRoomsAsync(new CancellationTokenSource(15000).Token)).Result; }
-            catch (AggregateException ex) { return Fail("The bridge could not be read: " + ex.GetBaseException().GetType().Name); }
-
-            // Replaced before anything is drawn.
-            settings.BridgeIp = HiddenIp;
-            if (Regex.IsMatch(settings.BridgeName, "[0-9A-Fa-f]{6}")) { settings.BridgeName = "Hue Bridge"; }
+            // Nothing of it may be visible, not even the names.
+            var secrets = settings.GoveeLamps.SelectMany(l => new[] { l.Id, l.Address, l.Name })
+                .Concat(new[] { settings.BridgeIp, settings.BridgeId, settings.BridgeCertificate, settings.ProtectedKey, settings.RoomName })
+                .Where(s => !string.IsNullOrEmpty(s) && s != Room.Name && s != LampName).ToList();
+            Invent(settings);
             settings.Enabled = true;
 
             var bridge = new LogicTest.FakeBridge();
-            bridge.Rooms.AddRange(data.Item1);
-            bridge.Lights.AddRange(data.Item2);
+            bridge.Rooms.Add(Room);
+            bridge.Lights.AddRange(Lights);
             var sim = settings.Simulations.FirstOrDefault(s => s.Enabled && s.UseColor) ?? settings.Simulations.FirstOrDefault(s => s.Enabled);
             if (sim == null) { return Fail("No sim is switched on."); }
             plugin.ActivateSimulation(sim.Simulation);
@@ -80,7 +123,7 @@ namespace UiTest
             control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
             // The page adds SimHub's editor itself only within SimHub.
             ((ContentControl)control.FindName("ActionEditorHost")).Content = ActionEditor.Create("SimDaylight.ToggleActive", Loc.T("UI_Button_Toggle"));
-            control.ShowRooms(data.Item1, data.Item2);
+            control.ShowRooms(new List<HueRoom> { Room }, Lights);
             var window = new Window { Content = control, Width = 1000, Height = 900, Left = 20, Top = 20 };
             window.Show();
             var tabs = (TabControl)control.FindName("MainTabs");
@@ -97,7 +140,7 @@ namespace UiTest
                 for (var i = 0; i < 3; i++) { Program.Pump(); }
 
                 var texts = Texts(control).ToList();
-                if (texts.Any(t => secrets.Any(t.Contains) || Regex.IsMatch(t, @"\b\d{1,3}(\.\d{1,3}){3}\b"))) { return Fail("An address or ID is visible on the page: " + parts[0]); }
+                if (texts.Any(t => secrets.Any(t.Contains) || Regex.IsMatch(t, @"\b\d{1,3}(\.\d{1,3}){3}\b"))) { return Fail("An address, ID or real name is visible on the page: " + parts[0]); }
                 if (control.HasBridgeError || !control.IsBridgeOk || control.HeadColor == null) { return Fail("The page does not show the normal state: " + parts[0]); }
                 if (control.IsCalibrating != (parts[0] == "calibration")) { return Fail("The calibration is not shown correctly: " + parts[0]); }
                 pictures.Add(parts[0], Draw(control));

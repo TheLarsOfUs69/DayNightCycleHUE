@@ -14,9 +14,9 @@
 - The version is maintained only in `SimDaylight.csproj` (shown on the tab "About"). Raise it once per push that changes the
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
 - Every release gets new screenshots in the README: run `tools/screenshots.ps1` after raising the version, look at all five pictures (settings, color, connections, calibration, about; the one of the calibration is always included, decided by the user) and commit them with
-  the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings in English; the
-  user allows the names of their rooms and lights there. The address of the bridge is always hidden. "los+" includes them, but ask before uploading if
-  something private is visible that was not there before, e.g. a new room or light.
+  the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings of the
+  sims in English, but an invented room with invented lights (`tests/UiTest/Screenshots.cs`, names decided by the user): never show real names or addresses there. "los+" includes them, but ask before
+  uploading if something private is visible.
 - A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/SimDaylight/`, approved by the user).
   `tools/gallery.ps1` creates it, called by `tools/screenshots.ps1`; never edit it by hand. Everything in `docs` is public there.
 - Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
@@ -38,7 +38,7 @@
 
 ## Updates and publication
 
-- The repository is public: never commit private data (real addresses, keys, names of lights or rooms; exception: names in the
+- The repository is public: never commit private data (real addresses, keys, names of lights or rooms, also not in the
   screenshots of the README). License: PolyForm Strict 1.0.0 with an
   additional permission for streams and videos (decided by the user: nobody may change, redistribute or sell the plugin).
 - The update reads the releases of this repository. It needs the tag `v<version>`, exactly one ZIP and the structure made by `tools/release.ps1`; changing

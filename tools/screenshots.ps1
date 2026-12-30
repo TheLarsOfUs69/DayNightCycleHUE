@@ -1,6 +1,6 @@
 # Replaces the pictures of the README (docs\screenshots) with new ones of the current version and the settings of this PC.
-# The bridge is only read, no light is switched. Its address is replaced before drawing; names of rooms and lights stay visible:
-# look at the pictures before committing them. Nothing is replaced if something fails.
+# Room, lights and address of the bridge are invented (tests\UiTest\Screenshots.cs); the bridge is not asked and no light is switched.
+# Look at the pictures before committing them. Nothing is replaced if something fails.
 param([string]$SimHubPath = 'C:\Program Files (x86)\SimHub')
 
 $ErrorActionPreference = 'Stop'

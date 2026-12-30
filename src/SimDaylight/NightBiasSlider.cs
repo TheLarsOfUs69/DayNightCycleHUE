@@ -104,6 +104,15 @@ namespace User.SimDaylightPlugin
             return Frozen(stops);
         }
 
+        /// <summary>The three colors with equal shares.</summary>
+        internal static Brush StepBrush(PluginSettings settings)
+        {
+            return Frozen(new GradientStopCollection
+            {
+                new GradientStop(Parse(settings.NightGlowStartColor), 0), new GradientStop(Parse(settings.NightGlowMiddleColor), 0.5), new GradientStop(Parse(settings.NightGlowEndColor), 1)
+            });
+        }
+
         /// <summary>Strip between two color fields.</summary>
         internal static Brush ChangeBrush(string from, bool isFromOff, string to, bool isToOff)
         {

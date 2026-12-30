@@ -23,6 +23,7 @@ changed yourself are replaced, so keep a copy of them.
 ### Changed
 
 - **Interval of the commands** is now called **Command interval**, **Fade of the commands** is now called **Light transition**.
+- The color fields have no border anymore and get a little brighter under the mouse.
 - **Glow Start** and **Glow End** keep their times when you change the time of sunrise or sunset; until now, both moved along. Only if the sunrise or sunset would no
   longer be within the glow, the start or the end moves to the same time. The other one always stays.
 - **Glow Start** can be at most as late as the sunrise or sunset, **Glow End** at least as late. The same time is allowed. If a glow was completely before or after it, its

@@ -446,6 +446,12 @@ Helligkeit: Regler Nacht. Bei 0 % gibt es keine Nachtfarbe.</value>
   <data name="UI_Color_NightCount" xml:space="preserve">
     <value>Anzahl der Farben</value>
   </data>
+  <data name="UI_Color_NightOne_Tooltip" xml:space="preserve">
+    <value>Eine Farbe für die ganze Nacht</value>
+  </data>
+  <data name="UI_Color_NightThree_Tooltip" xml:space="preserve">
+    <value>Drei Farben mit Übergang</value>
+  </data>
   <data name="UI_Color_Menu" xml:space="preserve">
     <value>Menüfarbe</value>
   </data>

@@ -422,7 +422,7 @@
                                             <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.IdleKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" />
                                         </Grid>
                                     </StackPanel>
-                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top" HasThreeColors="{Binding Settings.NightGlowGradient}">
+                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top">
                                         <!-- Name, start color, connection, end color, gap, test, gap, boost; GlowGrid sets the widths -->
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
@@ -503,32 +503,30 @@
                                             <CheckBox x:Name="NightCheck" Style="{StaticResource ShortSwitch}" Content="{loc:Loc UI_Color_NightGlow}" IsChecked="{Binding Settings.NightGlow}" IsEnabled="{Binding Settings.IsLitAtNight}" />
                                             <Path Style="{StaticResource RowInfo}" />
                                         </loc:HintRow>
-                                        <!-- One color looks like the menu glow, three like the sunset glow with one more field -->
+                                        <!-- One color looks like the menu glow, three have the same width together; GlowGrid sets the widths -->
                                         <Button x:Name="NightField" Tag="NightMiddle" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
                                                 Background="{Binding Settings.NightGlowMiddleColor}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding HasNightField, Converter={StaticResource BoolToVis}}" />
-                                        <Border x:Name="NightConnection" Grid.Row="5" Grid.Column="2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightFirstBrush}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
-                                                Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
-                                        <Button x:Name="NightStartField" Tag="NightStart" Grid.Row="5" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightStart}"
-                                                Background="{Binding Settings.NightGlowStartColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowStartOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
-                                        <Button x:Name="NightMiddleField" Tag="NightMiddle" Grid.Row="5" Grid.Column="3" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightMiddle}"
-                                                Background="{Binding Settings.NightGlowMiddleColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowMiddleOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
-                                        <!-- Connection, end color, gap, test, gap, number of colors; GlowGrid sets the widths -->
-                                        <Grid x:Name="NightRest" Grid.Row="5" Grid.Column="4" Grid.ColumnSpan="4">
+                                        <Grid x:Name="NightFields" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
                                             </Grid.ColumnDefinitions>
-                                            <Border x:Name="NightConnection2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightSecondBrush}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
-                                                    Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
-                                            <Button x:Name="NightEndField" Tag="NightEnd" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightEnd}"
-                                                    Background="{Binding Settings.NightGlowEndColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowEndOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
-                                            <Button x:Name="NightTest" Tag="Night" Grid.Column="3" Content="{Binding NightTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestNight}"
-                                                    ToolTip="{loc:Loc UI_Color_NightTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
-                                            <ListBox x:Name="NightSteps" Grid.Column="5" Style="{StaticResource Steps}" VerticalAlignment="Center" SelectedIndex="{Binding Settings.NightGlowSteps, Mode=TwoWay}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
-                                                     AutomationProperties.Name="{loc:Loc UI_Color_NightCount}">
-                                                <ListBoxItem Content="1" Padding="0" />
-                                                <ListBoxItem Content="3" Padding="0" />
-                                            </ListBox>
+                                            <Border x:Name="NightConnection" Grid.Column="1" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightFirstBrush}" />
+                                            <Border x:Name="NightConnection2" Grid.Column="3" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightSecondBrush}" />
+                                            <Button x:Name="NightStartField" Tag="NightStart" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightStart}"
+                                                    Background="{Binding Settings.NightGlowStartColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowStartOff}" />
+                                            <Button x:Name="NightMiddleField" Tag="NightMiddle" Grid.Column="2" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightMiddle}"
+                                                    Background="{Binding Settings.NightGlowMiddleColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowMiddleOff}" />
+                                            <Button x:Name="NightEndField" Tag="NightEnd" Grid.Column="4" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightEnd}"
+                                                    Background="{Binding Settings.NightGlowEndColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowEndOff}" />
                                         </Grid>
+                                        <Button x:Name="NightTest" Tag="Night" Grid.Row="5" Grid.Column="5" Content="{Binding NightTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestNight}"
+                                                ToolTip="{loc:Loc UI_Color_NightTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
+                                        <!-- One or three colors, as wide as the boost above -->
+                                        <ListBox x:Name="NightSteps" Grid.Row="5" Grid.Column="7" Style="{StaticResource Steps}" ItemContainerStyle="{StaticResource ColorStep}" VerticalAlignment="Center" SelectedIndex="{Binding Settings.NightGlowSteps, Mode=TwoWay}"
+                                                 IsEnabled="{Binding Settings.IsNightGlowUsable}" AutomationProperties.Name="{loc:Loc UI_Color_NightCount}">
+                                            <ListBoxItem Background="{Binding Settings.NightGlowMiddleColor}" ToolTip="{loc:Loc UI_Color_NightOne_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightOne_Tooltip}" />
+                                            <ListBoxItem Background="{Binding NightStepBrush}" ToolTip="{loc:Loc UI_Color_NightThree_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightThree_Tooltip}" />
+                                        </ListBox>
                                         <loc:HintText x:Name="NightBiasLabel" Grid.Row="6" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_NightBias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
                                         <loc:NightBiasSlider x:Name="NightBias" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource NightBias}" First="{Binding Settings.NightGlowBiasStart}" Second="{Binding Settings.NightGlowBiasEnd}"
                                                              BarBrush="{Binding NightBarBrush}" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
@@ -813,10 +811,8 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <UniformGrid Columns="1" Rows="5" Margin="0,9">
                                         <UniformGrid.Resources>
-                                            <Style TargetType="Button" BasedOn="{StaticResource ColorField}">
+                                            <Style TargetType="Button" BasedOn="{StaticResource ColorButton}">
                                                 <Setter Property="Width" Value="70" />
-                                                <Setter Property="Height" Value="Auto" />
-                                                <Setter Property="VerticalAlignment" Value="Stretch" />
                                                 <Setter Property="Margin" Value="0,3" />
                                                 <Setter Property="FontWeight" Value="SemiBold" />
                                                 <Setter Property="Foreground" Value="White" />

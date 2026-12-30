@@ -7,8 +7,8 @@ namespace User.SimDaylightPlugin
 {
     /// <summary>
     /// Grid of the glow colors. Columns: name, start color, connection, end color, gap, test, gap, boost. If there is not enough space, first the names
-    /// get shorter, then the test buttons and gaps, at last the colors with their connection. The headings always stay readable. The night has a third color
-    /// behind the other two, so that its test button is narrower; the bar with the number of its colors is always at the right edge.
+    /// get shorter, then the test buttons and gaps, at last the colors with their connection. The headings always stay readable. The three colors of the
+    /// night have the same width together as the two of the other glows.
     /// </summary>
     public sealed class GlowGrid : Grid
     {
@@ -20,17 +20,11 @@ namespace User.SimDaylightPlugin
         private const double TestGap = 12, MinTestGap = 8;
         private const double Boost = 92, MinBoost = 86;
         private const double HeadingGap = 6;
-        /// <summary>Bar with the number of colors of the night and the gap before it.</summary>
-        private const double Steps = 52, MinSteps = 36, StepsGap = 6;
+        /// <summary>Colors of the night, of which three are beside each other.</summary>
+        private const double NightField = 26, MinNightConnection = 6;
         /// <summary>The bias begins below the text of the switch above it.</summary>
         private const double BiasIndent = 46;
         private const double Colors = 2 * ColorField + Connection;
-
-        public static readonly DependencyProperty HasThreeColorsProperty =
-            DependencyProperty.Register("HasThreeColors", typeof(bool), typeof(GlowGrid), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
-
-        /// <summary>The night has three colors instead of one.</summary>
-        public bool HasThreeColors { get { return (bool)GetValue(HasThreeColorsProperty); } set { SetValue(HasThreeColorsProperty, value); } }
 
         /// <summary>Width from which nothing has to get smaller.</summary>
         public const double FullWidth = Caption + Colors + ColorGap + TestButton + TestGap + Boost;
@@ -84,11 +78,11 @@ namespace User.SimDaylightPlugin
 
             SetWidths(this, name, field, connection, field, colorGap, test, testGap, boost);
 
-            // The rest of the row of the night
-            double more = HasThreeColors ? connection + field : 0, rest = test + testGap + boost - more;
-            var steps = Math.Max(MinSteps, Math.Min(Steps, rest - StepsGap - MinTestButton));
-            var nightTest = Math.Min(test, rest - StepsGap - steps);
-            SetWidths(InternalChildren.OfType<Grid>().First(g => g.Name == "NightRest"), HasThreeColors ? connection : 0, HasThreeColors ? field : 0, colorGap, nightTest, rest - nightTest - steps, steps);
+            // Three equal fields in whole pixels, the connections share the rest.
+            var night = Math.Min(NightField, Math.Floor((colors - 2 * MinNightConnection) / 3));
+            if ((colors - 3 * night) % 2 != 0) { night--; }
+            var between = (colors - 3 * night) / 2;
+            SetWidths(InternalChildren.OfType<Grid>().First(g => g.Name == "NightFields"), night, between, night, between, night);
         }
 
         private static void SetWidths(Grid grid, params double[] widths)

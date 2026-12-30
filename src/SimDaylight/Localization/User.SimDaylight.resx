@@ -446,6 +446,12 @@ Brightness: slider Night. At 0 %, there is no night glow.</value>
   <data name="UI_Color_NightCount" xml:space="preserve">
     <value>Number of colors</value>
   </data>
+  <data name="UI_Color_NightOne_Tooltip" xml:space="preserve">
+    <value>One color for the whole night</value>
+  </data>
+  <data name="UI_Color_NightThree_Tooltip" xml:space="preserve">
+    <value>Three colors with a transition</value>
+  </data>
   <data name="UI_Color_Menu" xml:space="preserve">
     <value>Menu glow</value>
   </data>

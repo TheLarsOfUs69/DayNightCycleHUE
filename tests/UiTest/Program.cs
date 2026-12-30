@@ -1093,10 +1093,17 @@ namespace UiTest
             Check(text("NightBiasValue") == "23:39 | 01:36" && text("SunsetBiasValue") == "50 % | 20:08", "times follow the sim: " + text("NightBiasValue"));
             sim.SunsetGlowEnd = "20:45";
 
-            // Three fields: the first two exactly like the ones of the sunset, the third one with the same size and distance
+            // Three equal fields: together exactly as wide as the two of the sunset, the test and the choice below those of the sunset
             Rect start = area("NightStartField"), middle = area("NightMiddleField"), end = area("NightEndField"), above = area("SunsetStartField"), above2 = area("SunsetEndField");
-            Check(Math.Abs(start.Left - above.Left) < 0.6 && Math.Abs(start.Width - above.Width) < 0.6 && Math.Abs(middle.Left - above2.Left) < 0.6 && Math.Abs(middle.Width - above2.Width) < 0.6 && start.Height == above.Height, "fields below the ones of the sunset");
-            Check(Math.Abs(end.Width - start.Width) < 0.6 && Math.Abs(end.Left - middle.Right - middle.Left + start.Right) < 0.9 && end.Height == start.Height, "third field " + end);
+            Check(Math.Abs(start.Left - above.Left) < 0.6 && Math.Abs(end.Right - above2.Right) < 0.6 && start.Height == above.Height, "fields below the ones of the sunset " + start + " " + end);
+            Check(start.Width == 26 && middle.Width == 26 && end.Width == 26 && Math.Abs(middle.Left - start.Right - end.Left + middle.Right) < 0.6, "equal fields " + start + " " + middle + " " + end);
+            Action<string> checkRest = name =>
+            {
+                Rect nightTest = area("NightTest"), sunsetTest = area("SunsetTest"), steps = area("NightSteps");
+                Check(Math.Abs(nightTest.Left - sunsetTest.Left) < 0.6 && Math.Abs(nightTest.Width - sunsetTest.Width) < 0.6, name + ": test below the one of the sunset " + nightTest);
+                Check(Math.Abs(steps.Left - area("SunsetBoostCheck").Left) < 0.6 && Math.Abs(steps.Right - area("SunsetBoostBox").Right) < 0.6, name + ": choice as wide as the boost " + steps);
+            };
+            checkRest("three colors");
 
             // Each line moves on its own and stops before the other one
             var bias = (NightBiasSlider)part("NightBias");
@@ -1158,6 +1165,7 @@ namespace UiTest
             Rect field = area("NightField"), menu = area("MenuField"), test = area("NightTest"), menuTest = area("MenuTest");
             Check(!s.NightGlowGradient && part("NightField").IsVisible && !part("NightStartField").IsVisible && !part("NightEndField").IsVisible && !part("NightConnection").IsVisible, "one field");
             Check(Math.Abs(field.Left - menu.Left) < 0.6 && Math.Abs(field.Width - menu.Width) < 0.6 && field.Height == menu.Height && Math.Abs(test.Left - menuTest.Left) < 0.6 && Math.Abs(test.Width - menuTest.Width) < 0.6, "like the menu glow " + field + " " + test);
+            checkRest("one color");
             Check(!part("NightBias").IsEnabled && text("NightBiasValue") == "" && part("NightSteps").IsEnabled, "bias without effect");
             click((Button)part("NightField"));
             Check(!dark.IsVisible && controller.Preview != null, "no darkness with one color");
@@ -1183,6 +1191,10 @@ namespace UiTest
             sim.Sunrise = texts[0]; sim.Sunset = texts[1]; sim.SunriseGlowStart = texts[2]; sim.SunriseGlowEnd = texts[3]; sim.SunsetGlowStart = texts[4]; sim.SunsetGlowEnd = texts[5];
             Pump();
             Check(control.HasNightWhite && !part("NightTest").IsEnabled && !part("NightSteps").IsEnabled, "row without the night glow");
+            // Disabled choices must also look disabled.
+            Func<FrameworkElement, double> look = e => { var o = 1.0; for (DependencyObject d = e; d != null && !ReferenceEquals(d, control); d = VisualTreeHelper.GetParent(d)) { o *= ((UIElement)d).Opacity; } return o; };
+            Check(Find<ListBox>(control).Where(b => b.IsVisible && b.Name != "SimulationList").All(b => look(b) < 0.5 == !b.IsEnabled) && look(part("NightSteps")) < 0.5, "disabled choices are pale");
+            Save(control, folder, "2-night-off");
         }
 
         /// <summary>Status, heading and glow colors in all widths down to the smallest one used by the user: nothing covers anything else.</summary>
@@ -1283,8 +1295,8 @@ namespace UiTest
                         ((SettingsControl)control).Settings.NightGlowGradient = three;
                         Pump();
                         var row = (three ? new[] { "NightCheck", "NightStartField", "NightMiddleField", "NightEndField", "NightTest", "NightSteps" } : new[] { "NightCheck", "NightField", "NightTest", "NightSteps" }).Select(n => area(part(n))).ToList();
-                        Check(Enumerable.Range(1, row.Count - 1).All(i => row[i].Left - row[i - 1].Right > 4.4) && Math.Abs(row.Last().Right - edge) < 1, name + "row of the night " + three + " " + string.Join(" | ", row));
-                        Check(row[row.Count - 2].Width > 39 && row.Last().Width > 35 && !Find<TextOrSymbol>(part("NightTest")).First().ShowsSymbol, name + "test of the night " + row[row.Count - 2].Width);
+                        Check(Enumerable.Range(1, row.Count - 1).All(i => row[i].Left - row[i - 1].Right > (row[i].Width < 27 ? 5.4 : 4.4)) && Math.Abs(row.Last().Right - edge) < 1, name + "row of the night " + three + " " + string.Join(" | ", row));
+                        Check(row[row.Count - 2].Width > 39 && row.Last().Width > 85 && (!three || row[1].Width > 16) && !Find<TextOrSymbol>(part("NightTest")).First().ShowsSymbol, name + "test of the night " + row[row.Count - 2].Width);
                         if (three && width == smallest) { SavePage(control, folder, "narrow-night-" + language); }
                     }
                     foreach (var value in new[] { "SunriseBiasValue", "SunsetBiasValue", "NightBiasValue" })

@@ -378,6 +378,8 @@ namespace User.SimDaylightPlugin
         public bool HasNightField { get { return !Settings.NightGlowGradient; } }
         public Brush NightFirstBrush { get { return NightBiasSlider.ChangeBrush(Settings.NightGlowStartColor, Settings.NightGlowStartOff, Settings.NightGlowMiddleColor, Settings.NightGlowMiddleOff); } }
         public Brush NightSecondBrush { get { return NightBiasSlider.ChangeBrush(Settings.NightGlowMiddleColor, Settings.NightGlowMiddleOff, Settings.NightGlowEndColor, Settings.NightGlowEndOff); } }
+        /// <summary>Picture for three colors, also of those that are replaced by darkness.</summary>
+        public Brush NightStepBrush { get { return NightBiasSlider.StepBrush(Settings); } }
         public Brush NightBarBrush { get { return NightBiasSlider.NightBrush(Settings); } }
 
         /// <summary>Setting and time of the change between the colors.</summary>
@@ -403,7 +405,7 @@ namespace User.SimDaylightPlugin
 
         private void RaiseGlow()
         {
-            foreach (var name in new[] { nameof(HasNightColor), nameof(HasNightWhite), nameof(HasNightField), nameof(NightFirstBrush), nameof(NightSecondBrush), nameof(NightBarBrush),
+            foreach (var name in new[] { nameof(HasNightColor), nameof(HasNightWhite), nameof(HasNightField), nameof(NightFirstBrush), nameof(NightSecondBrush), nameof(NightStepBrush), nameof(NightBarBrush),
                 nameof(SunriseBiasText), nameof(SunsetBiasText), nameof(NightBiasText) }) { Raise(name); }
         }
 

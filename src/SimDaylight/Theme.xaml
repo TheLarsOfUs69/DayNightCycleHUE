@@ -173,9 +173,35 @@
     <Style TargetType="Border" x:Key="Connection">
         <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></Style.Triggers>
     </Style>
+    <!-- Nothing but the color, a little brighter under the mouse. If darkness replaces the color, the field is gray and crossed out. -->
     <Style TargetType="Button" x:Key="ColorField">
         <Setter Property="Height" Value="26" /><Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Width" Value="42" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border x:Name="Field" CornerRadius="6" Background="{TemplateBinding Background}" />
+                        <Border x:Name="Dark" CornerRadius="6" Background="{DynamicResource BlackBrush}" Opacity="0.1" Visibility="Collapsed" />
+                        <Path x:Name="Cross" Data="M0,1 L1,0" Stretch="Fill" Margin="6" Stroke="{DynamicResource BlackBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.6" Visibility="Collapsed" />
+                        <Border x:Name="Light" CornerRadius="6" Background="White" Opacity="0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="loc:DarkField.IsDark" Value="True">
+                            <Setter TargetName="Field" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Dark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.25" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.3" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Colored button with a text -->
+    <Style TargetType="Button" x:Key="ColorButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -193,31 +219,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- Color that can be replaced by darkness: the field is empty and crossed out then -->
-    <Style TargetType="Button" x:Key="DarkField" BasedOn="{StaticResource ColorField}">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root" Background="Transparent">
-                        <Border x:Name="Field" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="#60808080" BorderThickness="1">
-                            <Border CornerRadius="5" Background="{StaticResource Sheen}" />
-                        </Border>
-                        <Path x:Name="Cross" Data="M0,1 L1,0" Stretch="Fill" Margin="5" Stroke="{DynamicResource BlackBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.6" Visibility="Collapsed" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="loc:DarkField.IsDark" Value="True">
-                            <Setter TargetName="Field" Property="Background" Value="Transparent" />
-                            <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" /></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.3" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <!-- Tabs: one bar; the active tab covers its whole height. The hidden text reserves the width of the active one, so that nothing moves with a click. -->
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />
@@ -300,6 +301,28 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Step with a small picture of a color or a gradient (its background) instead of a text -->
+    <Style TargetType="ListBoxItem" x:Key="ColorStep">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Fill" CornerRadius="6" Background="{DynamicResource AccentColorBrush}" Opacity="0" />
+                        <Border x:Name="Shine" CornerRadius="6" Background="{StaticResource Sheen}" Opacity="0" />
+                        <Border Width="28" Height="10" CornerRadius="3" Background="{TemplateBinding Background}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value="0.12" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Fill" Property="Opacity" Value="1" />
+                            <Setter TargetName="Shine" Property="Opacity" Value="1" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="ListBox" x:Key="Steps">
         <Setter Property="ItemContainerStyle" Value="{StaticResource Step}" />
         <Setter Property="Height" Value="28" />
@@ -311,6 +334,7 @@
                         <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource BlackBrush}" Opacity="0.2" />
                         <UniformGrid Rows="1" IsItemsHost="True" />
                     </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger></ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

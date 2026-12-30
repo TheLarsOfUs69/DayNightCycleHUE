@@ -86,6 +86,8 @@ namespace LogicTest
             TestProblems();
             TestCrash();
             TestBoth();
+            TestWholeDay(false);
+            TestWholeDay(true);
             TestNetwork().Wait();
         }
 
@@ -592,6 +594,57 @@ namespace LogicTest
             r.Govee.Silent.UnionWith(new[] { "A", "B" });
             r.End(40);
             Check(r.Controller.TestResult == CycleTestResult.Failed, "and fails without both");
+        }
+
+        /// <summary>One day in a room with lights of every kind of both systems: each one only gets what it is capable of.</summary>
+        private static void TestWholeDay(bool wholeRoom)
+        {
+            var name = (wholeRoom ? "whole room" : "selection") + ": ";
+            var govee = new FakeGovee { Now = new DateTime(2026, 1, 1) };
+            govee.Lights[TestRoom.LampId] = new GoveeState { On = true, Brightness = 73, Kelvin = 3000 };
+            var r = new Rig(govee) { Bridge = new FakeBridge() };
+            r.Bridge.Rooms.Add(TestRoom.Room());
+            r.Bridge.Lights.AddRange(TestRoom.Lights());
+            TestRoom.Apply(r.Settings, "1.2.3.4");
+            r.Settings.WholeRoom = wholeRoom;
+            r.Settings.ColorEnabled = r.Settings.SunriseGlow = r.Settings.SunsetGlow = true;
+            r.Settings.NightBrightness = 0;
+            Func<string> state = () => JsonConvert.SerializeObject(r.Bridge.Lights) + r.State();
+            var before = state();
+            var controlled = (wholeRoom ? TestRoom.Colors.Concat(TestRoom.Whites).Concat(TestRoom.Dimmable) : TestRoom.Selected).ToList();
+            var off = r.Bridge.Lights.Select(l => l.Id).Except(controlled).ToList();
+            Check(off.Count == (wholeRoom ? 1 : 4), name + "lights that are not controlled: " + off.Count);
+
+            r.Drive(8, 0);
+            Check(r.Bridge.Lights.All(l => !l.On) && !govee.Lights[TestRoom.LampId].On, name + "everything is off at night");
+            var wrong = new HashSet<string>();
+            var glowing = new HashSet<string>();
+            for (var t = 0; t < 1440; t += 4)
+            {
+                r.Drive(1, t);
+                wrong.UnionWith(off.Where(id => r.Bridge.Light(id).On));
+                glowing.UnionWith(TestRoom.Colors.Where(id => r.Bridge.Light(id).On && r.Bridge.Light(id).Mirek == null));
+                if (t == 720)
+                {
+                    r.Drive(12, t);
+                    Check(controlled.All(id => r.Bridge.Light(id).On && r.Bridge.Light(id).Brightness > 99), name + "all are bright at noon");
+                    Check(govee.Lights[TestRoom.LampId].On && govee.Lights[TestRoom.LampId].Brightness == 100 && govee.Lights[TestRoom.LampId].Kelvin == 5500, name + "Govee at noon");
+                }
+            }
+            Check(wrong.Count == 0, name + "lights that are not controlled stay off: " + string.Join(", ", wrong));
+            Check(glowing.Count == TestRoom.Colors.Length, name + "the color lights glow: " + string.Join(", ", glowing));
+            r.Drive(12, 1439);
+            Check(r.Bridge.Lights.All(l => !l.On) && !govee.Lights[TestRoom.LampId].On, name + "off again in the evening");
+
+            Func<string, List<string>> commands = id => r.Bridge.Commands.Where(c => c.StartsWith("light " + id + " ")).ToList();
+            Check(!TestRoom.Dimmable.Concat(new[] { TestRoom.Plug }).SelectMany(commands).Any(c => c.Contains("color")), name + "no color for lights without colors");
+            Check(!TestRoom.Whites.SelectMany(commands).Any(c => c.Contains("\"color\"")), name + "no glow for lights with white tones");
+            Check(commands("Backlight Monitors").Any(c => c.Contains("color_temperature")), name + "white tones");
+            Check(!commands(TestRoom.Plug).Any(c => c.Contains("dimming") || c.Contains("dynamics")), name + "the plug is only switched");
+            Check(commands(TestRoom.Plug).Count == 1, name + "the plug is switched once: " + commands(TestRoom.Plug).Count);
+            Check(r.Bridge.Commands.All(c => c.StartsWith("light ")), name + "no command for the whole room, as it contains a plug");
+            r.End(25);
+            Check(state() == before && !r.Controller.IsControlling, name + "everything is restored: " + state());
         }
 
         // ---------- Real client ----------

@@ -2073,7 +2073,7 @@ namespace LogicTest
                 }
                 if (request.Contains("/resource/entertainment")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"s1\",\"type\":\"entertainment\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"}}]}"); }
                 if (request.Contains("/resource/light")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"l1\",\"id_v1\":\"/lights/8\",\"type\":\"light\",\"owner\":{\"rid\":\"d1\",\"rtype\":\"device\"},\"metadata\":{\"name\":\"Büro\"},\"on\":{\"on\":true},\"dimming\":{\"brightness\":42.5},\"signaling\":{\"signal_values\":[\"no_signal\",\"on_off\"]},\"color_temperature\":{\"mirek\":null,\"mirek_schema\":{\"mirek_minimum\":153,\"mirek_maximum\":454}},\"gradient\":{\"points\":[{\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"color\":{\"xy\":{\"x\":0.2,\"y\":0.1}}}],\"mode\":\"interpolated_palette\"},\"color\":{\"xy\":{\"x\":0.5,\"y\":0.4}}},{\"id\":\"p1\",\"type\":\"light\",\"on\":{\"on\":false}}]}"); }
-                if (request.Contains("/resource/device")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"d1\",\"type\":\"device\",\"metadata\":{\"name\":\"Essen links\"}},{\"id\":\"d9\",\"type\":\"device\"}]}"); }
+                if (request.Contains("/resource/device")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"d1\",\"type\":\"device\",\"metadata\":{\"name\":\"Desk Left\"}},{\"id\":\"d9\",\"type\":\"device\"}]}"); }
                 if (request.Contains("/resource/room")) { return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"r1\",\"type\":\"room\",\"metadata\":{\"name\":\"Sim\"},\"children\":[{\"rid\":\"d1\",\"rtype\":\"device\"}],\"services\":[{\"rid\":\"g1\",\"rtype\":\"grouped_light\"}]}]}"); }
                 return Tuple.Create(200, "{\"errors\":[],\"data\":[{\"id\":\"z1\",\"type\":\"zone\",\"metadata\":{\"name\":\"Desk\"},\"children\":[{\"rid\":\"l1\",\"rtype\":\"light\"}],\"services\":[]}]}");
             };
@@ -2098,12 +2098,12 @@ namespace LogicTest
                     Check(lights[0].Kind == LightKind.Color && lights[0].MirekMax == 454 && lights[0].Gradient.Count == 2 && lights[0].Gradient[1].X == 0.2 && lights[0].GradientMode == "interpolated_palette" && lights[1].Kind == LightKind.Switch, "capabilities");
                     Check(!lights[1].CanDim && lights[0].CanSignal && !lights[1].CanSignal, "plug cannot be dimmed; signaling");
                     var names = await client.GetDeviceNamesAsync(CancellationToken.None);
-                    Check(names.Count == 1 && names["d1"] == "Essen links", "device names");
+                    Check(names.Count == 1 && names["d1"] == "Desk Left", "device names");
                     HueClient.ApplyDeviceNames(lights, names);
-                    Check(lights[0].Name == "Essen links" && lights[1].Name == "", "name from the Hue app; unchanged without a device");
+                    Check(lights[0].Name == "Desk Left" && lights[1].Name == "", "name from the Hue app; unchanged without a device");
                     var twins = new List<HueLight> { new HueLight { DeviceId = "d1", Name = "Top" }, new HueLight { DeviceId = "d1", Name = "Bottom" } };
                     HueClient.ApplyDeviceNames(twins, names);
-                    Check(twins[0].Name == "Essen links – Top" && twins[1].Name == "Essen links – Bottom", "device with several lights");
+                    Check(twins[0].Name == "Desk Left – Top" && twins[1].Name == "Desk Left – Bottom", "device with several lights");
                     var rooms = await client.GetRoomsAsync(CancellationToken.None);
                     Check(string.Join(",", rooms.Select(x => x.Kind + ":" + x.Name)) == "Room:Sim,Zone:Desk,Group:TV,Entertainment:Cinema", "room, zone, group and entertainment area; no helper groups");
                     Check(rooms[0].GroupedLightId == "g1" && rooms.All(x => x.Contains(lights[0]) && !x.Contains(lights[1])), "lights of all kinds");

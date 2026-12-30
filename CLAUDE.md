@@ -15,7 +15,7 @@
   plugin: middle number for new functions, last number for corrections and texts; 1.0.0 is the first public release.
 - Every release gets new screenshots in the README: run `tools/screenshots.ps1` after raising the version, look at all five pictures (settings, color, connections, calibration, about; the one of the calibration is always included, decided by the user) and commit them with
   the version; `tools/release.ps1` checks this. They replace the old ones, no archive (decided by the user). They show the real settings of the
-  sims in English, but an invented room with invented lights (`tests/UiTest/Screenshots.cs`, names decided by the user): never show real names or addresses there. "los+" includes them, but ask before
+  sims in English, but the invented room "Mancave" (`tests/LogicTest/TestRoom.cs`, names and selection decided by the user, also used by the tests): never show real names or addresses there. "los+" includes them, but ask before
   uploading if something private is visible.
 - A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/SimDaylight/`, approved by the user).
   `tools/gallery.ps1` creates it, called by `tools/screenshots.ps1`; never edit it by hand. Everything in `docs` is public there.
@@ -116,6 +116,7 @@
 - White below 2700 K is imitated with the color of a black body, not with `ColorMath.ToRgb` (tested by the user, looks better).
 - Port 4002 is opened by `GoveeHub` only while lamps are connected or searched; only one program can use it. Never log addresses or whole IDs (`GoveeLamp.Shorten`).
 - Speed per lamp: 5, 10 or 20 steps per second, default 10 (decided by the user). Lamps, connections and speeds are never exported.
+- `TestRoom` has lights of every kind of both systems: use it for tests of a whole room and extend it there; small tests keep their two or three lights. Never use real names in tests.
 - Tests only use imitated lamps on this computer (127.0.0.x, ports 24001 to 24003). A test that uses a `GoveeHub` must always pass its `create` function, so that no real lamp is switched.
 - Decided by the user: public texts say tested with H6008, other Wi-Fi models with LAN Control untested, Bluetooth only not supported, feedback welcome.
 - Tab "Connection & Lights" (draft approved by the user): one search for both systems, its popup appears after every search; a card with the connections, one with three parts for Hue

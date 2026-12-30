@@ -13,6 +13,7 @@
     <Compile Include="..\LogicTest\FakeBridge.cs" Link="FakeBridge.cs" />
     <Compile Include="..\LogicTest\FakeGovee.cs" Link="FakeGovee.cs" />
     <Compile Include="..\LogicTest\FakeGitHub.cs" Link="FakeGitHub.cs" />
+    <Compile Include="..\LogicTest\TestRoom.cs" Link="TestRoom.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

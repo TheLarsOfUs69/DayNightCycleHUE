@@ -72,7 +72,7 @@ namespace UiTest
                     new HueRoom { Id = "g1", Name = "Abend", Kind = RoomKind.Group, Children = new HashSet<string> { "l1" } },
                     new HueRoom { Id = "z1", Name = "Rig", Kind = RoomKind.Zone, Children = new HashSet<string> { "l1" } },
                     new HueRoom { Id = "z2", Name = "Decke", Kind = RoomKind.Zone, Children = new HashSet<string> { "l2" } },
-                    new HueRoom { Id = "r2", Name = "Wohnzimmer", Children = new HashSet<string> { "d4" } },
+                    new HueRoom { Id = "r2", Name = "Werkstatt", Children = new HashSet<string> { "d4" } },
                     new HueRoom { Id = "r1", Name = "Sim-Zimmer", Children = new HashSet<string> { "d1", "d2", "d3", "d5" } }
                 },
                 new List<HueLight>

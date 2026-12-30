@@ -1,5 +1,5 @@
 # Replaces the pictures of the README (docs\screenshots) with new ones of the current version and the settings of this PC.
-# Room, lights and address of the bridge are invented (tests\UiTest\Screenshots.cs); the bridge is not asked and no light is switched.
+# Room, lights and address of the bridge are invented (tests\LogicTest\TestRoom.cs); the bridge is not asked and no light is switched.
 # Look at the pictures before committing them. Nothing is replaced if something fails.
 param([string]$SimHubPath = 'C:\Program Files (x86)\SimHub')
 

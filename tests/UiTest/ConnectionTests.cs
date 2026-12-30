@@ -199,7 +199,7 @@ namespace UiTest
                 Func<int, Slider> maximum = i => Program.Find<Slider>(part("CalibrationList")).ElementAt(i);
                 Check(string.Join("|", control.CalibrationLights.Select(l => l.Name)) == "Schreibtisch|TV-Band|Rig links|Rig rechts", "all controlled lights: " + string.Join("|", control.CalibrationLights.Select(l => l.Name)));
                 Check(Enumerable.Range(1, 3).All(i => Math.Abs(maximum(i).TranslatePoint(new Point(), control).X - maximum(0).TranslatePoint(new Point(), control).X) < 0.1), "sliders below each other");
-                var longName = new CalibrationItem(new LightItem(new HueLight { Name = "Ein sehr langer Name einer Lampe im Wohnzimmer", Brightness = 50 }, true, null), () => 22, value => { });
+                var longName = new CalibrationItem(new LightItem(new HueLight { Name = "Ein sehr langer Name einer Lampe im Hobbyraum", Brightness = 50 }, true, null), () => 22, value => { });
                 control.CalibrationLights.Add(longName);
                 Program.Pump();
                 var names = Program.Find<ShortText>(part("CalibrationList")).ToList();
@@ -383,9 +383,35 @@ namespace UiTest
                 Program.Click((Button)part("ForgetBridge"));
                 for (var i = 0; i < 4; i++) { Program.Pump(); }
                 Check(visible() == "StartCard" && !plugin.Settings.Enabled && !plugin.Settings.IsPaired && control.HeadBridge == "Nicht verbunden", "bridge removed: " + visible() + " " + control.HeadBridge);
+
+                CheckRoom(plugin, control, folder);
                 window.Close();
                 plugin.Govee.Dispose();
             }
+        }
+
+        /// <summary>Room with lights of every kind: which light is in which list.</summary>
+        private static void CheckRoom(SimDaylight plugin, SettingsControl control, string folder)
+        {
+            TestRoom.Apply(plugin.Settings, "192.168.1.20");
+            plugin.Settings.ColorEnabled = true;
+            control.ShowRooms(new List<HueRoom> { TestRoom.Room() }, TestRoom.Lights());
+            for (var i = 0; i < 4; i++) { Program.Pump(); }
+            Func<IEnumerable<LightItem>, string> text = items => string.Join("|", items.Select(l => l.Name + ":" + l.Kind + (l.IsSelected ? "+" : "-")));
+            Check(control.SelectedRoom.Room.Name == TestRoom.Name && text(control.Lights) == "Ambient Sim Left:Color+|Ambient Sim Right:Color+|Backlight Monitors:White+|Ceiling:White-|Desk Left:Dimming-|Desk Right:Dimming-", "lights of the room: " + text(control.Lights));
+            Check(text(control.Plugs) == "Window Light:Switch+", "plugs of the room: " + text(control.Plugs));
+            Check(text(control.ColorLights) == "Ambient Sim Left:Color+|Ambient Sim Right:Color+|Backlight Monitors:White+|Simrig Bias Light:Color+", "color control: " + text(control.ColorLights));
+            Check(string.Join("|", control.CalibrationLights.Select(l => l.Name)) == "Ambient Sim Left|Ambient Sim Right|Backlight Monitors|Simrig Bias Light", "calibration: " + string.Join("|", control.CalibrationLights.Select(l => l.Name)));
+            Program.CheckHints(control, "room: ");
+            Program.SavePage(control, folder, "3-room");
+
+            // A light that can only be dimmed is calibrated, but has no color.
+            control.Lights.Single(l => l.Name == "Desk Left").IsSelected = true;
+            for (var i = 0; i < 2; i++) { Program.Pump(); }
+            Check(control.CalibrationLights.Any(l => l.Name == "Desk Left") && control.ColorLights.All(l => l.Name != "Desk Left"), "dimming only: calibration without color control");
+            control.WholeRoom = true;
+            for (var i = 0; i < 2; i++) { Program.Pump(); }
+            Check(control.CalibrationLights.Count == 7 && control.ColorLights.Count == 5 && control.Lights.All(l => l.IsSelected && !l.CanSelect), "whole room: " + control.CalibrationLights.Count + " " + control.ColorLights.Count);
         }
     }
 }

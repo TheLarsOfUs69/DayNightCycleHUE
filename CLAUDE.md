@@ -153,8 +153,9 @@
 - `StepsGrid`: the bar of the smoothing begins where the sliders begin, with the same height of the row; only without enough space it is below its name (decided by the user).
 - Light curve smoothing (`CurveSmoothing`, decided by the user: off, normal, strong; off by default): only ever raises the brightness, only around corners, and never changes the times
   at which lights go on and off. A new setting with an influence on the brightness must be added to its cache key. Its bar (`Steps`) is also in the styleguide.
-- Glow times are saved as minutes relative to sunrise or sunset. The only rule is that the end is after the start; they may be
-  before sunrise and after sunset.
+- Glow times (decided by the user): start <= time of sunrise or sunset <= end, the same time is allowed (0 minutes: no glow). Moving sunrise or sunset leaves both
+  times of the glow as they are; only the one that would no longer fit moves to the same time, never the other one to keep the length, and it does not move back. They are
+  saved as minutes relative to sunrise or sunset, so `KeepGlow` converts them, but not while loading.
 - Dawn and dusk (`DawnMinutes`, `DuskMinutes`) belong to the sim, as they also apply without the color control (decided by the user, not in the color card). 0 = by the
   length of the day. `NaturalTime` stretches only the night side; every use of the height of the sun at night must go through it.
 - Glow bias (decided by the user): applies to all sims like the colors. Whatever the bias is, both colors must be fully reached, hence the limits 20 to 80 % and the shorter

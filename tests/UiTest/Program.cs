@@ -208,7 +208,10 @@ namespace UiTest
             Check(ramp.Text == "1,5" && active.RampUp == 1.5 && active.RampDown == 1, "ramp-up typed: " + ramp.Text);
             Func<string, TextBox> cell = path => Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active) && t.GetBindingExpression(TextBox.TextProperty).ParentBinding.Path.Path == path);
             var glowStart = cell("SunriseGlowStart");
-            Check(glowStart.Text == "06:00" && cell("SunriseGlowEnd").Text == "07:30" && !glowStart.IsEnabled && !cell("SunsetGlowEnd").IsEnabled, "glow times follow the sunrise, disabled without color control");
+            // Sunrise was at 23:50 and 08:15 in between: only the time that did not fit moved.
+            Check(glowStart.Text == "23:50" && cell("SunriseGlowEnd").Text == "08:15" && !glowStart.IsEnabled && !cell("SunsetGlowEnd").IsEnabled, "glow always includes the sunrise, disabled without color control: " + glowStart.Text + "-" + cell("SunriseGlowEnd").Text);
+            active.SunriseGlowStart = "06:00";
+            active.SunriseGlowEnd = "07:30";
             plugin.Settings.ColorEnabled = true;
             Pump();
             Check(glowStart.IsEnabled && cell("SunsetGlowEnd").IsEnabled, "glow times with color control");
@@ -223,9 +226,12 @@ namespace UiTest
             TypeText(glowStart, "0900");
             glowStart.GetBindingExpression(TextBox.TextProperty).UpdateSource();
             Pump();
-            Check(glowStart.Text == "07:25", "start before the end: " + glowStart.Text);
+            Check(glowStart.Text == "06:30" && cell("SunriseGlowEnd").Text == "07:30", "start at most at sunrise: " + glowStart.Text);
             for (var i = 0; i < 3; i++) { Press(glowStart, Key.Up); }
-            Check(glowStart.Text == "07:25", "arrow stops before the end: " + glowStart.Text);
+            Check(glowStart.Text == "06:30", "arrow stops at the sunrise: " + glowStart.Text);
+            for (var i = 0; i < 3; i++) { Press(cell("SunriseGlowEnd"), Key.Down); }
+            Check(cell("SunriseGlowEnd").Text == "07:15" && active.SunriseGlowEnd == "07:15", "arrow at the end of the glow: " + cell("SunriseGlowEnd").Text);
+            active.SunriseGlowEnd = "07:30";
             active.SunriseGlowStart = "06:00";
             plugin.Settings.ColorEnabled = false;
             Pump();

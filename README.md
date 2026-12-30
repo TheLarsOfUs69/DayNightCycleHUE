@@ -198,8 +198,8 @@ only contains lights with colors or white tones; those without a checkmark are o
 - The optional **sunrise and sunset glow** is shown between **Glow Start** and **Glow End** of the sim and has two colors.
   It fades in with the start color during the first quarter, changes gradually into the end color during the next two and fades out
   during the last one, so that each color gets half of the time. **Glow bias** moves the change of the color (20 to 80 % of the glow); its bar shows the
-  resulting course. The part that gets shorter also fades more quickly, so that both colors are always fully reached. The end must be after the start; both move along with sunrise or
-  sunset.
+  resulting course. The part that gets shorter also fades more quickly, so that both colors are always fully reached. The sunrise or sunset is always within its glow: the start is
+  at most as late, the end at least as late. If you move the sunrise or sunset, the glow keeps its times; only a start or end that would no longer fit moves to the same time.
 - If the lights are off at night, the color lights go on at **Glow Start** in the morning, directly with the start color and at the lowest visible
   brightness, and off at **Glow End** in the evening, with the end color. If it is already light at **Glow Start** or still light at **Glow End**, they go on and off
   with the daylight. All other lights only follow the daylight.

@@ -290,7 +290,7 @@ Ignore: is never switched.</value>
   </data>
   <data name="UI_Sunrise_Hint" xml:space="preserve">
     <value>Time: sunrise in the sim.
-Glow: period of the sunrise glow, moves along with the sunrise.
+Glow: period of the sunrise glow, always includes the sunrise.
 Ramp-Up: how quickly it gets bright. 1 is natural, higher is faster.</value>
   </data>
   <data name="UI_Sunset" xml:space="preserve">
@@ -298,7 +298,7 @@ Ramp-Up: how quickly it gets bright. 1 is natural, higher is faster.</value>
   </data>
   <data name="UI_Sunset_Hint" xml:space="preserve">
     <value>Time: sunset in the sim.
-Glow: period of the sunset glow, moves along with the sunset.
+Glow: period of the sunset glow, always includes the sunset.
 Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   </data>
   <data name="UI_Legend_Color" xml:space="preserve">

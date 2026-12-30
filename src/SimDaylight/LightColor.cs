@@ -209,30 +209,28 @@ namespace User.SimDaylightPlugin
             public double Strength;
 
             /// <summary>
-            /// If the lights are off at night, a glow around sunrise begins directly with the start color: at its start or, if it is already light
-            /// then, when the lights go on. If it ends in the dark, it does so without a white.
+            /// If the lights are off at night, the glow begins directly with the start color: at its start or, if it is already light
+            /// then, when the lights go on. A glow of 0 minutes is not shown.
             /// </summary>
             public static Phase Sunrise(double time, SimSchedule schedule, PluginSettings settings)
             {
-                if (!settings.SunriseGlow) { return new Phase(); }
-                int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule, true);
+                int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset;
+                if (!settings.SunriseGlow || start >= end) { return new Phase(); }
                 var shape = new GlowShape(settings.SunriseGlowBias);
-                var fromDark = !settings.IsLitAtNight && start <= 0;
-                var toDark = fromDark && end <= -twilight;
-                var share = Passed(time, schedule.SunriseMinutes, fromDark && !toDark ? Math.Min(start, -twilight) : start, end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
+                var fromDark = !settings.IsLitAtNight;
+                var share = Passed(time, schedule.SunriseMinutes, fromDark ? Math.Min(start, -DaylightCurve.TwilightMinutes(schedule, true)) : start, end);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * FadeOut(share, shape.FadeOut) };
             }
 
             /// <summary>Accordingly, a glow around sunset lasts until its end or, if it is still light then, until the lights go off.</summary>
             public static Phase Sunset(double time, SimSchedule schedule, PluginSettings settings)
             {
-                if (!settings.SunsetGlow) { return new Phase(); }
-                int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset, twilight = DaylightCurve.TwilightMinutes(schedule, false);
+                int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset;
+                if (!settings.SunsetGlow || start >= end) { return new Phase(); }
                 var shape = new GlowShape(settings.SunsetGlowBias);
-                var toDark = !settings.IsLitAtNight && end >= 0;
-                var fromDark = toDark && start >= twilight;
-                var share = Passed(time, schedule.SunsetMinutes, start, toDark && !fromDark ? Math.Max(end, twilight) : end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
+                var toDark = !settings.IsLitAtNight;
+                var share = Passed(time, schedule.SunsetMinutes, start, toDark ? Math.Max(end, DaylightCurve.TwilightMinutes(schedule, false)) : end);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = FadeIn(share, shape.FadeIn) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
             }
 
             /// <summary>1 or more outside of the glow.</summary>
@@ -299,8 +297,6 @@ namespace User.SimDaylightPlugin
                 if (settings.SunriseGlow) { glow = true; inner = sun - schedule.SunriseGlowEndOffset; outer = sun - schedule.SunriseGlowStartOffset; }
             }
             else if (settings.SunsetGlow) { glow = true; inner = sun + schedule.SunsetGlowStartOffset; outer = sun + schedule.SunsetGlowEndOffset; }
-            // A glow that begins after sunrise or ends before sunset does not touch the night.
-            var meetsNight = glow && outer >= sun;
             // Some time remains for the change to the day.
             inner = Math.Min(sun, Math.Max(MinWhiteChange, inner));
             outer = Math.Max(sun, Math.Min(midnight - MinWhiteChange, outer));
@@ -311,7 +307,7 @@ namespace User.SimDaylightPlugin
                 var elevation = DaylightCurve.Elevation(noon + distance * sun / inner, schedule.SunriseMinutes, schedule.SunsetMinutes);
                 return Mix(low, ColorMath.Mirek(settings.DayKelvin), Limit(elevation / DayElevation));
             }
-            if (meetsNight && outer > inner)
+            if (glow && outer > inner)
             {
                 var share = (distance - inner) / (outer - inner);
                 return Mix(low, night, Smooth(Limit((share - GlowFade) / (1 - 2 * GlowFade))));

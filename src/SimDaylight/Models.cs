@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.Serialization;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
@@ -68,8 +69,6 @@ namespace User.SimDaylightPlugin
         public const int DefaultSunset = 20 * 60;
         public const double DefaultRamp = 1;
         public const double MaxRamp = 2;
-        /// <summary>The glow ends at least this many minutes after its start.</summary>
-        public const int MinGlowMinutes = 5;
         /// <summary>Limits of dawn and dusk; the sliders have the same ones.</summary>
         public const int MinTwilight = 5, MaxTwilight = 120;
         private const int HalfDay = ClockTime.MinutesPerDay / 2;
@@ -88,6 +87,7 @@ namespace User.SimDaylightPlugin
         private bool _enabled;
         private bool _useColor = true;
         private bool _isActive;
+        private bool _isLoading;
 
         /// <summary>SimHub's code of the simulation, e.g. "LMU".</summary>
         public string Simulation { get; set; } = "";
@@ -104,58 +104,99 @@ namespace User.SimDaylightPlugin
         public string Sunrise
         {
             get { return ClockTime.Format(_sunriseMinutes); }
-            set { int m; Set(ref _sunriseMinutes, ClockTime.TryParse(value, out m) ? m : _sunriseMinutes); RaiseDependent(); }
+            set
+            {
+                int m;
+                if (!ClockTime.TryParse(value, out m)) { m = _sunriseMinutes; }
+                KeepGlow(m - _sunriseMinutes, ref _sunriseGlowStart, ref _sunriseGlowEnd);
+                Set(ref _sunriseMinutes, m);
+                RaiseDependent();
+            }
         }
 
         /// <summary>Sunset as "HH:mm"; invalid input is ignored.</summary>
         public string Sunset
         {
             get { return ClockTime.Format(_sunsetMinutes); }
-            set { int m; Set(ref _sunsetMinutes, ClockTime.TryParse(value, out m) ? m : _sunsetMinutes); RaiseDependent(); }
+            set
+            {
+                int m;
+                if (!ClockTime.TryParse(value, out m)) { m = _sunsetMinutes; }
+                KeepGlow(m - _sunsetMinutes, ref _sunsetGlowStart, ref _sunsetGlowEnd);
+                Set(ref _sunsetMinutes, m);
+                RaiseDependent();
+            }
         }
 
         /// <summary>
-        /// Beginning and end of the glow in minutes relative to sunrise or sunset, negative before it. This way, they
-        /// move along, and times after midnight are in the right order.
+        /// The glow keeps its times when sunrise or sunset is moved. Only if it would no longer contain them, its start or its end moves
+        /// along, never both.
+        /// </summary>
+        /// <param name="moved">Minutes by which sunrise or sunset is moved; the shorter way counts, also over midnight.</param>
+        private void KeepGlow(int moved, ref int start, ref int end)
+        {
+            // The stored values already belong to the stored sunrise and sunset.
+            if (_isLoading) { return; }
+            moved = Wrap(moved);
+            start -= moved;
+            end -= moved;
+            Order(ref start, ref end);
+        }
+
+        [OnDeserializing]
+        internal void OnLoading(StreamingContext context) { _isLoading = true; }
+
+        [OnDeserialized]
+        internal void OnLoaded(StreamingContext context) { _isLoading = false; }
+
+        /// <summary>
+        /// Beginning and end of the glow in minutes relative to sunrise or sunset: the start is never positive, the end never negative.
+        /// This way, times after midnight are in the right order.
         /// </summary>
         public int SunriseGlowStartOffset { get { return _sunriseGlowStart; } set { _sunriseGlowStart = value; } }
         public int SunriseGlowEndOffset { get { return _sunriseGlowEnd; } set { _sunriseGlowEnd = value; } }
         public int SunsetGlowStartOffset { get { return _sunsetGlowStart; } set { _sunsetGlowStart = value; } }
         public int SunsetGlowEndOffset { get { return _sunsetGlowEnd; } set { _sunsetGlowEnd = value; } }
 
-        /// <summary>As "HH:mm"; invalid input is ignored, and a time in the wrong order is replaced by the nearest possible one.</summary>
+        /// <summary>As "HH:mm"; invalid input is ignored, and a start after or an end before sunrise or sunset is replaced by its time.</summary>
         [JsonIgnore]
         public string SunriseGlowStart
         {
             get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowStart); }
-            set { Set(ref _sunriseGlowStart, Math.Min(Offset(value, _sunriseMinutes, _sunriseGlowStart), _sunriseGlowEnd - MinGlowMinutes)); }
+            set { Set(ref _sunriseGlowStart, Math.Min(Offset(value, _sunriseMinutes, _sunriseGlowStart), 0)); }
         }
 
         [JsonIgnore]
         public string SunriseGlowEnd
         {
             get { return ClockTime.Format(_sunriseMinutes + _sunriseGlowEnd); }
-            set { Set(ref _sunriseGlowEnd, Math.Max(Offset(value, _sunriseMinutes, _sunriseGlowEnd), _sunriseGlowStart + MinGlowMinutes)); }
+            set { Set(ref _sunriseGlowEnd, Math.Max(Offset(value, _sunriseMinutes, _sunriseGlowEnd), 0)); }
         }
 
         [JsonIgnore]
         public string SunsetGlowStart
         {
             get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowStart); }
-            set { Set(ref _sunsetGlowStart, Math.Min(Offset(value, _sunsetMinutes, _sunsetGlowStart), _sunsetGlowEnd - MinGlowMinutes)); }
+            set { Set(ref _sunsetGlowStart, Math.Min(Offset(value, _sunsetMinutes, _sunsetGlowStart), 0)); }
         }
 
         [JsonIgnore]
         public string SunsetGlowEnd
         {
             get { return ClockTime.Format(_sunsetMinutes + _sunsetGlowEnd); }
-            set { Set(ref _sunsetGlowEnd, Math.Max(Offset(value, _sunsetMinutes, _sunsetGlowEnd), _sunsetGlowStart + MinGlowMinutes)); }
+            set { Set(ref _sunsetGlowEnd, Math.Max(Offset(value, _sunsetMinutes, _sunsetGlowEnd), 0)); }
         }
 
         private static int Offset(string time, int sun, int current)
         {
             int minutes;
-            return ClockTime.TryParse(time, out minutes) ? (minutes - sun + HalfDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay - HalfDay : current;
+            return ClockTime.TryParse(time, out minutes) ? Wrap(minutes - sun) : current;
+        }
+
+        /// <summary>Difference of two times by the shorter way, from -720 to 719.</summary>
+        private static int Wrap(int minutes)
+        {
+            return (minutes + HalfDay + ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay - HalfDay;
         }
 
         /// <summary>Minutes from the first light to sunrise and from sunset to darkness; 0: by the path of the sun, i.e. by the length of the day.</summary>
@@ -182,7 +223,7 @@ namespace User.SimDaylightPlugin
             Raise(nameof(SunsetGlowEnd));
         }
 
-        /// <summary>Repairs values from a file edited by hand.</summary>
+        /// <summary>Repairs values from a file edited by hand, and glows of older versions completely before or after sunrise or sunset.</summary>
         internal void Normalize()
         {
             Order(ref _sunriseGlowStart, ref _sunriseGlowEnd);
@@ -191,8 +232,8 @@ namespace User.SimDaylightPlugin
 
         private static void Order(ref int start, ref int end)
         {
-            start = Math.Max(-HalfDay, Math.Min(HalfDay - 1 - MinGlowMinutes, start));
-            end = Math.Max(start + MinGlowMinutes, Math.Min(HalfDay - 1, end));
+            start = Math.Max(-HalfDay, Math.Min(0, start));
+            end = Math.Max(0, Math.Min(HalfDay - 1, end));
         }
 
         /// <summary>How quickly it gets bright in the morning: 0 (gentle) to 2 (quick), 1 is the natural course.</summary>
@@ -247,13 +288,10 @@ namespace User.SimDaylightPlugin
         /// <summary>Takes over everything except the simulation itself.</summary>
         internal void CopyFrom(SimSchedule other)
         {
-            _sunriseGlowStart = other._sunriseGlowStart;
-            _sunriseGlowEnd = other._sunriseGlowEnd;
-            _sunsetGlowStart = other._sunsetGlowStart;
-            _sunsetGlowEnd = other._sunsetGlowEnd;
-            // They also report the glow.
+            // They change the glow, so they come first.
             Sunrise = other.Sunrise;
             Sunset = other.Sunset;
+            CopyGlow(other);
             DawnMinutes = other.DawnMinutes;
             DuskMinutes = other.DuskMinutes;
             RampUp = other.RampUp;
@@ -267,16 +305,20 @@ namespace User.SimDaylightPlugin
         {
             Sunrise = ClockTime.Format(DefaultSunrise);
             Sunset = ClockTime.Format(DefaultSunset);
-            var normal = new SimSchedule();
-            _sunriseGlowStart = normal._sunriseGlowStart;
-            _sunriseGlowEnd = normal._sunriseGlowEnd;
-            _sunsetGlowStart = normal._sunsetGlowStart;
-            _sunsetGlowEnd = normal._sunsetGlowEnd;
-            RaiseDependent();
+            CopyGlow(new SimSchedule());
             DawnMinutes = 0;
             DuskMinutes = 0;
             RampUp = DefaultRamp;
             RampDown = DefaultRamp;
+        }
+
+        private void CopyGlow(SimSchedule other)
+        {
+            _sunriseGlowStart = other._sunriseGlowStart;
+            _sunriseGlowEnd = other._sunriseGlowEnd;
+            _sunsetGlowStart = other._sunsetGlowStart;
+            _sunsetGlowEnd = other._sunsetGlowEnd;
+            RaiseDependent();
         }
     }
 

@@ -146,7 +146,7 @@ namespace LogicTest
             // Largest change of the slope while the lights are on, as the smoothing calculates it
             Func<double[], double> corner = c => Enumerable.Range(0, 1440).Where(t => Enumerable.Range(t - 5, 11).All(i => c[(i + 1440) % 1440] > 0)).Max(t => Math.Abs(c[(t + 5) % 1440] - 2 * c[t] + c[(t + 1435) % 1440]) / 5);
             var evo = new SimSchedule { Sunrise = "04:45", Sunset = "19:30", SunriseGlowStart = "03:30", SunriseGlowEnd = "06:30", SunsetGlowStart = "19:00", SunsetGlowEnd = "20:45", RampUp = 1.2, DawnMinutes = 30, DuskMinutes = 30 };
-            var sims = new[] { evo, new SimSchedule(), new SimSchedule { Sunrise = "10:00", Sunset = "00:15", RampUp = 2, RampDown = 2, DuskMinutes = 5 }, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "02:05", SunsetGlowStart = "23:00", SunsetGlowEnd = "01:00" } };
+            var sims = new[] { evo, new SimSchedule(), new SimSchedule { Sunrise = "10:00", Sunset = "00:15", RampUp = 2, RampDown = 2, DuskMinutes = 5 }, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "05:00", SunsetGlowStart = "20:00", SunsetGlowEnd = "01:00" }, new SimSchedule { SunriseGlowStart = "05:00", SunriseGlowEnd = "05:00", SunsetGlowStart = "19:58", SunsetGlowEnd = "20:03" } };
             foreach (var sim in sims)
             foreach (var night in new[] { 0, 10, 100 })
             foreach (var boost in new[] { 1.0, 3, 10 })
@@ -319,8 +319,14 @@ namespace LogicTest
             Near(1, at(300).Glow, "full at sunrise");
             Check(at(269).Glow == 0 && at(280).Glow > 0.3 && at(280).Glow < 0.6 && at(330).Glow == 1 && at(350).Glow < 0.6 && at(360).Glow == 0, "glow from 04:30 to 06:00");
             schedule.SunriseGlowEnd = "08:00";
-            schedule.SunriseGlowStart = "07:00";
-            Check(at(300).Glow == 0 && at(450).Glow == 1 && at(480).Glow == 0, "glow at other times");
+            schedule.SunriseGlowStart = "05:00";
+            Check(at(300).Glow == 0 && at(390).Glow == 1 && at(480).Glow == 0, "glow at other times");
+            schedule.SunriseGlowEnd = "05:00";
+            Check(Enumerable.Range(0, 1440).All(t => at(t).Glow == 0 && !ColorCurve.HasGlow(t, schedule, s)), "no glow with 0 minutes");
+            s.SunriseGlow = false;
+            var plain = Enumerable.Range(0, 1440).Select(m => kelvin(m)).ToList();
+            s.SunriseGlow = true;
+            Check(Enumerable.Range(0, 1440).All(m => Math.Abs(kelvin(m) - plain[m]) < 1e-6), "0 minutes: white as without a glow");
             schedule.Reset();
             Check(Enumerable.Range(750, 690).All(t => at(t).Glow == 0), "no sunset glow");
             Xy blue = ColorMath.FromHex(s.SunriseGlowStartColor), orange = ColorMath.FromHex(s.SunriseGlowColor);
@@ -349,7 +355,7 @@ namespace LogicTest
             Near(5500, kelvin(750), "white at noon with glow");
             Near(2000, kelvin(30), "white at night with glow");
             var ace = new SimSchedule { Sunrise = "04:45", Sunset = "19:20", SunriseGlowStart = "03:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:20", SunsetGlowEnd = "20:30" };
-            var early = new SimSchedule { SunriseGlowStart = "03:00", SunriseGlowEnd = "04:00" };
+            var early = new SimSchedule { SunriseGlowStart = "03:00", SunriseGlowEnd = "05:00" };
             var extreme = new SimSchedule { SunriseGlowEnd = "16:00", SunsetGlowStart = "09:00", SunsetGlowEnd = "07:00" };
             Func<SimSchedule, double, double> mirek = (sim, t) =>
             {
@@ -359,7 +365,7 @@ namespace LogicTest
             };
             Check(Math.Abs(mirek(ace, 420) - 1e6 / 2200) < 0.01 && Math.Abs(mirek(ace, 1100) - 1e6 / 2200) < 0.01, "long glow: warm at its end and start");
             Check(Math.Abs(mirek(ace, 510) - 1e6 / 5500) < 0.01 && mirek(ace, 480) > 1e6 / 5400, "long glow: day white after about 85 minutes");
-            Check(Math.Abs(mirek(early, 300) - 1e6 / 2200) < 0.01 && mirek(early, 330) < 440, "glow before sunrise: white as usual");
+            Check(Math.Abs(mirek(early, 300) - 1e6 / 2200) < 0.01 && mirek(early, 330) < 440, "glow until sunrise: white as usual");
             foreach (var sim in new[] { schedule, ace, early })
             {
                 for (var t = 0; t < 1440; t++) { if (Math.Abs(mirek(sim, t) - mirek(sim, (t + 1) % 1440)) > 7) { Check(false, "white jumps at " + t); } }
@@ -369,7 +375,7 @@ namespace LogicTest
             s.NightBrightness = 0;
             s.SunriseBoostEnabled = s.SunsetBoostEnabled = true;
             s.SunriseBoost = s.SunsetBoost = 4;
-            foreach (var sim in new[] { schedule, ace, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "05:10", SunsetGlowStart = "19:50", SunsetGlowEnd = "23:00" }, new SimSchedule { Sunrise = "10:00", Sunset = "00:15" } })
+            foreach (var sim in new[] { schedule, ace, new SimSchedule { SunriseGlowStart = "02:00", SunriseGlowEnd = "05:10", SunsetGlowStart = "19:50", SunsetGlowEnd = "23:00" }, new SimSchedule { Sunrise = "10:00", Sunset = "00:15", SunriseGlowStart = "09:30", SunriseGlowEnd = "11:00", SunsetGlowStart = "23:15", SunsetGlowEnd = "00:45" } })
             {
                 var lit = Enumerable.Range(0, 1440).Select(t => (sim.SunriseMinutes + 720 - 1440 / 2 - 200 + t + 1440) % 1440).Select(t => ColorCurve.TargetAt(t, sim, s)).Where(x => !x.IsColorOff).ToList();
                 LightTarget begin = lit.First(), finish = lit.Last();
@@ -382,15 +388,14 @@ namespace LogicTest
                     if (lit[i].Color.Differs(lit[i - 1].Color, 0.04)) { Check(false, name + "color jumps after " + i + " minutes of light"); }
                 }
             }
-            var late = new SimSchedule { SunriseGlowStart = "05:30", SunriseGlowEnd = "07:00", SunsetGlowStart = "18:00", SunsetGlowEnd = "19:30" };
-            Check(ColorCurve.TargetAt(320, late, s).Glow == 0 && ColorCurve.TargetAt(375, late, s).Glow == 1 && ColorCurve.TargetAt(1180, late, s).Glow == 0, "glow by day keeps its times");
-            Check(ColorCurve.TargetAt(300, early, s).Glow == 0, "glow in the dark is not extended");
+            var none = new SimSchedule { SunriseGlowStart = "05:00", SunriseGlowEnd = "05:00", SunsetGlowStart = "20:00", SunsetGlowEnd = "20:00" };
+            Check(Enumerable.Range(0, 1440).All(t => { var x = ColorCurve.TargetAt(t, none, s); return x.Glow == 0 && x.IsOff == x.IsColorOff && x.BoostedBrightness == 0; }), "0 minutes: no glow, no boost and nothing goes on earlier");
             // The glow switches the color lights on and off at its times; the others only follow the daylight
             Func<SimSchedule, int, string> state = (sim, t) => { var x = ColorCurve.TargetAt(t, sim, s); return (x.IsColorOff ? "off" : "on") + "/" + (x.IsOff ? "off" : "on"); };
             Check(state(ace, 209) == "off/off" && state(ace, 210) == "on/off" && state(ace, 235) == "on/off" && state(ace, 250) == "on/on", "sunrise glow from 03:30: " + state(ace, 209) + " " + state(ace, 210) + " " + state(ace, 235) + " " + state(ace, 250));
             Check(state(ace, 1190) == "on/on" && state(ace, 1229) == "on/off" && state(ace, 1230) == "off/off", "sunset glow until 20:30: " + state(ace, 1229) + " " + state(ace, 1230));
             Near(s.MinimumBrightness, ColorCurve.TargetAt(210, ace, s).ColorBrightness, "begins with the lowest visible brightness");
-            Check(state(early, 179) == "off/off" && state(early, 180) == "on/off" && state(early, 239) == "on/off" && state(early, 241) == "off/off" && ColorCurve.TargetAt(239, early, s).Glow == 1, "glow completely in the dark");
+            Check(state(early, 179) == "off/off" && state(early, 180) == "on/off" && state(early, 241) == "on/off" && state(early, 299) == "on/on" && ColorCurve.TargetAt(241, early, s).Glow == 1 && ColorCurve.TargetAt(300, early, s).Glow == 0, "glow from the dark until sunrise");
             for (var t = 210; t < 1229; t++) { if (Math.Abs(ColorCurve.TargetAt(t, ace, s).ColorBrightness - ColorCurve.TargetAt(t + 1, ace, s).ColorBrightness) > 8) { Check(false, "brightness jumps at " + t); } }
             s.SunriseGlow = false;
             Check(state(ace, 235) == "off/off", "dark without the glow");
@@ -438,7 +443,7 @@ namespace LogicTest
             Check(Enumerable.Range(0, 1440).All(m => Math.Abs(kelvin(m) - tones[m]) < 1e-6), "ramps do not change the color");
             // Overlapping glows: the stronger one; glow over midnight
             s.SunriseGlow = s.SunsetGlow = true;
-            var midnight = new SimSchedule { Sunrise = "10:00", Sunset = "00:15" };
+            var midnight = new SimSchedule { Sunrise = "10:00", Sunset = "00:15", SunriseGlowStart = "09:30", SunriseGlowEnd = "11:00", SunsetGlowStart = "23:15", SunsetGlowEnd = "00:45" };
             var night = new LightTarget { Brightness = 50 };
             ColorCurve.Apply(ref night, 22.5, midnight, s);
             Check(night.Glow == 1 && !night.Color.Differs(ColorMath.FromHex(s.SunsetGlowColor), 1e-6), "glow after midnight");
@@ -573,28 +578,58 @@ namespace LogicTest
             var ramps = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(sim));
             Check(ramps.RampUp == 2 && ramps.RampDown == 0, "ramps saved and loaded");
             Check(sim.UseColor && JsonConvert.DeserializeObject<SimSchedule>("{}").UseColor, "simulations use the color by default, also after an update");
-            // Glow times: the end is always after the start
+            // Glow times: start <= sunrise or sunset <= end
             var g = new SimSchedule();
-            Check(g.SunriseGlowStart == "04:30" && g.SunriseGlowEnd == "06:00" && g.SunsetGlowStart == "19:00" && g.SunsetGlowEnd == "20:30", "default glow times");
-            g.Sunrise = "06:00";
+            Func<string> rise = () => g.SunriseGlowStart + "-" + g.SunriseGlowEnd, set = () => g.SunsetGlowStart + "-" + g.SunsetGlowEnd;
+            Check(rise() == "04:30-06:00" && set() == "19:00-20:30", "default glow times");
+            // Each step begins with the default times. Only the time that no longer fits moves along, the other one never does.
+            foreach (var step in new[] { "05:30 04:30-06:00", "07:00 04:30-07:00", "04:00 04:00-06:00", "04:30 04:30-06:00", "06:00 04:30-06:00", "23:45 23:45-06:00" })
+            {
+                g.Reset();
+                g.Sunrise = step.Substring(0, 5);
+                Check(rise() == step.Substring(6) && set() == "19:00-20:30", "sunrise moved to " + step + ": " + rise() + ", " + set());
+            }
+            foreach (var step in new[] { "19:30 19:00-20:30", "18:00 18:00-20:30", "21:00 19:00-21:00", "00:15 19:00-00:15" })
+            {
+                g.Reset();
+                g.Sunset = step.Substring(0, 5);
+                Check(set() == step.Substring(6) && rise() == "04:30-06:00", "sunset moved to " + step + ": " + set() + ", " + rise());
+            }
+            g.Reset();
+            g.Sunrise = "07:00";
+            g.Sunrise = "05:00";
+            Check(rise() == "04:30-07:00", "does not move back: " + rise());
+            g.Sunrise = "nonsense";
+            Check(rise() == "04:30-07:00", "invalid sunrise changes nothing");
+            g.SunriseGlowStart = "05:20";
+            Check(rise() == "05:00-07:00", "start not after the sunrise: " + rise());
+            g.SunriseGlowEnd = "04:50";
+            Check(rise() == "05:00-05:00", "end not before the sunrise, the same time is allowed: " + rise());
             g.Sunset = "23:45";
-            Check(g.SunriseGlowStart == "05:30" && g.SunriseGlowEnd == "07:00" && g.SunsetGlowStart == "22:45" && g.SunsetGlowEnd == "00:15", "glow times move along, over midnight");
-            g.SunriseGlowStart = "09:00";
-            Check(g.SunriseGlowStart == "06:55", "start not after the end: " + g.SunriseGlowStart);
-            g.SunriseGlowEnd = "05:00";
-            Check(g.SunriseGlowEnd == "07:00", "end not before the start: " + g.SunriseGlowEnd);
-            g.SunsetGlowStart = "00:30";
-            Check(g.SunsetGlowStart == "00:10", "order over midnight: " + g.SunsetGlowStart);
-            g.SunsetGlowStart = "21:00";
-            g.SunsetGlowEnd = "22:00";
-            Check(g.SunsetGlowStart == "21:00" && g.SunsetGlowEnd == "22:00", "glow completely before sunset");
+            g.SunsetGlowEnd = "00:30";
+            g.SunsetGlowStart = "00:10";
+            Check(set() == "23:45-00:30", "order over midnight: " + set());
+            g.Sunset = "00:15";
+            Check(set() == "23:45-00:30", "sunset moved over midnight: " + set());
+            g.SunsetGlowEnd = "23:50";
+            Check(set() == "23:45-00:15", "end not before the sunset after midnight: " + set());
             g.SunsetGlowEnd = "nonsense";
-            Check(g.SunsetGlowEnd == "22:00", "invalid glow time is ignored");
+            Check(set() == "23:45-00:15", "invalid glow time is ignored");
             var glows = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(g));
-            Check(glows.SunsetGlowStart == "21:00" && glows.SunsetGlowEnd == "22:00" && glows.SunriseGlowStart == "06:55", "glow times saved and loaded");
-            var wrongGlow = JsonConvert.DeserializeObject<PluginSettings>("{\"Simulations\":[{\"Simulation\":\"X\",\"SunriseGlowStartOffset\":50,\"SunriseGlowEndOffset\":-9000}]}");
+            Check(glows.SunsetGlowStart == "23:45" && glows.SunsetGlowEnd == "00:15" && glows.SunriseGlowStart == "05:00", "glow times saved and loaded");
+            var copied = new SimSchedule();
+            copied.CopyFrom(g);
+            Check(copied.SunsetGlowStart == "23:45" && copied.SunsetGlowEnd == "00:15" && copied.SunriseGlowEnd == "05:00", "glow times copied");
+            // Settings of older versions show the same times as before, whatever the order in the file is
+            var former = JsonConvert.DeserializeObject<SimSchedule>("{\"SunriseGlowStartOffset\":-75,\"Sunrise\":\"07:00\",\"SunriseGlowEndOffset\":20,\"Sunset\":\"18:00\"}");
+            former.Normalize();
+            Check(former.SunriseGlowStart == "05:45" && former.SunriseGlowEnd == "07:20" && former.SunsetGlowStart == "17:00" && former.SunsetGlowEnd == "18:30", "older settings: " + former.SunriseGlowStart + "-" + former.SunriseGlowEnd);
+            former.Sunrise = "08:00";
+            Check(former.SunriseGlowStart == "05:45" && former.SunriseGlowEnd == "08:00", "the rule applies after loading");
+            var wrongGlow = JsonConvert.DeserializeObject<PluginSettings>("{\"Simulations\":[{\"Simulation\":\"X\",\"SunriseGlowStartOffset\":50,\"SunriseGlowEndOffset\":90,\"SunsetGlowStartOffset\":-90,\"SunsetGlowEndOffset\":-9000}]}");
             wrongGlow.Normalize();
-            Check(wrongGlow.Simulations[0].SunriseGlowEndOffset == 55, "wrong order in the file is repaired");
+            var repaired = wrongGlow.Simulations[0];
+            Check(repaired.SunriseGlowStart == "05:00" && repaired.SunriseGlowEnd == "06:30" && repaired.SunsetGlowStart == "18:30" && repaired.SunsetGlowEnd == "20:00", "glow completely after sunrise or before sunset is adjusted");
             g.Reset();
             Check(g.SunriseGlowStart == "04:30" && g.SunsetGlowEnd == "20:30", "glow times reset");
             sim.UseColor = false;
@@ -731,7 +766,7 @@ namespace LogicTest
             fails(json.Replace("04:45", "25:00"), SettingsFileError.Damaged, "invalid time");
             fails(json.Replace("\"AssettoCorsaEVO\"", "\" \""), SettingsFileError.Damaged, "sim without a name");
             to.Import(SettingsFile.Read(json.Replace("\"DayBrightness\": 90", "\"DayBrightness\": 900").Replace("\"SunriseGlowEndOffset\": 135", "\"SunriseGlowEndOffset\": -900")), all);
-            Check(to.Settings.DayBrightness == 100 && entry.SunriseGlowEndOffset == entry.SunriseGlowStartOffset + SimSchedule.MinGlowMinutes, "values outside of the limits are corrected");
+            Check(to.Settings.DayBrightness == 100 && entry.SunriseGlowEndOffset == 0, "values outside of the limits are corrected");
         }
 
         private static void TestLanguages(string source)
@@ -1554,7 +1589,7 @@ namespace LogicTest
             foreach (var night in new[] { 0, 10 })
             {
                 var name = times + (sunset ? " sunset, night " : " sunrise, night ") + night;
-                var schedule = new SimSchedule { Sunrise = times.Substring(0, 5), Sunset = times.Substring(6) };
+                var schedule = new SimSchedule { Sunrise = times.Substring(0, 5), Sunset = times.Substring(6), SunriseGlowStartOffset = -30, SunriseGlowEndOffset = 60, SunsetGlowStartOffset = -60, SunsetGlowEndOffset = 30 };
                 var settings = new PluginSettings { NightBrightness = night };
                 var sun = sunset ? schedule.SunsetMinutes : schedule.SunriseMinutes;
                 // Range that has to be shown: the whole glow as far as it is visible, and daylight or night beyond it

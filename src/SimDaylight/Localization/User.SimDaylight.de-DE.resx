@@ -290,7 +290,7 @@ Ignorieren: Wird nie geschaltet.</value>
   </data>
   <data name="UI_Sunrise_Hint" xml:space="preserve">
     <value>Zeit: Sonnenaufgang in der Sim.
-Röte: Zeitraum der Morgenröte, wandert mit dem Sonnenaufgang mit.
+Röte: Zeitraum der Morgenröte, enthält immer den Sonnenaufgang.
 Anstieg: Wie schnell es hell wird. 1 ist natürlich, höher ist schneller.</value>
   </data>
   <data name="UI_Sunset" xml:space="preserve">
@@ -298,7 +298,7 @@ Anstieg: Wie schnell es hell wird. 1 ist natürlich, höher ist schneller.</valu
   </data>
   <data name="UI_Sunset_Hint" xml:space="preserve">
     <value>Zeit: Sonnenuntergang in der Sim.
-Röte: Zeitraum der Abendröte, wandert mit dem Sonnenuntergang mit.
+Röte: Zeitraum der Abendröte, enthält immer den Sonnenuntergang.
 Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</value>
   </data>
   <data name="UI_Legend_Color" xml:space="preserve">

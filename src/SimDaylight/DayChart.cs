@@ -169,6 +169,7 @@ namespace User.SimDaylightPlugin
         /// <summary>Line above the chart; a glow over midnight has two parts.</summary>
         private void DrawGlow(DrawingContext dc, int sun, int start, int end, string from, string to, int bias, string label)
         {
+            if (start >= end) { return; }
             var first = (sun + start + 2 * ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
             var last = first + end - start;
             double x = ToX(first), width = ToX(last - first);

@@ -575,7 +575,7 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
     <value>Test ended because of a problem with the connection.</value>
   </data>
   <data name="UI_Button_Toggle" xml:space="preserve">
-    <value>Switch light control on/off</value>
+    <value>Toggle SimDaylight on/off</value>
   </data>
   <data name="Bridge_Paired" xml:space="preserve">
     <value>Paired ({ip})</value>

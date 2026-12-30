@@ -85,6 +85,7 @@
   "Start", "End" and "Light Boost" always stay. The name of the bias moves to the left instead of getting shorter. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
   (`MinSecondWidth`). `ContentButtonPanel` puts the reset button below the lights. Headings of cards and links (`ShortText`) end with "..." and have a
   tooltip then; info symbol and switch stay visible.
+- "Remote Control" (`ActionEditor`, decided by the user, not in the styleguide): SimHub's own editor, but the text gets the width it needs (at most 60 %) instead of always 40 %. Assigned buttons that would be cut off beside it are below it.
 - The switch of the color control shows "Enabled" / "Disabled", its former text is the tooltip (decided by the user, only here, not in the styleguide).
 - Status card: the values are left-aligned below their titles, only the circle of the light color is centered. It is as big as `ColorDot` and empty if the
   plugin does not control the color (decided by the user, only here, not in the styleguide). No column may depend on a value, so that nothing moves.

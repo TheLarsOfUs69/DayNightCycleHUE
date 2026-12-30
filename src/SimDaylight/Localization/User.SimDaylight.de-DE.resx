@@ -575,7 +575,7 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
     <value>Test wegen eines Verbindungsproblems beendet.</value>
   </data>
   <data name="UI_Button_Toggle" xml:space="preserve">
-    <value>Lichtsteuerung ein-/ausschalten</value>
+    <value>SimDaylight ein-/ausschalten</value>
   </data>
   <data name="Bridge_Paired" xml:space="preserve">
     <value>Gekoppelt ({ip})</value>

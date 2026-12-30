@@ -1295,8 +1295,64 @@ namespace UiTest
             run(null, 5);
             Check(controller.Test == null && control.TestText.StartsWith("--:--") && control.TestResultText == "Test cancelled." && bar.Value == 0, "test cancelled: " + control.TestResultText);
             // The page adds SimHub's editor itself only within SimHub.
-            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "SimDaylight.ToggleActive", FriendlyName = "Switch light control on/off" };
+            ((ContentControl)control.FindName("ActionEditorHost")).Content = ActionEditor.Create("SimDaylight.ToggleActive", Loc.T("UI_Button_Toggle"));
             SavePage(control, folder, "2-en-editor");
+            CheckActionEditor(control, folder);
+        }
+
+        /// <summary>The text is in one line in both languages, also in the narrowest window and with an assigned button.</summary>
+        private static void CheckActionEditor(SettingsControl control, string folder)
+        {
+            foreach (var text in new[] { "Toggle SimDaylight on/off", "SimDaylight ein-/ausschalten" })
+            {
+                foreach (var width in new[] { 440.0, 332.0 })
+                {
+                    foreach (var isAssigned in new[] { false, true })
+                    {
+                        var name = "editor " + text + " " + width + (isAssigned ? " assigned" : "") + ": ";
+                        var editor = ActionEditor.Create("SimDaylight.ToggleActive", text);
+                        var host = new Border { Width = width, Child = editor, Resources = control.Resources, Background = (Brush)control.FindResource("WhiteBrush") };
+                        var window = new Window { Content = host, SizeToContent = SizeToContent.WidthAndHeight, Left = 20, Top = 20, ShowActivated = false };
+                        window.Show();
+                        Pump();
+                        var grid = ActionEditor.GridOf(editor);
+                        Check(grid != null, name + "structure of the editor of SimHub");
+                        if (isAssigned)
+                        {
+                            editor.Model.Triggers.Add(new SimHub.Plugins.InputMapping { Target = "SimDaylight.ToggleActive", Trigger = "JoystickPlugin.Fanatec_ClubSport_DD_Wheel_Base_B12" });
+                            Pump();
+                        }
+                        var caption = Find<TextBlock>(editor).First(t => t.Text == text);
+                        Check(caption.ActualHeight < 1.6 * caption.FontSize, name + "one line, height " + caption.ActualHeight);
+                        double first = grid.ColumnDefinitions[0].ActualWidth, second = grid.ColumnDefinitions[1].ActualWidth;
+                        Check(first <= grid.ActualWidth * ActionEditor.MaxTextShare + 1 && Math.Abs(first + second - grid.ActualWidth) < 1 && first < caption.ActualWidth + 40, name + "columns " + first + " + " + second);
+                        if (isAssigned)
+                        {
+                            var buttons = grid.Children.OfType<ItemsControl>().First();
+                            Func<bool> isBelow = () => buttons.TranslatePoint(new Point(), caption).Y >= caption.ActualHeight;
+                            Check(isBelow() && buttons.ActualWidth > width - 20, name + "a long name is below the text");
+                            editor.Model.Triggers.Clear();
+                            editor.Model.Triggers.Add(new SimHub.Plugins.InputMapping { Target = "SimDaylight.ToggleActive", Trigger = "KeyboardReaderPlugin.F9" });
+                            Pump();
+                            Check(width < 400 || !isBelow(), name + "a short one is beside it");
+                            SavePart(host, folder, "editor-" + (text.StartsWith("T") ? "en" : "de") + "-" + width + "-short");
+                            editor.Model.Triggers[0] = new SimHub.Plugins.InputMapping { Target = "SimDaylight.ToggleActive", Trigger = "JoystickPlugin.Fanatec_ClubSport_DD_Wheel_Base_B12" };
+                            Pump();
+                        }
+                        SavePart(host, folder, "editor-" + (text.StartsWith("T") ? "en" : "de") + "-" + width + (isAssigned ? "-assigned" : ""));
+                        window.Close();
+                    }
+                }
+            }
+        }
+
+        private static void SavePart(FrameworkElement part, string folder, string name)
+        {
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap((int)part.ActualWidth, (int)Math.Ceiling(part.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+            picture.Render(part);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+            using (var file = File.Create(Path.Combine(folder, name + ".png"))) { encoder.Save(file); }
         }
 
         /// <summary>Values left-aligned, circle centered below its title and at the right edge.</summary>

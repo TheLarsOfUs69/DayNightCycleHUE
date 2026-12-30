@@ -12,7 +12,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using SimHub.Plugins.UI;
 using User.SimDaylightPlugin.Govee;
 using User.SimDaylightPlugin.Hue;
 
@@ -606,7 +605,7 @@ namespace User.SimDaylightPlugin
         private void AddActionEditor()
         {
             if (_plugin.PluginManager == null) { return; }
-            try { ActionEditorHost.Content = new ControlsEditor { ActionName = "SimDaylight.ToggleActive", FriendlyName = Loc.T("UI_Button_Toggle") }; }
+            try { ActionEditorHost.Content = ActionEditor.Create("SimDaylight.ToggleActive", Loc.T("UI_Button_Toggle")); }
             catch (Exception ex) { Log.Warn("Button editor not available: " + ex.Message); }
         }
 

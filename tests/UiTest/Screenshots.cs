@@ -79,7 +79,7 @@ namespace UiTest
             var control = new SettingsControl(plugin);
             control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
             // The page adds SimHub's editor itself only within SimHub.
-            ((ContentControl)control.FindName("ActionEditorHost")).Content = new SimHub.Plugins.UI.ControlsEditor { ActionName = "SimDaylight.ToggleActive", FriendlyName = Loc.T("UI_Button_Toggle") };
+            ((ContentControl)control.FindName("ActionEditorHost")).Content = ActionEditor.Create("SimDaylight.ToggleActive", Loc.T("UI_Button_Toggle"));
             control.ShowRooms(data.Item1, data.Item2);
             var window = new Window { Content = control, Width = 1000, Height = 900, Left = 20, Top = 20 };
             window.Show();

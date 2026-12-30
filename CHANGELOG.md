@@ -19,6 +19,7 @@ changed yourself are replaced, so keep a copy of them.
 - The arrow keys up and down change all times by 5 minutes; for sunrise and sunset, it was 30 minutes.
 - A round symbol in front of each light shows what it is capable of: color, white tones, dimming only or on/off only. It replaces the text behind the lights.
 - The list of lights in **Color Control** no longer contains lights that can only be dimmed. They follow the daylight as before.
+- **Remote Control**: clearer text with more space, so that it stays in one line. Long names of assigned buttons are below it instead of being cut off.
 
 ## [0.11.0] - 2026-12-29
 

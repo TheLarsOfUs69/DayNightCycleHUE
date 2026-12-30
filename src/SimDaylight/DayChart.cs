@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -148,8 +150,32 @@ namespace User.SimDaylightPlugin
                 DrawText(dc, text, ToX(hour * 60), area.Bottom + 5, 0.65);
             }
             if (!UsesColor) { return; }
+            // The names of the other two are more important than the one of the night.
+            _names.Clear();
             if (Settings.SunriseGlow) { DrawGlow(dc, Schedule.SunriseMinutes, Schedule.SunriseGlowStartOffset, Schedule.SunriseGlowEndOffset, Settings.SunriseGlowStartColor, Settings.SunriseGlowColor, Settings.SunriseGlowBias, Loc.T("UI_Color_Sunrise")); }
             if (Settings.SunsetGlow) { DrawGlow(dc, Schedule.SunsetMinutes, Schedule.SunsetGlowStartOffset, Schedule.SunsetGlowEndOffset, Settings.SunsetGlowStartColor, Settings.SunsetGlowColor, Settings.SunsetGlowBias, Loc.T("UI_Color_Sunset")); }
+            if (NightGlow.HasNight(Schedule, Settings)) { DrawNight(dc); }
+        }
+
+        /// <summary>Areas of the names above the chart.</summary>
+        private readonly List<Rect> _names = new List<Rect>();
+
+        private void DrawNight(DrawingContext dc)
+        {
+            int first, length;
+            NightGlow.Range(Schedule, Settings, out first, out length);
+            DrawLine(dc, NightBiasSlider.NightBrush(Settings), first, length);
+            // Usually, the night has a part on both sides of the chart: its name is above the longer one with enough space.
+            var evening = Math.Min(length, ClockTime.MinutesPerDay - first);
+            var parts = new[] { new { Middle = first + evening / 2.0, Length = evening }, new { Middle = (length - evening) / 2.0, Length = length - evening } };
+            var text = Text(Loc.T("UI_Color_NightGlow"));
+            foreach (var part in parts.Where(p => p.Length > 0).OrderByDescending(p => p.Length))
+            {
+                var place = Place(text, ToX(part.Middle));
+                if (_names.Any(n => n.IntersectsWith(place))) { continue; }
+                DrawText(dc, text, ToX(part.Middle), 1, 0.75);
+                return;
+            }
         }
 
         /// <summary>Hours between two times below the chart: every second one is hidden if they would be too close. The first and the last
@@ -171,21 +197,40 @@ namespace User.SimDaylightPlugin
         {
             if (start >= end) { return; }
             var first = (sun + start + 2 * ClockTime.MinutesPerDay) % ClockTime.MinutesPerDay;
-            var last = first + end - start;
-            double x = ToX(first), width = ToX(last - first);
+            var length = end - start;
             var brush = BiasSlider.GlowBrush((Color)ColorConverter.ConvertFromString(from), (Color)ColorConverter.ConvertFromString(to), bias);
+            DrawLine(dc, brush, first, length);
+            var text = Text(label);
+            var center = Math.Min(ToX(first + length / 2.0), ActualWidth);
+            _names.Add(Place(text, center));
+            DrawText(dc, text, center, 1, 0.75);
+        }
+
+        private void DrawLine(DrawingContext dc, Brush brush, int first, int length)
+        {
+            double x = ToX(first), width = ToX(length);
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, ActualWidth, TopSpace)));
             dc.DrawRoundedRectangle(brush, null, new Rect(x, TopSpace - 7, width, 4), 2, 2);
-            if (last > ClockTime.MinutesPerDay) { dc.DrawRoundedRectangle(brush, null, new Rect(x - ActualWidth, TopSpace - 7, width, 4), 2, 2); }
+            if (first + length > ClockTime.MinutesPerDay) { dc.DrawRoundedRectangle(brush, null, new Rect(x - ActualWidth, TopSpace - 7, width, 4), 2, 2); }
             dc.Pop();
-            DrawText(dc, Text(label), Math.Min(x + width / 2, ActualWidth), 1, 0.75);
+        }
+
+        /// <summary>Area of a name with some distance to the next one.</summary>
+        private Rect Place(FormattedText text, double center)
+        {
+            return new Rect(Left(text, center) - 4, 0, text.Width + 8, text.Height);
+        }
+
+        private double Left(FormattedText text, double center)
+        {
+            return Math.Max(0, Math.Min(ActualWidth - text.Width, center - text.Width / 2));
         }
 
         /// <summary>Centered, but within the chart.</summary>
         private void DrawText(DrawingContext dc, FormattedText text, double center, double y, double opacity)
         {
             dc.PushOpacity(opacity);
-            dc.DrawText(text, new Point(Math.Max(0, Math.Min(ActualWidth - text.Width, center - text.Width / 2)), y));
+            dc.DrawText(text, new Point(Left(text, center), y));
             dc.Pop();
         }
 

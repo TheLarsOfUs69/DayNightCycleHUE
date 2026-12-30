@@ -380,10 +380,10 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
     <value>Rounds corners in the course of the brightness. The lights get a little brighter there, never darker.</value>
   </data>
   <data name="UI_Interval" xml:space="preserve">
-    <value>Interval of the commands</value>
+    <value>Command interval</value>
   </data>
   <data name="UI_Fade" xml:space="preserve">
-    <value>Fade of the commands</value>
+    <value>Light transition</value>
   </data>
   <data name="UI_Interval_Hint" xml:space="preserve">
     <value>Time between two commands while driving.</value>
@@ -424,6 +424,9 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   <data name="UI_Color_Night_Hint" xml:space="preserve">
     <value>Only has an effect if the brightness for the night is above 0 %.</value>
   </data>
+  <data name="UI_Color_NightActive" xml:space="preserve">
+    <value>Night glow active</value>
+  </data>
   <data name="UI_Color_Glow" xml:space="preserve">
     <value>Glow</value>
   </data>
@@ -432,6 +435,16 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   </data>
   <data name="UI_Color_Sunset" xml:space="preserve">
     <value>Sunset glow</value>
+  </data>
+  <data name="UI_Color_NightGlow" xml:space="preserve">
+    <value>Night glow</value>
+  </data>
+  <data name="UI_Color_NightGlow_Hint" xml:space="preserve">
+    <value>Only the color lights are on at night, in one or three colors. All others are off.
+Brightness: slider Night. At 0 %, there is no night glow.</value>
+  </data>
+  <data name="UI_Color_NightCount" xml:space="preserve">
+    <value>Number of colors</value>
   </data>
   <data name="UI_Color_Menu" xml:space="preserve">
     <value>Menu glow</value>
@@ -446,7 +459,10 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
     <value>Glow bias</value>
   </data>
   <data name="UI_Color_Bias_Hint" xml:space="preserve">
-    <value>When the start color changes into the end color.</value>
+    <value>When the start color changes into the end color, with the time of the selected sim.</value>
+  </data>
+  <data name="UI_Color_NightBias_Hint" xml:space="preserve">
+    <value>When the colors change during the night, with the times of the selected sim.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
     <value>Only for color lights. Sunrise and sunset glow appear at the times of the sim, the menu glow in menu, pause and replay.</value>
@@ -463,14 +479,29 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   <data name="UI_Color_ChooseEnd" xml:space="preserve">
     <value>Choose the color at the end of the glow</value>
   </data>
+  <data name="UI_Color_ChooseNightStart" xml:space="preserve">
+    <value>Choose the color at the beginning of the night</value>
+  </data>
+  <data name="UI_Color_ChooseNightMiddle" xml:space="preserve">
+    <value>Choose the color in the middle of the night</value>
+  </data>
+  <data name="UI_Color_ChooseNightEnd" xml:space="preserve">
+    <value>Choose the color at the end of the night</value>
+  </data>
   <data name="UI_Color_Choose" xml:space="preserve">
     <value>Choose color</value>
+  </data>
+  <data name="UI_Color_Dark" xml:space="preserve">
+    <value>Lights off</value>
   </data>
   <data name="UI_Color_Test" xml:space="preserve">
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
     <value>Shows the sunrise or sunset of the active sim in fast motion until you cancel.</value>
+  </data>
+  <data name="UI_Color_NightTest_Tooltip" xml:space="preserve">
+    <value>Shows the night of the active sim in fast motion until you cancel.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
     <value>Shows the menu glow until you cancel.</value>
@@ -648,6 +679,9 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   </data>
   <data name="Status_TestSunset" xml:space="preserve">
     <value>The sunset test is running.</value>
+  </data>
+  <data name="Status_TestNight" xml:space="preserve">
+    <value>The night glow test is running.</value>
   </data>
   <data name="Status_Preview" xml:space="preserve">
     <value>The color lights show the selected color.</value>

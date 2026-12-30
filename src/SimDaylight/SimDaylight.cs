@@ -245,6 +245,12 @@ namespace User.SimDaylightPlugin
             if (_controller != null) { _controller.StartGlowTest(ActiveSimulation, sunset); }
         }
 
+        /// <summary>The night of the active simulation in a loop, also while driving.</summary>
+        public void StartNightTest()
+        {
+            if (_controller != null) { _controller.StartNightTest(ActiveSimulation); }
+        }
+
         public void CancelTest()
         {
             var test = _controller != null ? _controller.Test : null;

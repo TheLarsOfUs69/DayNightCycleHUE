@@ -168,9 +168,41 @@ namespace User.SimDaylightPlugin
         public static void Apply(ref LightTarget target, double time, SimSchedule schedule, PluginSettings settings)
         {
             var noDay = schedule.SunriseMinutes == schedule.SunsetMinutes;
-            target.Mirek = noDay ? NightMirek(settings) : WhiteMirek(time, schedule, settings);
+            target.Mirek = noDay ? NightMirek(schedule, settings) : WhiteMirek(time, schedule, settings);
             if (noDay) { return; }
+            if (!NightGlow.IsUsed(schedule, settings))
+            {
+                ApplyGlow(ref target, time, schedule, settings);
+                return;
+            }
 
+            var night = NightGlow.At(time, schedule, settings);
+            double brightness;
+            if (night.IsActive)
+            {
+                target.Glow = night.Strength;
+                target.GlowColor = night.Color;
+                var lowest = Math.Min(settings.MinimumBrightness, target.Brightness);
+                brightness = night.Level > 0 ? Mix(lowest, target.Brightness, night.Level) : 0;
+            }
+            else
+            {
+                ApplyGlow(ref target, time, schedule, settings);
+                brightness = target.ColorBrightness;
+            }
+            target.Brightness = WithoutNight(target.Brightness, time, schedule, settings);
+            target.BoostedBrightness = brightness;
+        }
+
+        /// <summary>Brightness of the lights that do not show the night glow: they are off at night.</summary>
+        internal static double WithoutNight(double brightness, double time, SimSchedule schedule, PluginSettings settings)
+        {
+            return Math.Min(brightness, DaylightCurve.Target(time, schedule, 0, settings.DayBrightness, settings.MinimumBrightness).Brightness);
+        }
+
+        /// <summary>Sunrise and sunset glow.</summary>
+        private static void ApplyGlow(ref LightTarget target, double time, SimSchedule schedule, PluginSettings settings)
+        {
             var sunrise = Phase.Sunrise(time, schedule, settings);
             var sunset = Phase.Sunset(time, schedule, settings);
             // If both overlap, the stronger one is shown.
@@ -193,11 +225,42 @@ namespace User.SimDaylightPlugin
             if (hasBoost || target.IsOff) { target.BoostedBrightness = Math.Min(settings.DayBrightness, brightness * factor); }
         }
 
-        /// <summary>The color lights show a glow at this time.</summary>
+        /// <summary>The glow is switched on and takes some time.</summary>
+        internal static bool Shows(bool sunset, SimSchedule schedule, PluginSettings settings)
+        {
+            return sunset ? settings.SunsetGlow && schedule.SunsetGlowStartOffset < schedule.SunsetGlowEndOffset
+                : settings.SunriseGlow && schedule.SunriseGlowStartOffset < schedule.SunriseGlowEndOffset;
+        }
+
+        /// <summary>
+        /// Minutes relative to sunrise or sunset. If the lights are off at night, a glow whose limit is still in the daylight lasts until the lights go off or
+        /// begins when they go on.
+        /// </summary>
+        private static void Range(bool sunset, SimSchedule schedule, PluginSettings settings, out int start, out int end)
+        {
+            start = sunset ? schedule.SunsetGlowStartOffset : schedule.SunriseGlowStartOffset;
+            end = sunset ? schedule.SunsetGlowEndOffset : schedule.SunriseGlowEndOffset;
+            if (settings.IsLitAtNight) { return; }
+            if (sunset) { end = Math.Max(end, DaylightCurve.TwilightMinutes(schedule, false)); }
+            else { start = Math.Min(start, -DaylightCurve.TwilightMinutes(schedule, true)); }
+        }
+
+        /// <summary>Time at which the start color has changed halfway into the end color; null if the glow takes no time.</summary>
+        internal static int? ChangeTime(bool sunset, SimSchedule schedule, PluginSettings settings)
+        {
+            var hasTime = sunset ? schedule.SunsetGlowStartOffset < schedule.SunsetGlowEndOffset : schedule.SunriseGlowStartOffset < schedule.SunriseGlowEndOffset;
+            if (!hasTime || schedule.SunriseMinutes == schedule.SunsetMinutes) { return null; }
+            int start, end;
+            Range(sunset, schedule, settings, out start, out end);
+            var bias = sunset ? settings.SunsetGlowBias : settings.SunriseGlowBias;
+            return (sunset ? schedule.SunsetMinutes : schedule.SunriseMinutes) + start + (int)Math.Round((end - start) * bias / 100.0);
+        }
+
+        /// <summary>The color lights show a sunrise or sunset glow at this time, or the night glow changes.</summary>
         public static bool HasGlow(double time, SimSchedule schedule, PluginSettings settings)
         {
             return settings.ColorEnabled && schedule.UseColor && schedule.SunriseMinutes != schedule.SunsetMinutes
-                && (Phase.Sunrise(time, schedule, settings).Strength > 0 || Phase.Sunset(time, schedule, settings).Strength > 0);
+                && (Phase.Sunrise(time, schedule, settings).Strength > 0 || Phase.Sunset(time, schedule, settings).Strength > 0 || NightGlow.At(time, schedule, settings).Changes);
         }
 
         /// <summary>State of one glow at a certain time.</summary>
@@ -210,27 +273,29 @@ namespace User.SimDaylightPlugin
 
             /// <summary>
             /// If the lights are off at night, the glow begins directly with the start color: at its start or, if it is already light
-            /// then, when the lights go on. A glow of 0 minutes is not shown.
+            /// then, when the lights go on. A night glow changes into the start color itself. A glow of 0 minutes is not shown.
             /// </summary>
             public static Phase Sunrise(double time, SimSchedule schedule, PluginSettings settings)
             {
-                int start = schedule.SunriseGlowStartOffset, end = schedule.SunriseGlowEndOffset;
-                if (!settings.SunriseGlow || start >= end) { return new Phase(); }
+                if (!Shows(false, schedule, settings)) { return new Phase(); }
+                int start, end;
+                Range(false, schedule, settings, out start, out end);
                 var shape = new GlowShape(settings.SunriseGlowBias);
-                var fromDark = !settings.IsLitAtNight;
-                var share = Passed(time, schedule.SunriseMinutes, fromDark ? Math.Min(start, -DaylightCurve.TwilightMinutes(schedule, true)) : start, end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (fromDark ? 1 : FadeIn(share, shape.FadeIn)) * FadeOut(share, shape.FadeOut) };
+                var share = Passed(time, schedule.SunriseMinutes, start, end);
+                var isDirect = !settings.IsLitAtNight || NightGlow.HasNight(schedule, settings);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = (isDirect ? 1 : FadeIn(share, shape.FadeIn)) * FadeOut(share, shape.FadeOut) };
             }
 
             /// <summary>Accordingly, a glow around sunset lasts until its end or, if it is still light then, until the lights go off.</summary>
             public static Phase Sunset(double time, SimSchedule schedule, PluginSettings settings)
             {
-                int start = schedule.SunsetGlowStartOffset, end = schedule.SunsetGlowEndOffset;
-                if (!settings.SunsetGlow || start >= end) { return new Phase(); }
+                if (!Shows(true, schedule, settings)) { return new Phase(); }
+                int start, end;
+                Range(true, schedule, settings, out start, out end);
                 var shape = new GlowShape(settings.SunsetGlowBias);
-                var toDark = !settings.IsLitAtNight;
-                var share = Passed(time, schedule.SunsetMinutes, start, toDark ? Math.Max(end, DaylightCurve.TwilightMinutes(schedule, false)) : end);
-                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = FadeIn(share, shape.FadeIn) * (toDark ? 1 : FadeOut(share, shape.FadeOut)) };
+                var share = Passed(time, schedule.SunsetMinutes, start, end);
+                var isDirect = !settings.IsLitAtNight || NightGlow.HasNight(schedule, settings);
+                return share >= 1 ? new Phase() : new Phase { Share = share, Strength = FadeIn(share, shape.FadeIn) * (isDirect ? 1 : FadeOut(share, shape.FadeOut)) };
             }
 
             /// <summary>1 or more outside of the glow.</summary>
@@ -271,10 +336,10 @@ namespace User.SimDaylightPlugin
             return Smooth(Limit((1 - share) / length));
         }
 
-        /// <summary>White of the night; without effect while the lights are off.</summary>
-        private static double NightMirek(PluginSettings settings)
+        /// <summary>White of the night; without effect while the lights are off or show the night glow.</summary>
+        private static double NightMirek(SimSchedule schedule, PluginSettings settings)
         {
-            return ColorMath.Mirek(settings.IsLitAtNight ? settings.NightKelvin : settings.LowSunKelvin);
+            return ColorMath.Mirek(settings.IsLitAtNight && !NightGlow.IsUsed(schedule, settings) ? settings.NightKelvin : settings.LowSunKelvin);
         }
 
         /// <summary>
@@ -301,7 +366,7 @@ namespace User.SimDaylightPlugin
             inner = Math.Min(sun, Math.Max(MinWhiteChange, inner));
             outer = Math.Max(sun, Math.Min(midnight - MinWhiteChange, outer));
 
-            double low = ColorMath.Mirek(settings.LowSunKelvin), night = NightMirek(settings);
+            double low = ColorMath.Mirek(settings.LowSunKelvin), night = NightMirek(schedule, settings);
             if (distance < inner)
             {
                 var elevation = DaylightCurve.Elevation(noon + distance * sun / inner, schedule.SunriseMinutes, schedule.SunsetMinutes);
@@ -321,13 +386,13 @@ namespace User.SimDaylightPlugin
             return from + (to - from) * share;
         }
 
-        private static double Limit(double share)
+        internal static double Limit(double share)
         {
             return Math.Max(0, Math.Min(1, share));
         }
 
         /// <summary>Starts and ends gently.</summary>
-        private static double Smooth(double share)
+        internal static double Smooth(double share)
         {
             return share * share * (3 - 2 * share);
         }

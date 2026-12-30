@@ -66,7 +66,9 @@ namespace User.SimDaylightPlugin
                 settings.CurveSmoothing, settings.DayBrightness, settings.NightBrightness, settings.MinimumBrightness,
                 settings.SunriseGlow ? 1 : 0, settings.SunsetGlow ? 1 : 0, settings.SunriseBoostEnabled ? settings.SunriseBoost : 0, settings.SunsetBoostEnabled ? settings.SunsetBoost : 0,
                 schedule.SunriseMinutes, schedule.SunsetMinutes, schedule.SunriseGlowStartOffset, schedule.SunriseGlowEndOffset, schedule.SunsetGlowStartOffset, schedule.SunsetGlowEndOffset,
-                schedule.RampUp, schedule.RampDown, schedule.DawnMinutes, schedule.DuskMinutes
+                schedule.RampUp, schedule.RampDown, schedule.DawnMinutes, schedule.DuskMinutes,
+                !NightGlow.IsUsed(schedule, settings) ? 0 : settings.NightGlowGradient ? 1 + (settings.NightGlowStartOff ? 2 : 0) + (settings.NightGlowMiddleOff ? 4 : 0) + (settings.NightGlowEndOff ? 8 : 0) : -1,
+                settings.NightGlowBiasStart, settings.NightGlowBiasEnd
             };
             lock (Cache)
             {

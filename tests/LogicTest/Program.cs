@@ -271,8 +271,173 @@ namespace LogicTest
             Check(s.SunriseGlowBias == 50 && s.SunsetGlowBias == 50, "default bias");
         }
 
+        private static void TestNight()
+        {
+            var s = new PluginSettings { ColorEnabled = true, SunriseGlow = true, SunsetGlow = true, SunsetBoostEnabled = true, NightGlow = true, NightGlowMiddleColor = "#00FF00", NightGlowEndColor = "#FF0000" };
+            var sim = new SimSchedule { Sunrise = "05:00", Sunset = "19:30", SunriseGlowStart = "03:30", SunriseGlowEnd = "06:15", SunsetGlowStart = "18:30", SunsetGlowEnd = "20:45" };
+            Func<int, LightTarget> at = t => ColorCurve.TargetAt((t + 1440) % 1440, sim, s);
+            Func<string> times = () => { var x = NightGlow.ChangeTimes(sim, s); return x == null ? "none" : ClockTime.Format(x[0]) + " " + ClockTime.Format(x[1]); };
+            Func<int, string, bool> shows = (t, color) => at(t).Glow > 0.999 && !at(t).Color.Differs(ColorMath.FromHex(color), 0.002);
+            Check(times() == "22:59 01:16", "times of the changes: " + times());
+            Check(shows(1244, s.SunsetGlowColor) && shows(1310, s.NightGlowStartColor) && shows(7, "#00FF00") && shows(140, "#FF0000") && shows(210, s.SunriseGlowStartColor), "from the sunset glow over three colors to the sunrise glow");
+            var first = ColorMath.FromHex(s.NightGlowStartColor);
+            Check(!at(1379).Color.Differs(first.Towards(ColorMath.FromHex("#00FF00"), 0.5), 0.01), "halfway at the time shown");
+            Check(Enumerable.Range(1245, 405).All(t => at(t).Glow == 1 && Math.Abs(at(t).ColorBrightness - 10) < 1e-6), "brightness of the night, never a white");
+            Check(Enumerable.Range(1260, 360).All(t => at(t).IsOff) && !at(750).IsOff && !at(1160).IsOff && !at(320).IsOff, "the other lights are off at night only");
+            Action<string> checkSteps = name =>
+            {
+                for (var t = 0; t < 1440; t++)
+                {
+                    LightTarget x = at(t), y = at(t + 1);
+                    if (!x.IsColorOff && !y.IsColorOff && x.Color.Differs(y.Color, 0.05)) { Check(false, name + ": color jumps at " + t); }
+                    if (Math.Abs((x.IsColorOff ? 0 : x.ColorBrightness) - (y.IsColorOff ? 0 : y.ColorBrightness)) > 8) { Check(false, name + ": brightness jumps at " + t); }
+                }
+            };
+            checkSteps("three colors");
+
+            // Darkness instead of a color
+            s.NightGlowMiddleOff = true;
+            Check(at(7).IsColorOff && !at(1310).IsColorOff && !at(140).IsColorOff && shows(1375, s.NightGlowStartColor) && shows(80, "#FF0000"), "dark in the middle: off in the last color, on in the next one");
+            checkSteps("dark middle");
+            s.CurveSmoothing = 2;
+            Check(at(7).IsColorOff && at(1310).ColorBrightness < 14, "smoothing keeps the darkness");
+            s.CurveSmoothing = 0;
+            s.NightGlowMiddleOff = false;
+            s.NightGlowStartOff = s.NightGlowEndOff = true;
+            Check(shows(1250, s.SunsetGlowColor) && at(1310).IsColorOff && !at(7).IsColorOff && at(140).IsColorOff && shows(200, s.SunriseGlowStartColor), "only the middle is lit");
+            checkSteps("dark sides");
+            s.NightGlowMiddleOff = true;
+            Check(Enumerable.Range(1300, 280).All(t => at(t).IsColorOff && !ColorCurve.HasGlow((t + 1440) % 1440, sim, s)), "completely dark night, nothing changes");
+
+            // One color for the whole night, whatever is dark otherwise
+            s.NightGlowGradient = false;
+            Check(shows(1300, "#00FF00") && shows(7, "#00FF00") && shows(160, "#00FF00") && !ColorCurve.HasGlow(7, sim, s) && ColorCurve.HasGlow(1255, sim, s), "one color");
+            checkSteps("one color");
+            s.NightGlowGradient = true;
+            s.NightGlowStartOff = s.NightGlowMiddleOff = s.NightGlowEndOff = false;
+
+            // Without the glows beside it, the night begins and ends with the darkness
+            s.SunriseGlow = s.SunsetGlow = false;
+            int dusk = DaylightCurve.TwilightMinutes(sim, false), dawn = DaylightCurve.TwilightMinutes(sim, true);
+            Check(at(1169).Glow == 0 && at(1170 + dusk / 2).Glow > 0.3 && at(1170 + dusk / 2).Glow < 0.7 && shows(1170 + dusk, s.NightGlowStartColor) && shows(300 - dawn, "#FF0000") && at(301).Glow == 0, "fades in with the dusk and out with the dawn");
+            checkSteps("without the other glows");
+            s.NightGlowStartOff = true;
+            checkSteps("dark after the dusk");
+            Check(at(1170 + dusk + 5).IsColorOff, "dark after the dusk");
+            s.NightGlowStartOff = false;
+
+            // Without an effect
+            s.SunriseGlow = s.SunsetGlow = true;
+            Func<List<LightTarget>> all = () => Enumerable.Range(0, 1440).Select(at).ToList();
+            Action<string> checkUnused = name =>
+            {
+                var with = all();
+                s.NightGlow = false;
+                Check(with.SequenceEqual(all()), "no night glow: " + name);
+                s.NightGlow = true;
+            };
+            s.NightBrightness = 0;
+            checkUnused("lights off at night");
+            s.NightBrightness = 10;
+            sim.UseColor = false;
+            checkUnused("sim without color");
+            sim.UseColor = true;
+            var night = new SimSchedule { Sunrise = "02:00", Sunset = "23:00", SunriseGlowStart = "00:30", SunriseGlowEnd = "03:00", SunsetGlowStart = "22:00", SunsetGlowEnd = "01:00" };
+            Check(NightGlow.ChangeTimes(night, s) == null && Enumerable.Range(0, 1440).All(t => { var x = ColorCurve.TargetAt(t, night, s); return !double.IsNaN(x.ColorBrightness) && !x.IsColorOff; }), "no time left between the glows");
+
+            // The times follow the ones of the sim, the setting stays
+            sim.SunsetGlowEnd = "21:45";
+            Check(times() == "23:39 01:36", "later end of the sunset glow: " + times());
+            sim.Reset();
+            s.SunriseGlow = s.SunsetGlow = false;
+            var before = times();
+            sim.DuskMinutes = 120;
+            Check(times() != before, "with the dusk");
+
+            // Limits: the changes keep their distance, whatever is loaded first
+            s.NightGlowBiasEnd = 95; s.NightGlowBiasStart = 2;
+            Check(s.NightGlowBiasStart == 10 && s.NightGlowBiasEnd == 90, "limits at the edges");
+            s.NightGlowBiasStart = 70; s.NightGlowBiasEnd = 85;
+            foreach (var json in new[] { JsonConvert.SerializeObject(s), "{\"NightGlowBiasEnd\":85,\"NightGlowBiasStart\":70}" })
+            {
+                var loaded = JsonConvert.DeserializeObject<PluginSettings>(json);
+                Check(loaded.NightGlowBiasStart == 70 && loaded.NightGlowBiasEnd == 85, "changes saved and loaded");
+            }
+            s.NightGlowBiasEnd = 20;
+            Check(s.NightGlowBiasEnd == 80, "distance between the changes");
+            for (var a = 10; a <= 80; a += 5)
+            for (var b = a + 10; b <= 90; b += 5)
+            {
+                var shape = new NightGlow.Shape(a, b);
+                Check(shape.FadeIn > 0 && shape.FirstStart > shape.FadeIn && shape.SecondStart >= shape.FirstEnd && shape.SecondEnd < 1 - shape.FadeOut && shape.FadeOut > 0, "every color is reached with " + a + " and " + b);
+            }
+            s.NightGlowMiddleOff = true;
+            s.ResetColors();
+            Check(s.NightGlow && s.NightGlowGradient && !s.NightGlowMiddleOff && s.NightGlowBiasStart == 33 && s.NightGlowBiasEnd == 67 && s.NightGlowMiddleColor == "#8C28FF", "default night glow");
+            var fresh = JsonConvert.DeserializeObject<PluginSettings>("{}");
+            Check(!fresh.NightGlow && fresh.NightGlowGradient, "night glow is off by default, also after an update");
+            Check(ColorCurve.ChangeTime(false, new SimSchedule(), s) == 315 && ColorCurve.ChangeTime(true, new SimSchedule(), s) == 1185, "times of the other changes");
+            Check(!ColorCurve.ChangeTime(true, new SimSchedule { SunsetGlowStart = "20:00", SunsetGlowEnd = "20:00" }, s).HasValue, "no time for a glow of 0 minutes");
+        }
+
+        /// <summary>At night, only the color lights are on, unless the glow is dark; both tests show it.</summary>
+        private static async Task TestNightLights()
+        {
+            var r = ColorRig();
+            var before = r.State();
+            var s = r.Settings;
+            s.SunriseGlow = s.SunsetGlow = s.NightGlow = s.NightGlowMiddleOff = true;
+            var schedule = r.Controller.Schedule;
+            string colors = "color,colorwhite,gradient,off";
+            Func<string> lit = () => string.Join(",", r.Bridge.Lights.Where(l => l.On).Select(l => l.Id));
+            await r.Run(10, true, true, 750);
+            Check(r.Bridge.Lights.All(l => l.On), "all on during the day");
+            for (var t = 1140; t < 1290; t += 3) { await r.Run(5, true, true, t); }
+            Check(lit() == colors && r.Controller.HighestBrightness == 10, "21:30: only the color lights: " + lit() + " " + r.Controller.HighestBrightness);
+            for (var t = 1290; t < 1460; t += 3) { await r.Run(5, true, true, t % 1440); }
+            Check(lit() == "", "00:20: dark: " + lit());
+            var number = r.Bridge.Commands.Count;
+            for (var t = 20; t < 200; t += 3) { await r.Run(5, true, true, t); }
+            Check(lit() == colors, "03:20: only the color lights again: " + lit());
+            Check(r.Bridge.Commands.Skip(number).Where(c => c.Contains("\"on\":true")).All(c => c.Contains("\"xy\"") && c.Contains("\"duration\":0")), "on with the color at once");
+            for (var t = 200; t < 330; t += 3) { await r.Run(5, true, true, t); }
+            Check(r.Bridge.Lights.All(l => l.On), "05:30: all on: " + lit());
+
+            // Without a color light in the system, all lights are off at night, too
+            s.ColorExcludedIds = r.Bridge.Lights.Select(l => l.Id).ToList();
+            await r.Run(10, true, true, 1320);
+            Check(lit() == "", "lights without colors only: " + lit());
+            s.ColorExcludedIds = new List<string>();
+            await r.Run(8, false, false, null);
+            Check(r.State() == before, "restored after the night");
+
+            Check(r.Controller.StartNightTest(schedule) && r.Controller.Test is NightTest, "test of the night");
+            bool dark = false, colored = false;
+            for (var i = 0; i < 300; i++)
+            {
+                await r.Run(0.25, false, false, null);
+                dark |= lit() == "";
+                colored |= lit() == colors;
+            }
+            Check(dark && colored && r.Controller.Test.Pass >= 2, "the night is shown again and again: " + dark + " " + colored + " " + r.Controller.Test.Pass);
+            r.Controller.Test.Cancel();
+            await r.Run(3, false, false, null);
+            Check(r.State() == before && r.Controller.Test == null, "restored after the test of the night");
+
+            // The day-night cycle test shows every change, but no long time without one
+            var test = new CycleTest(schedule, s);
+            var now = new DateTime(2026, 1, 1);
+            var seen = new HashSet<int>();
+            GameSnapshot game;
+            var seconds = 0.0;
+            for (; seconds < 300 && (game = test.Next(now)) != null; seconds += 0.25, now = now.AddSeconds(0.25)) { seen.Add((int)game.TimeOfDay.Value); }
+            var changes = Enumerable.Range(0, 1440).Where(t => ColorCurve.HasGlow(t, schedule, s)).ToList();
+            Check(changes.All(t => Enumerable.Range(t - 3, 7).Any(seen.Contains)) && seconds > 60 && seconds < 185, "day-night cycle test with the night glow: " + seconds + " s");
+        }
+
         private static void TestColors()
         {
+            TestNight();
             TestBias();
             var red = ColorMath.FromRgb(255, 0, 0);
             Check(!red.Differs(new Xy(0.6915, 0.3083), 0.0001) && !ColorMath.FromRgb(0, 255, 0).Differs(new Xy(0.17, 0.7), 0.0001)
@@ -708,6 +873,7 @@ namespace LogicTest
             s.ColorEnabled = true; s.DayKelvin = 5000; s.LowSunKelvin = 2400; s.NightKelvin = 2100; s.IdleKelvin = 3000; s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
             s.SunriseGlowStartColor = "#010203"; s.SunriseGlowColor = "#111213"; s.SunsetGlowStartColor = "#212223"; s.SunsetGlowColor = "#313233"; s.MenuGlowColor = "#414243";
             s.SunriseBoostEnabled = s.SunsetBoostEnabled = true; s.SunriseBoost = 3; s.SunsetBoost = 4.5; s.SunriseGlowBias = 30; s.SunsetGlowBias = 70;
+            s.NightGlow = s.NightGlowStartOff = s.NightGlowMiddleOff = s.NightGlowEndOff = true; s.NightGlowGradient = false; s.NightGlowStartColor = "#515253"; s.NightGlowMiddleColor = "#616263"; s.NightGlowEndColor = "#717273"; s.NightGlowBiasStart = 70; s.NightGlowBiasEnd = 85;
             var sim = from.ActiveSimulation;
             sim.Sunrise = "04:45"; sim.Sunset = "19:30"; sim.SunriseGlowStart = "03:30"; sim.SunriseGlowEnd = "07:00"; sim.SunsetGlowStart = "19:00"; sim.SunsetGlowEnd = "20:10";
             sim.RampUp = 1.5; sim.RampDown = 1.2; sim.DawnMinutes = 60; sim.DuskMinutes = 25; sim.Enabled = true; sim.UseColor = false;
@@ -1700,6 +1866,7 @@ namespace LogicTest
             await r.Run(1, false, false, null);
             Check(r.State() == before, "restored after both");
             await TestGlowInTheDark();
+            await TestNightLights();
             await TestSmoothedLights();
         }
 

@@ -105,6 +105,8 @@ namespace User.SimDaylightPlugin
                     target.GlowColor = ColorMath.FromHex(settings.MenuGlowColor);
                 }
             }
+            // Lights without the color control are off at night, too, even if this system has no other ones.
+            else if (followsDaylight && NightGlow.IsUsed(Schedule, settings)) { target.Brightness = ColorCurve.WithoutNight(target.Brightness, Time.Value, Schedule, settings); }
             if (followsDaylight) { CurveSmoothing.Apply(ref target, Time.Value, Schedule, settings); }
             return target;
         }

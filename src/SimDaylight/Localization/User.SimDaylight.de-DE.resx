@@ -380,10 +380,10 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
     <value>Rundet Ecken im Helligkeitsverlauf ab. Die Lichter werden dort etwas heller, nie dunkler.</value>
   </data>
   <data name="UI_Interval" xml:space="preserve">
-    <value>Takt der Befehle</value>
+    <value>Befehlstakt</value>
   </data>
   <data name="UI_Fade" xml:space="preserve">
-    <value>Überblendung der Befehle</value>
+    <value>Lichtübergang</value>
   </data>
   <data name="UI_Interval_Hint" xml:space="preserve">
     <value>Abstand der Befehle während der Fahrt.</value>
@@ -424,6 +424,9 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
   <data name="UI_Color_Night_Hint" xml:space="preserve">
     <value>Wirkt nur, wenn die Helligkeit für die Nacht über 0 % liegt.</value>
   </data>
+  <data name="UI_Color_NightActive" xml:space="preserve">
+    <value>Nachtfarbe aktiv</value>
+  </data>
   <data name="UI_Color_Glow" xml:space="preserve">
     <value>Leuchtfarbe</value>
   </data>
@@ -432,6 +435,16 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
   </data>
   <data name="UI_Color_Sunset" xml:space="preserve">
     <value>Abendröte</value>
+  </data>
+  <data name="UI_Color_NightGlow" xml:space="preserve">
+    <value>Nachtfarbe</value>
+  </data>
+  <data name="UI_Color_NightGlow_Hint" xml:space="preserve">
+    <value>Nachts leuchten nur die Farblichter, in einer oder drei Farben. Alle anderen sind aus.
+Helligkeit: Regler Nacht. Bei 0 % gibt es keine Nachtfarbe.</value>
+  </data>
+  <data name="UI_Color_NightCount" xml:space="preserve">
+    <value>Anzahl der Farben</value>
   </data>
   <data name="UI_Color_Menu" xml:space="preserve">
     <value>Menüfarbe</value>
@@ -446,7 +459,10 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
     <value>Übergang</value>
   </data>
   <data name="UI_Color_Bias_Hint" xml:space="preserve">
-    <value>Wann die Anfangsfarbe in die Endfarbe übergeht.</value>
+    <value>Wann die Anfangsfarbe in die Endfarbe übergeht, mit der Uhrzeit der gewählten Sim.</value>
+  </data>
+  <data name="UI_Color_NightBias_Hint" xml:space="preserve">
+    <value>Wann die Farben in der Nacht wechseln, mit den Uhrzeiten der gewählten Sim.</value>
   </data>
   <data name="UI_Color_Glow_Hint" xml:space="preserve">
     <value>Nur für Farblichter. Morgen- und Abendröte erscheinen zu den Zeiten der Sim, die Menüfarbe in Menü, Pause und Replay.</value>
@@ -463,14 +479,29 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
   <data name="UI_Color_ChooseEnd" xml:space="preserve">
     <value>Farbe am Ende der Röte auswählen</value>
   </data>
+  <data name="UI_Color_ChooseNightStart" xml:space="preserve">
+    <value>Farbe am Anfang der Nacht auswählen</value>
+  </data>
+  <data name="UI_Color_ChooseNightMiddle" xml:space="preserve">
+    <value>Farbe in der Mitte der Nacht auswählen</value>
+  </data>
+  <data name="UI_Color_ChooseNightEnd" xml:space="preserve">
+    <value>Farbe am Ende der Nacht auswählen</value>
+  </data>
   <data name="UI_Color_Choose" xml:space="preserve">
     <value>Farbe auswählen</value>
+  </data>
+  <data name="UI_Color_Dark" xml:space="preserve">
+    <value>Lichter aus</value>
   </data>
   <data name="UI_Color_Test" xml:space="preserve">
     <value>Test</value>
   </data>
   <data name="UI_Color_Test_Tooltip" xml:space="preserve">
     <value>Zeigt den Sonnenauf- oder -untergang der aktiven Sim im Zeitraffer, bis du abbrichst.</value>
+  </data>
+  <data name="UI_Color_NightTest_Tooltip" xml:space="preserve">
+    <value>Zeigt die Nacht der aktiven Sim im Zeitraffer, bis du abbrichst.</value>
   </data>
   <data name="UI_Color_MenuTest_Tooltip" xml:space="preserve">
     <value>Zeigt die Menüfarbe, bis du abbrichst.</value>
@@ -648,6 +679,9 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
   </data>
   <data name="Status_TestSunset" xml:space="preserve">
     <value>Der Sonnenuntergang-Test läuft.</value>
+  </data>
+  <data name="Status_TestNight" xml:space="preserve">
+    <value>Der Nachtfarben-Test läuft.</value>
   </data>
   <data name="Status_Preview" xml:space="preserve">
     <value>Die Farblichter zeigen die ausgewählte Farbe.</value>

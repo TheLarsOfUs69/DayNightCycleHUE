@@ -49,7 +49,7 @@
 ## Look of the settings page
 
 - Styleguide: based on version 1.19.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
-  color button (`ColorDot`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
+  color button (`ColorDot`), `StepBox`, `NightBiasSlider`, `DarkField`, the text instead of a slider and the times beside the bars of the glows (not in the styleguide yet, the user decides); `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
@@ -82,7 +82,7 @@
   widths (five in `CheckNarrow`, decided by the user), not small steps.
 - Narrow window (decided by the user, also in the styleguide except for `GlowGrid`): `StatusPanel` moves time, brightness and color into a second row if the distances
   would be less than 10. `GlowGrid` first shortens the names ("Sunrise..." must stay readable), then the test buttons and gaps, then the colors; the headings
-  "Start", "End" and "Light Boost" always stay. The name of the bias moves to the left instead of getting shorter. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 434
+  "Start", "End" and "Light Boost" always stay. The name of the bias moves to the left instead of getting shorter. A test button too narrow for "Cancel" shows a cross. Beside the white tones, the glow is never narrower than 438
   (`MinSecondWidth`). `ContentButtonPanel` puts the reset button below the lights. Headings of cards and links (`ShortText`) end with "..." and have a
   tooltip then; info symbol and switch stay visible.
 - "Remote Control" (`ActionEditor`, decided by the user, also in the styleguide): SimHub's own editor, but the text gets the width it needs (at most 60 %) instead of always 40 %. Assigned buttons that would be cut off beside it are below it.
@@ -160,6 +160,15 @@
   length of the day. `NaturalTime` stretches only the night side; every use of the height of the sun at night must go through it.
 - Glow bias (decided by the user): applies to all sims like the colors. Whatever the bias is, both colors must be fully reached, hence the limits 20 to 80 % and the shorter
   fades (`GlowShape`). It never changes the boost. `BiasSlider`: a bar of 14 with the live course of the colors and a plain line instead of the round knob.
+- Night glow (`NightGlow`, decided by the user): one or three independent colors ("1 | 3", `NightGlowGradient`), each of the three can be dark ("Lights off", crossed out field). While it is used, only
+  color lights are on at night, all others are off (`WithoutNight`), so that they do not disturb it. No brightness of its own: it uses "Night", and at 0 % the row is disabled.
+  Instead of the slider for the white of the night, "Night glow active" is shown, its name stays readable; for a selected sim without color, the slider is visible. The neighboring glows change
+  directly into it without a white.
+- `NightBiasSlider`: two lines, each only moves itself and is blocked by the other one, never pushes it. Saved in percent, as they apply to all sims; the text shows the times ("22:59 | 01:16").
+  Sunrise and sunset show "50 % | 04:52". The times follow the selected sim at once.
+- Row of the night (decided by the user): with three colors, the first two fields are exactly below those of the sunset, the third one has the same size and distance; with one color, it looks like the menu
+  glow. No second switch in this area, as it would look like another function. "1 | 3" ends with the field of the boost.
+- "Command interval" (German "Befehlstakt") and "Light transition" ("Lichtübergang"): English names decided by the user.
 - Sunrise and sunset glow have a start and an end color, by default with equal shares of the time (decided by the user). `SunriseGlowColor` and
   `SunsetGlowColor` are the end colors: they were the only ones in 0.3 and keep their stored names.
 - Towards the day, a glow merges into the white of sunrise and sunset (decided by the user: a cooler white made the end of the sunrise

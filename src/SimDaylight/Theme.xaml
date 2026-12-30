@@ -194,6 +194,30 @@
         </Setter>
     </Style>
 
+    <!-- Color that can be replaced by darkness: the field is empty and crossed out then -->
+    <Style TargetType="Button" x:Key="DarkField" BasedOn="{StaticResource ColorField}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border x:Name="Field" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="#60808080" BorderThickness="1">
+                            <Border CornerRadius="5" Background="{StaticResource Sheen}" />
+                        </Border>
+                        <Path x:Name="Cross" Data="M0,1 L1,0" Stretch="Fill" Margin="5" Stroke="{DynamicResource BlackBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.6" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="loc:DarkField.IsDark" Value="True">
+                            <Setter TargetName="Field" Property="Background" Value="Transparent" />
+                            <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.3" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Tabs: one bar; the active tab covers its whole height. The hidden text reserves the width of the active one, so that nothing moves with a click. -->
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource BlackBrush}" />
@@ -889,6 +913,26 @@
                                 <Track.Thumb><Thumb Style="{StaticResource Line}" /></Track.Thumb>
                             </Track>
                         </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The same bar with two lines, placed by the slider itself; the edge also shows dark parts -->
+    <Style TargetType="loc:NightBiasSlider" x:Key="NightBias">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="loc:NightBiasSlider">
+                    <Grid Background="Transparent">
+                        <Border Height="14" CornerRadius="4" Background="{DynamicResource BlackBrush}" Opacity="0.08" />
+                        <Border Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
+                        <Thumb x:Name="FirstLine" Style="{StaticResource Line}" Width="16" HorizontalAlignment="Left" Focusable="True" />
+                        <Thumb x:Name="SecondLine" Style="{StaticResource Line}" Width="16" HorizontalAlignment="Left" Focusable="True" />
                     </Grid>
                     <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
                 </ControlTemplate>

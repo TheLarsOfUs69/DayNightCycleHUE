@@ -12,6 +12,9 @@ using System.Windows.Threading;
 using User.SimDaylightPlugin;
 using User.SimDaylightPlugin.Hue;
 
+// The same sizes on every PC: Windows scales the finished picture instead of the page.
+[assembly: DisableDpiAwareness]
+
 namespace UiTest
 {
     /// <summary>Opens the settings page with sample data, operates it and saves screenshots in both languages.</summary>
@@ -450,6 +453,7 @@ namespace UiTest
                     Check(headings.Count == 3 && headings.All(b => b.IsEnabled == (plugin.Settings.SunriseGlow || plugin.Settings.SunsetGlow)), "headings with " + glow + " " + isOn);
                 }
             }
+            CheckNight(control, plugin, controller, click, folder);
             for (var i = 0; i < 4; i++) { Pump(); }
             Check((string)sunriseTest.Content == "Test", "no test at first");
             var other = plugin.Settings.Simulations.First(x => x.Simulation == "LMU");
@@ -928,8 +932,8 @@ namespace UiTest
             plugin.ActivateSimulation(active.Simulation);
             Pump();
             var viewer = Find<ScrollViewer>(list).First();
-            var details = (FrameworkElement)control.FindName("Details");
-            Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(((FrameworkElement)control.FindName("TransferButtons")).TranslatePoint(new Point(0, 28), details).Y - details.ActualHeight + 6) < 3 && list.ActualHeight < details.ActualHeight - 40, "list scrolls, its buttons end with the details: " + list.ActualHeight + "/" + details.ActualHeight);
+            FrameworkElement details = (FrameworkElement)control.FindName("Details"), buttons = (FrameworkElement)control.FindName("TransferButtons");
+            Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(buttons.TranslatePoint(new Point(0, buttons.ActualHeight), details).Y - details.ActualHeight + 6) < 1 && list.ActualHeight < details.ActualHeight - 40, "list scrolls, its buttons end with the details: " + list.ActualHeight + "/" + details.ActualHeight);
 
             CheckWidths(plugin, control, folder);
             CheckNarrow(control, folder);
@@ -1059,6 +1063,128 @@ namespace UiTest
             Pump();
         }
 
+        /// <summary>Row of the night: one or three colors, two lines on the bar, times, darkness and the text instead of the white tone.</summary>
+        private static void CheckNight(SettingsControl control, SimDaylight plugin, LightController controller, Action<Button> click, string folder)
+        {
+            var s = plugin.Settings;
+            Func<string, FrameworkElement> part = n => (FrameworkElement)control.FindName(n);
+            Func<string, Rect> area = n => new Rect(part(n).TranslatePoint(new Point(), control), new Size(part(n).ActualWidth, part(n).ActualHeight));
+            var night = s.NightBrightness;
+            var sim = control.SelectedSimulation;
+            var texts = new[] { sim.Sunrise, sim.Sunset, sim.SunriseGlowStart, sim.SunriseGlowEnd, sim.SunsetGlowStart, sim.SunsetGlowEnd };
+            s.NightBrightness = 0;
+            s.NightGlow = true;
+            Pump();
+            Check(!part("NightCheck").IsEnabled && !part("NightStartField").IsEnabled && !part("NightBias").IsEnabled && !part("NightTest").IsEnabled && !part("NightSteps").IsEnabled && !part("NightActive").IsVisible, "no night glow at 0 %");
+            s.NightBrightness = 10;
+            Pump();
+            Check(part("NightCheck").IsEnabled && part("NightTest").IsEnabled && part("NightBias").IsEnabled && part("NightActive").IsVisible && !control.HasNightWhite && !part("NightField").IsVisible, "night glow with three colors");
+            sim.UseColor = false;
+            Pump();
+            Check(!part("NightActive").IsVisible && control.HasNightWhite, "white of the night for a sim without color");
+            sim.UseColor = true;
+
+            sim.Sunrise = "05:00"; sim.SunriseGlowStart = "03:30"; sim.SunriseGlowEnd = "06:15"; sim.Sunset = "19:30"; sim.SunsetGlowStart = "18:30"; sim.SunsetGlowEnd = "20:45";
+            Pump();
+            Func<string, string> text = n => ((TextBlock)part(n)).Text;
+            Check(text("NightBiasValue") == "22:59 | 01:16" && text("SunriseBiasValue") == "50 % | 04:52" && text("SunsetBiasValue") == "50 % | 19:38", "times of the changes: " + text("NightBiasValue") + ", " + text("SunriseBiasValue") + ", " + text("SunsetBiasValue"));
+            sim.SunsetGlowEnd = "21:45";
+            Pump();
+            Check(text("NightBiasValue") == "23:39 | 01:36" && text("SunsetBiasValue") == "50 % | 20:08", "times follow the sim: " + text("NightBiasValue"));
+            sim.SunsetGlowEnd = "20:45";
+
+            // Three fields: the first two exactly like the ones of the sunset, the third one with the same size and distance
+            Rect start = area("NightStartField"), middle = area("NightMiddleField"), end = area("NightEndField"), above = area("SunsetStartField"), above2 = area("SunsetEndField");
+            Check(Math.Abs(start.Left - above.Left) < 0.6 && Math.Abs(start.Width - above.Width) < 0.6 && Math.Abs(middle.Left - above2.Left) < 0.6 && Math.Abs(middle.Width - above2.Width) < 0.6 && start.Height == above.Height, "fields below the ones of the sunset");
+            Check(Math.Abs(end.Width - start.Width) < 0.6 && Math.Abs(end.Left - middle.Right - middle.Left + start.Right) < 0.9 && end.Height == start.Height, "third field " + end);
+
+            // Each line moves on its own and stops before the other one
+            var bias = (NightBiasSlider)part("NightBias");
+            Action<bool, double> drag = (second, dx) =>
+            {
+                var line = second ? bias.SecondLine : bias.FirstLine;
+                line.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(dx, 0));
+                Pump();
+            };
+            Action<string> checkLines = name =>
+            {
+                foreach (var second in new[] { false, true })
+                {
+                    var line = second ? bias.SecondLine : bias.FirstLine;
+                    var x = line.TranslatePoint(new Point(line.ActualWidth / 2, 0), bias).X;
+                    Check(Math.Abs(x - bias.ActualWidth * (second ? s.NightGlowBiasEnd : s.NightGlowBiasStart) / 100) < 1, name + ": line at its value " + x);
+                }
+            };
+            checkLines("default");
+            drag(false, -bias.ActualWidth * 0.08);
+            Check(s.NightGlowBiasStart == 25 && s.NightGlowBiasEnd == 67, "only the first line: " + s.NightGlowBiasStart + " " + s.NightGlowBiasEnd);
+            drag(false, bias.ActualWidth);
+            Check(s.NightGlowBiasStart == 57 && s.NightGlowBiasEnd == 67, "blocked by the second line: " + s.NightGlowBiasStart + " " + s.NightGlowBiasEnd);
+            checkLines("blocked");
+            drag(true, -bias.ActualWidth);
+            Check(s.NightGlowBiasStart == 57 && s.NightGlowBiasEnd == 67, "blocked by the first line");
+            drag(true, bias.ActualWidth);
+            drag(false, -bias.ActualWidth);
+            Check(s.NightGlowBiasStart == 10 && s.NightGlowBiasEnd == 90, "stop at the edges");
+            s.NightGlowBiasStart = 33; s.NightGlowBiasEnd = 67;
+            Pump();
+            checkLines("follows the setting");
+
+            // Darkness instead of a color
+            var popup = (System.Windows.Controls.Primitives.Popup)part("ColorPopup");
+            var dark = (CheckBox)part("DarkCheck");
+            var wheel = (ColorWheel)part("Wheel");
+            Action toggle = () => { dark.IsChecked = dark.IsChecked != true; dark.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(); };
+            click((Button)part("NightMiddleField"));
+            Check(popup.IsOpen && dark.IsVisible && dark.IsChecked == false && wheel.HasMarker && controller.Preview != null, "color wheel with the switch for darkness");
+            toggle();
+            Check(s.NightGlowMiddleOff && !wheel.HasMarker && controller.Preview == null && DarkField.GetIsDark(part("NightMiddleField")) && !DarkField.GetIsDark(part("NightStartField")), "lights off in the middle");
+            Save((FrameworkElement)popup.Child, folder, "2-night-dark");
+            wheel.Pick(new Point(1000, 125));
+            Check(!s.NightGlowMiddleOff && s.NightGlowMiddleColor == "#FF0000" && dark.IsChecked == false && wheel.HasMarker, "a chosen color ends the darkness");
+            toggle();
+            popup.IsOpen = false;
+            click((Button)part("NightStartField"));
+            Check(dark.IsChecked == false && wheel.HasMarker, "each color on its own");
+            wheel.Pick(new Point(1000, 125));
+            Check(s.NightGlowStartColor == "#FF0000" && s.NightGlowMiddleOff && s.NightGlowEndColor == "#2828FF", "independent colors");
+            popup.IsOpen = false;
+            Pump();
+            SavePage(control, folder, "2-night-three");
+
+            // One color looks like the menu glow
+            ((ListBox)part("NightSteps")).SelectedIndex = 0;
+            Pump();
+            Rect field = area("NightField"), menu = area("MenuField"), test = area("NightTest"), menuTest = area("MenuTest");
+            Check(!s.NightGlowGradient && part("NightField").IsVisible && !part("NightStartField").IsVisible && !part("NightEndField").IsVisible && !part("NightConnection").IsVisible, "one field");
+            Check(Math.Abs(field.Left - menu.Left) < 0.6 && Math.Abs(field.Width - menu.Width) < 0.6 && field.Height == menu.Height && Math.Abs(test.Left - menuTest.Left) < 0.6 && Math.Abs(test.Width - menuTest.Width) < 0.6, "like the menu glow " + field + " " + test);
+            Check(!part("NightBias").IsEnabled && text("NightBiasValue") == "" && part("NightSteps").IsEnabled, "bias without effect");
+            click((Button)part("NightField"));
+            Check(!dark.IsVisible && controller.Preview != null, "no darkness with one color");
+            popup.IsOpen = false;
+            Pump();
+            Save(control, folder, "2-night-one");
+            Check(s.NightGlowMiddleOff, "the darkness is kept for three colors");
+            ((ListBox)part("NightSteps")).SelectedIndex = 1;
+            Pump();
+
+            // Test
+            click((Button)part("NightTest"));
+            Check(controller.Test is NightTest && control.NightTestText == Loc.T("UI_Test_Cancel") && control.StatusText == Loc.T("Status_TestNight") && !control.IsTesting, "test of the night: " + control.StatusText);
+            click((Button)part("SunsetTest"));
+            Check(controller.Test is GlowTest && control.NightTestText == Loc.T("UI_Color_Test"), "replaced by the sunset");
+            click((Button)part("NightTest"));
+            s.NightBrightness = 0;
+            Pump();
+            Check(controller.Test.IsCancelled, "test ends without a night");
+            s.NightBrightness = night;
+            s.NightGlow = false;
+            s.ResetColors();
+            sim.Sunrise = texts[0]; sim.Sunset = texts[1]; sim.SunriseGlowStart = texts[2]; sim.SunriseGlowEnd = texts[3]; sim.SunsetGlowStart = texts[4]; sim.SunsetGlowEnd = texts[5];
+            Pump();
+            Check(control.HasNightWhite && !part("NightTest").IsEnabled && !part("NightSteps").IsEnabled, "row without the night glow");
+        }
+
         /// <summary>Status, heading and glow colors in all widths down to the smallest one used by the user: nothing covers anything else.</summary>
         private static void CheckNarrow(SettingsControl control, string folder)
         {
@@ -1146,9 +1272,25 @@ namespace UiTest
                         TextBlock biasLabel = ((HintText)part(names[0] + "BiasLabel")).Caption, biasValue = (TextBlock)part(names[0] + "BiasValue");
                         Check((Math.Abs(area(biasLabel).Left - area(text).Left) < 0.6 || width <= 470 && area(biasLabel).Left < area(text).Left && area(biasLabel).Left > area(card).Left + 17) && HasWholeText(biasLabel) && area(part(names[0] + "Bias")).Left - area(((HintText)part(names[0] + "BiasLabel")).Symbol).Right > 5.4, name + "bias below the name " + area(biasLabel) + " " + area(text));
                         var biasBar = area(part(names[0] + "Bias"));
-                        Check(Math.Abs(biasBar.Right - test.Right) < 0.9 && Math.Abs(area(biasValue).Left - switchBoost.Left) < 0.9 && area(biasValue).Left - biasBar.Right < 13.6, name + "value directly behind the bias " + area(biasValue));
+                        Check(Math.Abs(biasBar.Right - test.Right) < 0.9 && Math.Abs(area(biasValue).Right - area(part(names[0] + "BoostBox")).Right) < 0.9, name + "value ends with the boost " + area(biasValue));
                         var box = area(part(names[0] + "BoostBox"));
                         Check(switchBoost.Left - test.Right > 7.4 && box.Left - switchBoost.Right > 5.4 && box.Right < area(card).Right - 17, name + "boost " + switchBoost + " " + box);
+                    }
+                    // Night: everything beside each other up to the right edge of the boost, with one and with three colors
+                    var edge = area(part("SunsetBoostBox")).Right;
+                    foreach (var three in new[] { false, true })
+                    {
+                        ((SettingsControl)control).Settings.NightGlowGradient = three;
+                        Pump();
+                        var row = (three ? new[] { "NightCheck", "NightStartField", "NightMiddleField", "NightEndField", "NightTest", "NightSteps" } : new[] { "NightCheck", "NightField", "NightTest", "NightSteps" }).Select(n => area(part(n))).ToList();
+                        Check(Enumerable.Range(1, row.Count - 1).All(i => row[i].Left - row[i - 1].Right > 4.4) && Math.Abs(row.Last().Right - edge) < 1, name + "row of the night " + three + " " + string.Join(" | ", row));
+                        Check(row[row.Count - 2].Width > 39 && row.Last().Width > 35 && !Find<TextOrSymbol>(part("NightTest")).First().ShowsSymbol, name + "test of the night " + row[row.Count - 2].Width);
+                        if (three && width == smallest) { SavePage(control, folder, "narrow-night-" + language); }
+                    }
+                    foreach (var value in new[] { "SunriseBiasValue", "SunsetBiasValue", "NightBiasValue" })
+                    {
+                        var bar = area(part(value.Replace("Value", "")));
+                        Check(HasWholeText((TextBlock)part(value)) && area(part(value)).Right <= edge + 0.6 && area(part(value)).Right - Wide((TextBlock)part(value)) - bar.Right > 3, name + "times beside the bar " + value + " " + area(part(value)) + " " + bar);
                     }
                     var glow = (GlowGrid)part("GlowGrid");
                     var titles = glow.Children.OfType<TextBlock>().Where(b => Grid.GetRow(b) == 0).Concat(new[] { ((HintText)part("BoostHeading")).Caption }).ToList();

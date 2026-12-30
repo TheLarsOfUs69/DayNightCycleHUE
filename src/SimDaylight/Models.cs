@@ -383,12 +383,16 @@ namespace User.SimDaylightPlugin
         public const int MinMaximum = 10;
         /// <summary>Limits of the glow bias in percent, so that both colors are always fully reached; the slider has the same ones.</summary>
         public const int MinBias = 20, MaxBias = 80;
+        /// <summary>Smallest distance of the two changes of the night glow from its ends and from each other in percent, so that every color is visible.</summary>
+        public const int MinNightBias = 10, MinNightGap = 10;
+        private const int DefaultNightBiasStart = 33, DefaultNightBiasEnd = 67;
         private const int DefaultBias = 50;
         private const int DefaultCorrection = 50;
         private const string DefaultSunriseStartColor = "#6E9BFF";
         private const string DefaultSunriseColor = "#FF8C69";
         private const string DefaultSunsetStartColor = "#FFA820";
         private const string DefaultSunsetColor = "#FF4A14";
+        private const string DefaultNightStartColor = "#2828FF", DefaultNightMiddleColor = "#8C28FF", DefaultNightEndColor = "#2828FF";
         private const string DefaultMenuColor = "#3C6EFF";
 
         private bool _enabled;
@@ -421,6 +425,16 @@ namespace User.SimDaylightPlugin
         private int _sunriseGlowBias = DefaultBias;
         private int _sunsetGlowBias = DefaultBias;
         private int _goveeCorrection = DefaultCorrection;
+        private bool _nightGlow;
+        private bool _nightGlowGradient = true;
+        private string _nightGlowStartColor = DefaultNightStartColor;
+        private string _nightGlowMiddleColor = DefaultNightMiddleColor;
+        private string _nightGlowEndColor = DefaultNightEndColor;
+        private bool _nightGlowStartOff;
+        private bool _nightGlowMiddleOff;
+        private bool _nightGlowEndOff;
+        private int _nightGlowBiasStart = DefaultNightBiasStart;
+        private int _nightGlowBiasEnd = DefaultNightBiasEnd;
         private bool _menuGlow;
         private string _menuGlowColor = DefaultMenuColor;
         private bool _sunriseBoostEnabled;
@@ -487,7 +501,7 @@ namespace User.SimDaylightPlugin
         [JsonIgnore] public double GoveeExponent { get { return 1 + _goveeCorrection * 0.012; } }
 
         public int DayBrightness { get { return _dayBrightness; } set { Set(ref _dayBrightness, Clamp(value, 0, 100)); } }
-        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); } }
+        public int NightBrightness { get { return _nightBrightness; } set { Set(ref _nightBrightness, Clamp(value, 0, 100)); Raise(nameof(IsLitAtNight)); RaiseNight(); } }
         /// <summary>Otherwise the lights are off at night and its white tone has no effect.</summary>
         [JsonIgnore] public bool IsLitAtNight { get { return _nightBrightness > 0; } }
         public int IdleBrightness { get { return _idleBrightness; } set { Set(ref _idleBrightness, Clamp(value, 0, 100)); } }
@@ -558,6 +572,46 @@ namespace User.SimDaylightPlugin
         public int SunriseGlowBias { get { return _sunriseGlowBias; } set { Set(ref _sunriseGlowBias, Clamp(value, MinBias, MaxBias)); } }
         public int SunsetGlowBias { get { return _sunsetGlowBias; } set { Set(ref _sunsetGlowBias, Clamp(value, MinBias, MaxBias)); } }
 
+        /// <summary>Color of the color lights at night instead of the white tone; all other lights are off then.</summary>
+        public bool NightGlow { get { return _nightGlow; } set { Set(ref _nightGlow, value); RaiseNight(); } }
+        /// <summary>Three colors that merge into each other; otherwise, the middle one is shown all night.</summary>
+        public bool NightGlowGradient { get { return _nightGlowGradient; } set { Set(ref _nightGlowGradient, value); RaiseNight(); } }
+        public string NightGlowStartColor { get { return _nightGlowStartColor; } set { Set(ref _nightGlowStartColor, ValidColor(value, _nightGlowStartColor)); } }
+        public string NightGlowMiddleColor { get { return _nightGlowMiddleColor; } set { Set(ref _nightGlowMiddleColor, ValidColor(value, _nightGlowMiddleColor)); } }
+        public string NightGlowEndColor { get { return _nightGlowEndColor; } set { Set(ref _nightGlowEndColor, ValidColor(value, _nightGlowEndColor)); } }
+        /// <summary>The lights are off instead of showing this color; only with three colors.</summary>
+        public bool NightGlowStartOff { get { return _nightGlowStartOff; } set { Set(ref _nightGlowStartOff, value); } }
+        public bool NightGlowMiddleOff { get { return _nightGlowMiddleOff; } set { Set(ref _nightGlowMiddleOff, value); } }
+        public bool NightGlowEndOff { get { return _nightGlowEndOff; } set { Set(ref _nightGlowEndOff, value); } }
+        /// <summary>Shares of the night in percent after which the colors have changed halfway. The second one always keeps its distance, whatever is loaded first.</summary>
+        public int NightGlowBiasStart
+        {
+            get { return _nightGlowBiasStart; }
+            set
+            {
+                Set(ref _nightGlowBiasStart, Clamp(value, MinNightBias, 100 - MinNightBias - MinNightGap));
+                Raise(nameof(NightGlowBiasEnd));
+            }
+        }
+        public int NightGlowBiasEnd
+        {
+            get { return Math.Max(_nightGlowBiasEnd, _nightGlowBiasStart + MinNightGap); }
+            set { Set(ref _nightGlowBiasEnd, Clamp(value, MinNightBias + MinNightGap, 100 - MinNightBias)); }
+        }
+
+        /// <summary>For the page: its settings have an effect.</summary>
+        [JsonIgnore] public bool IsNightGlowUsable { get { return _nightGlow && IsLitAtNight; } }
+        [JsonIgnore] public bool IsNightBiasUsable { get { return IsNightGlowUsable && _nightGlowGradient; } }
+        /// <summary>Index in the bar with the number of colors: 1 or 3.</summary>
+        [JsonIgnore] public int NightGlowSteps { get { return _nightGlowGradient ? 1 : 0; } set { if (value >= 0) { NightGlowGradient = value == 1; } } }
+
+        private void RaiseNight()
+        {
+            Raise(nameof(IsNightGlowUsable));
+            Raise(nameof(IsNightBiasUsable));
+            Raise(nameof(NightGlowSteps));
+        }
+
         /// <summary>Color in the menu, during a pause and in a replay instead of the white tone.</summary>
         public bool MenuGlow { get { return _menuGlow; } set { Set(ref _menuGlow, value); } }
         public string MenuGlowColor { get { return _menuGlowColor; } set { Set(ref _menuGlowColor, ValidColor(value, _menuGlowColor)); } }
@@ -605,6 +659,13 @@ namespace User.SimDaylightPlugin
             SunsetGlowColor = DefaultSunsetColor;
             SunriseGlowBias = DefaultBias;
             SunsetGlowBias = DefaultBias;
+            NightGlowGradient = true;
+            NightGlowStartColor = DefaultNightStartColor;
+            NightGlowMiddleColor = DefaultNightMiddleColor;
+            NightGlowEndColor = DefaultNightEndColor;
+            NightGlowStartOff = NightGlowMiddleOff = NightGlowEndOff = false;
+            NightGlowBiasStart = DefaultNightBiasStart;
+            NightGlowBiasEnd = DefaultNightBiasEnd;
             MenuGlowColor = DefaultMenuColor;
             SunriseBoost = DefaultBoost;
             SunsetBoost = DefaultBoost;

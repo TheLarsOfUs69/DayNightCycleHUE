@@ -238,6 +238,7 @@ namespace User.SimDaylightPlugin
                 _selectedSimulation = value;
                 Raise();
                 Raise(nameof(HasSimulation));
+                RaiseGlow();
                 UpdateMarker();
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ShowSelection));
             }
@@ -352,6 +353,9 @@ namespace User.SimDaylightPlugin
         private bool CanTestGlow { get { return _plugin.Controller != null && Settings.IsConfigured && _plugin.ActiveSimulation != null; } }
         public string SunriseTestText { get { return TestCaption(IsGlowTest(false)); } }
         public string SunsetTestText { get { return TestCaption(IsGlowTest(true)); } }
+        /// <summary>Only the color lights show the night.</summary>
+        public bool CanTestNight { get { return Settings.IsNightGlowUsable && CanTestGlow; } }
+        public string NightTestText { get { return TestCaption(Test is NightTest); } }
         public string MenuTestText { get { return TestCaption(_menuTest); } }
 
         private static string TestCaption(bool isRunning)
@@ -365,9 +369,47 @@ namespace User.SimDaylightPlugin
             return test != null && test.IsSunset == sunset;
         }
 
+        // ---------- Course of the glows for the selected simulation ----------
+
+        /// <summary>The night glow replaces the white tone of the night, except for a simulation without color.</summary>
+        public bool HasNightColor { get { return Settings.ColorEnabled && Settings.IsNightGlowUsable && (_selectedSimulation == null || _selectedSimulation.UseColor); } }
+        public bool HasNightWhite { get { return !HasNightColor; } }
+        /// <summary>One color for the whole night.</summary>
+        public bool HasNightField { get { return !Settings.NightGlowGradient; } }
+        public Brush NightFirstBrush { get { return NightBiasSlider.ChangeBrush(Settings.NightGlowStartColor, Settings.NightGlowStartOff, Settings.NightGlowMiddleColor, Settings.NightGlowMiddleOff); } }
+        public Brush NightSecondBrush { get { return NightBiasSlider.ChangeBrush(Settings.NightGlowMiddleColor, Settings.NightGlowMiddleOff, Settings.NightGlowEndColor, Settings.NightGlowEndOff); } }
+        public Brush NightBarBrush { get { return NightBiasSlider.NightBrush(Settings); } }
+
+        /// <summary>Setting and time of the change between the colors.</summary>
+        public string SunriseBiasText { get { return BiasText(false, Settings.SunriseGlowBias); } }
+        public string SunsetBiasText { get { return BiasText(true, Settings.SunsetGlowBias); } }
+
+        private string BiasText(bool sunset, int bias)
+        {
+            var time = _selectedSimulation != null ? ColorCurve.ChangeTime(sunset, _selectedSimulation, Settings) : null;
+            return bias + " %" + (time.HasValue ? " | " + ClockTime.Format(time.Value) : "");
+        }
+
+        /// <summary>Times of both changes; the setting itself if there is no night.</summary>
+        public string NightBiasText
+        {
+            get
+            {
+                if (!Settings.NightGlowGradient) { return ""; }
+                var times = _selectedSimulation != null ? NightGlow.ChangeTimes(_selectedSimulation, Settings) : null;
+                return times != null ? ClockTime.Format(times[0]) + " | " + ClockTime.Format(times[1]) : Settings.NightGlowBiasStart + " | " + Settings.NightGlowBiasEnd + " %";
+            }
+        }
+
+        private void RaiseGlow()
+        {
+            foreach (var name in new[] { nameof(HasNightColor), nameof(HasNightWhite), nameof(HasNightField), nameof(NightFirstBrush), nameof(NightSecondBrush), nameof(NightBarBrush),
+                nameof(SunriseBiasText), nameof(SunsetBiasText), nameof(NightBiasText) }) { Raise(name); }
+        }
+
         private void CancelGlowTest()
         {
-            if (Test is GlowTest) { _plugin.CancelTest(); }
+            if (Test is GlowTest || Test is NightTest) { _plugin.CancelTest(); }
         }
 
         public double TestProgress
@@ -523,6 +565,7 @@ namespace User.SimDaylightPlugin
         {
             // These are saved by the plugin itself.
             if (e.PropertyName != nameof(PluginSettings.Enabled)) { _plugin.RequestSave(); }
+            RaiseGlow();
             switch (e.PropertyName)
             {
                 case nameof(PluginSettings.ColorEnabled):
@@ -543,6 +586,14 @@ namespace User.SimDaylightPlugin
                     if (!Settings.SunsetGlow) { EndGlow("Sunset", IsGlowTest(true)); }
                     Refresh();
                     break;
+                case nameof(PluginSettings.IsNightGlowUsable):
+                    if (!Settings.IsNightGlowUsable) { EndGlow("Night", Test is NightTest); }
+                    Refresh();
+                    break;
+                case nameof(PluginSettings.NightGlowGradient):
+                    // The color fields are different ones.
+                    EndGlow("Night", false);
+                    break;
                 case nameof(PluginSettings.MenuGlow):
                     if (!Settings.MenuGlow)
                     {
@@ -556,6 +607,9 @@ namespace User.SimDaylightPlugin
                 case nameof(PluginSettings.SunriseGlowColor):
                 case nameof(PluginSettings.SunsetGlowColor):
                 case nameof(PluginSettings.MenuGlowColor):
+                case nameof(PluginSettings.NightGlowStartColor):
+                case nameof(PluginSettings.NightGlowMiddleColor):
+                case nameof(PluginSettings.NightGlowEndColor):
                     UpdatePreview();
                     break;
             }
@@ -584,6 +638,7 @@ namespace User.SimDaylightPlugin
 
         private void OnSimulationChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (ReferenceEquals(sender, _selectedSimulation)) { RaiseGlow(); }
             if (e.PropertyName == nameof(SimSchedule.Enabled)) { _plugin.SettingsChanged(); }
             else if (e.PropertyName != nameof(SimSchedule.IsActive)) { _plugin.RequestSave(); }
         }
@@ -635,6 +690,7 @@ namespace User.SimDaylightPlugin
             if (IsTesting) { return Loc.T("Status_Test"); }
             if (IsGlowTest(false)) { return Loc.T("Status_TestSunrise"); }
             if (IsGlowTest(true)) { return Loc.T("Status_TestSunset"); }
+            if (Test is NightTest) { return Loc.T("Status_TestNight"); }
             if (_isCalibrating) { return Loc.T("Status_Calibration"); }
             if (controller != null && controller.Preview != null && controller.IsControlling && controller.Mode == ControlMode.NoGame) { return Loc.T("Status_Preview"); }
             if (!Settings.Enabled) { return Loc.T(controller != null && controller.IsControlling ? "Status_Restoring" : "Status_Off"); }
@@ -841,6 +897,9 @@ namespace User.SimDaylightPlugin
             ColorPopup.PlacementTarget = (UIElement)sender;
             _chosenColor = (string)((FrameworkElement)sender).Tag;
             Wheel.SelectedColor = GlowColor(_chosenColor);
+            DarkCheck.Visibility = _chosenColor.StartsWith("Night", StringComparison.Ordinal) && Settings.NightGlowGradient ? Visibility.Visible : Visibility.Collapsed;
+            DarkCheck.IsChecked = IsChosenDark;
+            Wheel.HasMarker = !IsChosenDark;
             ColorPopup.IsOpen = true;
             UpdatePreview();
         }
@@ -854,8 +913,43 @@ namespace User.SimDaylightPlugin
                 case "SunriseEnd": Settings.SunriseGlowColor = color; break;
                 case "SunsetStart": Settings.SunsetGlowStartColor = color; break;
                 case "SunsetEnd": Settings.SunsetGlowColor = color; break;
+                case "NightStart": Settings.NightGlowStartColor = color; break;
+                case "NightMiddle": Settings.NightGlowMiddleColor = color; break;
+                case "NightEnd": Settings.NightGlowEndColor = color; break;
                 case "Menu": Settings.MenuGlowColor = color; break;
             }
+            // Whoever chooses a color wants to see it.
+            SetChosenDark(false);
+        }
+
+        private void DarkCheck_Click(object sender, RoutedEventArgs e)
+        {
+            SetChosenDark(DarkCheck.IsChecked == true);
+        }
+
+        /// <summary>The lights are off instead of showing the chosen color of the night; only with three colors.</summary>
+        private bool IsChosenDark
+        {
+            get
+            {
+                return Settings.NightGlowGradient && (_chosenColor == "NightStart" && Settings.NightGlowStartOff || _chosenColor == "NightMiddle" && Settings.NightGlowMiddleOff
+                    || _chosenColor == "NightEnd" && Settings.NightGlowEndOff);
+            }
+        }
+
+        private void SetChosenDark(bool isDark)
+        {
+            if (Settings.NightGlowGradient)
+            {
+                switch (_chosenColor)
+                {
+                    case "NightStart": Settings.NightGlowStartOff = isDark; break;
+                    case "NightMiddle": Settings.NightGlowMiddleOff = isDark; break;
+                    case "NightEnd": Settings.NightGlowEndOff = isDark; break;
+                }
+            }
+            DarkCheck.IsChecked = isDark;
+            Wheel.HasMarker = !isDark;
             UpdatePreview();
         }
 
@@ -867,6 +961,9 @@ namespace User.SimDaylightPlugin
                 case "SunriseEnd": return Settings.SunriseGlowColor;
                 case "SunsetStart": return Settings.SunsetGlowStartColor;
                 case "SunsetEnd": return Settings.SunsetGlowColor;
+                case "NightStart": return Settings.NightGlowStartColor;
+                case "NightMiddle": return Settings.NightGlowMiddleColor;
+                case "NightEnd": return Settings.NightGlowEndColor;
                 case "Menu": return Settings.MenuGlowColor;
                 default: return null;
             }
@@ -886,6 +983,16 @@ namespace User.SimDaylightPlugin
             {
                 _menuTest = !_menuTest;
                 if (_menuTest) { CancelGlowTest(); }
+            }
+            else if (glow == "Night")
+            {
+                _menuTest = false;
+                if (Test is NightTest) { _plugin.CancelTest(); }
+                else
+                {
+                    _plugin.StartNightTest();
+                    SelectedSimulation = _plugin.ActiveSimulation;
+                }
             }
             else
             {
@@ -918,7 +1025,7 @@ namespace User.SimDaylightPlugin
         private ColorPreview BuildPreview()
         {
             // The color being chosen is shown steadily, so that it can be judged.
-            if (ColorPopup.IsOpen && HasColorLight) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
+            if (ColorPopup.IsOpen && HasColorLight && !IsChosenDark) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
             if (_isCalibrating) { return _calibration; }
             return _menuTest ? new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true) : null;
         }
@@ -984,7 +1091,7 @@ namespace User.SimDaylightPlugin
                 nameof(HueState), nameof(GoveeState), nameof(HeadState), nameof(GoveeText), nameof(GoveeHint), nameof(CanUseBridge), nameof(HasCalibration), nameof(HasCorrection), nameof(IsCalibrating), nameof(CalibrationText), nameof(CalibrationKelvin), nameof(IsCalibrationWhite), nameof(HasRooms), nameof(HasRoom), nameof(BridgeMessage), nameof(BridgeText),
                 nameof(StatusText), nameof(ErrorText), nameof(HeadBridge), nameof(HeadSimulation), nameof(HeadTime), nameof(HeadPercent), nameof(HeadColor), nameof(SelectedRoom), nameof(WholeRoom),
                 nameof(IsBridgeOk), nameof(HasBridgeError), nameof(IsTesting), nameof(CanUseTest), nameof(TestButtonText),
-                nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(MenuTestText)
+                nameof(TestProgress), nameof(TestText), nameof(TestResultText), nameof(HasPlugs), nameof(HasOtherLights), nameof(CanTestMenu), nameof(CanTestSunrise), nameof(CanTestSunset), nameof(HasSunGlow), nameof(SunriseTestText), nameof(SunsetTestText), nameof(NightTestText), nameof(CanTestNight), nameof(MenuTestText)
             })
             {
                 Raise(name);

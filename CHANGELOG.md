@@ -9,10 +9,20 @@ All notable changes to this project. The version is set in `src\SimDaylight\SimD
 To install a release, close SimHub and extract the ZIP into the SimHub folder. Settings are kept; language files you have
 changed yourself are replaced, so keep a copy of them.
 
-## [0.11.2] - 2026-12-30
+## [0.12.0] - 2026-12-30
+
+### Added
+
+- **Night glow**: the color lights show one or three colors at night instead of the white tone. With three colors, they merge into each other: start, middle and end of the night. The
+  sunset glow changes directly into the first one, the last one directly into the sunrise glow.
+- Each of the three colors can be replaced by **Lights off** in its color wheel, e.g. for a dark middle of the night.
+- While the night glow is used, all lights that do not show it are off at night. Its brightness is the one for **Night**; at 0 %, there is no night glow.
+- The bar below it has a line for each of the two changes of the color. Its **Test** shows the whole night in fast motion.
+- The times at which the colors change are now beside the bars of all glows, for the selected sim.
 
 ### Changed
 
+- **Interval of the commands** is now called **Command interval**, **Fade of the commands** is now called **Light transition**.
 - **Glow Start** and **Glow End** keep their times when you change the time of sunrise or sunset; until now, both moved along. Only if the sunrise or sunset would no
   longer be within the glow, the start or the end moves to the same time. The other one always stays.
 - **Glow Start** can be at most as late as the sunrise or sunset, **Glow End** at least as late. The same time is allowed. If a glow was completely before or after it, its

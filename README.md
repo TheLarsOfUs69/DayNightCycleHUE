@@ -107,16 +107,17 @@ is restored unchanged.
 | Brightness day / night / idle | 100 % / 10 % / 60 % |
 | Lowest visible brightness | 5 % |
 | Switch off the other lights (only if not all lights are controlled) | on |
-| Interval of the commands | 5 s |
-| Fade of the commands | 5 s (at most the interval) |
+| Command interval | 5 s |
+| Light transition | 5 s (at most the interval) |
 | Menu transition | 2 s (0 to 10 s) |
 | Switch on lights that are off | on |
 | Repeat on/off commands | off (2 repetitions, 1 to 10) |
 | Color control / Color (per sim) | off / on |
 | White tones day / sunrise and sunset / night / idle | 5500 K / 2200 K / 2000 K / 4000 K |
-| Sunrise glow / sunset glow / menu glow | off / off / off |
+| Sunrise glow / sunset glow / night glow / menu glow | off / off / off / off |
 | Colors of the sunrise glow, start / end | `#6E9BFF` (cool blue) / `#FF8C69` (soft orange) |
 | Colors of the sunset glow, start / end | `#FFA820` (gold) / `#FF4A14` (red) |
+| Colors of the night glow, start / middle / end | `#2828FF` (blue) / `#8C28FF` (violet) / `#2828FF` (blue) |
 | Light Boost (per glow) | off, 2.0 (1.0 to 10.0) |
 
 A sim is added with the default times as soon as it is selected in SimHub for the first time.
@@ -135,11 +136,11 @@ The sim is stored with its code in SimHub (e.g. `AssettoCorsaEVO`). If it is not
 
 | Setting | Applies to |
 | --- | --- |
-| Interval of the commands | distance of the commands while driving |
-| Fade of the commands | fade of each of these commands; as long as the interval, the light changes without a pause |
+| Command interval | distance of the commands while driving |
+| Light transition | fade of each of these commands; as long as the interval, the light changes without a pause |
 | Menu transition | everything else: menu, pause, replay, start and end of the control, switching the color control |
 
-The fade of the commands cannot be longer than the interval, as the next command would cut it short. The menu transition does not
+The light transition cannot be longer than the interval, as the next command would cut it short. The menu transition does not
 depend on the interval; when it is finished on track, the interval starts again. A new command replaces a running fade. If the
 sim reports a pause, the transition therefore starts at once; missing data is ignored for a second. Commands for the whole
 room keep a distance of one second.
@@ -206,6 +207,15 @@ only contains lights with colors or white tones; those without a checkmark are o
 - While a color is being chosen, the selected color lights show it steadily and at once, even during a sim or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
+- The optional **night glow** replaces the white tone of the night on the color lights. All other lights are off at night while it is used. It lasts from the end of the sunset
+  glow to the start of the sunrise glow and changes directly into their colors; without one of them, it begins or ends with the darkness. Its brightness is the one for **Night**; at
+  0 %, there is no night glow.
+  - **1 | 3** chooses the number of colors. With three, the first one is shown at the beginning, the second one in the middle and the third one at the end of the night. With one, it is the
+    same all night; the other two are kept.
+  - **Lights off** in the color wheel of one of the three colors makes this part of the night dark. The lights fade out in the last color and in again in the next one.
+  - The two lines on its bar are the changes between the colors. Each one is moved on its own and stops before the other one. They are saved as a share of the night, as they apply to all
+    sims; the times beside the bar are those of the selected sim.
+- The times beside **Glow bias** show for the selected sim when the colors have changed halfway.
 - The optional **menu glow** replaces the white tone in the menu, during a pause and in a replay.
 - **Light Boost** multiplies the calculated brightness of the lights that show the glow; 1.0 changes nothing. It fades in and out
   with the glow and never exceeds the brightness of the day. The other lights and the times at which
@@ -216,6 +226,7 @@ only contains lights with colors or white tones; those without a checkmark are o
   daylight beyond the glow and about 3 seconds of night, in which the lights stay dark or at the brightness of the night. It starts again and again until it is
   cancelled or the settings page is left, also during a sim. It is only available while the glow is switched on; the course without it is
   shown by the day-night cycle test.
+- **Test** beside the night glow shows the whole night in a loop, with 30 minutes before and after it, in at most 30 seconds.
 - **Test** beside the menu glow shows its color steadily on the selected color lights, with the brightness for menu, pause and replay.
 - Afterwards, the lights get their previous colors back. Gradient lights show a single color during the control; their gradient is
   restored. Dynamic effects such as a candle are not restored.
@@ -311,7 +322,8 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `Daylight.cs` | daylight curve and detection of the situation |
 | `LightColor.cs` | color of the light by the height of the sun, color conversions |
 | `SettingsFile.cs`, `TransferDialog.xaml` | exported files, popups of export and import |
-| `LightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test and the day-night cycle test |
+| `LightTest.cs`, `NightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test, the night test and the day-night cycle test |
+| `NightGlow.cs` | colors and darkness of the night |
 | `LightController.cs`, `LightFrame.cs` | common part of the control: situation, tests, what the lights should show |
 | `Hue\HueOutput.cs`, `Govee\GoveeOutput.cs` | save, control and restore the lights of one system, each in its own loop |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |

@@ -105,10 +105,21 @@ namespace User.SimDaylightPlugin
         /// </summary>
         public bool StartGlowTest(SimSchedule schedule, bool sunset)
         {
+            return StartLoop(schedule, sunset ? "Sunset" : "Sunrise", s => new GlowTest(s, _settings, sunset));
+        }
+
+        /// <summary>The night with its glow in a loop, otherwise like the sunrise or sunset.</summary>
+        public bool StartNightTest(SimSchedule schedule)
+        {
+            return StartLoop(schedule, "Night", s => new NightTest(s, _settings));
+        }
+
+        private bool StartLoop(SimSchedule schedule, string name, Func<SimSchedule, LightTest> create)
+        {
             if (schedule == null || !_settings.IsConfigured) { return false; }
             if (_test is CycleTest) { _testResult = (int)CycleTestResult.Cancelled; }
-            _test = new GlowTest(schedule, _settings, sunset);
-            Log.Info((sunset ? "Sunset" : "Sunrise") + " test started: " + schedule.Name);
+            _test = create(schedule);
+            Log.Info(name + " test started: " + schedule.Name);
             Wake();
             return true;
         }

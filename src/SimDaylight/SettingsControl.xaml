@@ -390,7 +390,7 @@
                                 </CheckBox>
                             </loc:Card.Actions>
                             <StackPanel IsEnabled="{Binding Settings.ColorEnabled}">
-                                <loc:ColumnsPanel ColumnGap="44" MinSecondWidth="434">
+                                <loc:ColumnsPanel ColumnGap="44" MinSecondWidth="438">
                                     <StackPanel>
                                         <TextBlock Text="{loc:Loc UI_Color_White}" Style="{StaticResource Sub}" />
                                         <Grid>
@@ -413,20 +413,24 @@
                                             <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Settings.LowSunKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" />
                                             <!-- Without effect while the lights are off at night -->
                                             <loc:HintText Grid.Row="2" Text="{loc:Loc UI_Brightness_Night}" Style="{StaticResource LabelHint}" Hint="{loc:Loc UI_Color_Night_Hint}" IsEnabled="{Binding Settings.IsLitAtNight}" />
-                                            <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Settings.NightKelvin}" Style="{StaticResource Kelvin}" IsEnabled="{Binding Settings.IsLitAtNight}" />
-                                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.NightKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" IsEnabled="{Binding Settings.IsLitAtNight}" />
+                                            <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Settings.NightKelvin}" Style="{StaticResource Kelvin}" IsEnabled="{Binding Settings.IsLitAtNight}" Visibility="{Binding HasNightWhite, Converter={StaticResource BoolToVis}}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.NightKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" IsEnabled="{Binding Settings.IsLitAtNight}" Visibility="{Binding HasNightWhite, Converter={StaticResource BoolToVis}}" />
+                                            <!-- Instead of the slider while the night glow replaces the white -->
+                                            <TextBlock x:Name="NightActive" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{loc:Loc UI_Color_NightActive}" Style="{StaticResource Label}" Margin="0" Opacity="0.6" Visibility="{Binding HasNightColor, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Grid.Row="3" Text="{loc:Loc UI_Brightness_Idle}" Style="{StaticResource Label}" />
                                             <Slider Grid.Row="3" Grid.Column="1" Value="{Binding Settings.IdleKelvin}" Style="{StaticResource Kelvin}" />
                                             <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.IdleKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" />
                                         </Grid>
                                     </StackPanel>
-                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top">
+                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top" HasThreeColors="{Binding Settings.NightGlowGradient}">
                                         <!-- Name, start color, connection, end color, gap, test, gap, boost; GlowGrid sets the widths -->
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="38" />
+                                            <RowDefinition Height="34" />
                                             <RowDefinition Height="38" />
                                             <RowDefinition Height="34" />
                                             <RowDefinition Height="38" />
@@ -464,7 +468,7 @@
                                         <loc:HintText x:Name="SunriseBiasLabel" Grid.Row="2" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_Bias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunriseGlow}" />
                                         <loc:BiasSlider x:Name="SunriseBias" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunriseGlowBias}" StartColor="{Binding Settings.SunriseGlowStartColor}"
                                                         EndColor="{Binding Settings.SunriseGlowColor}" IsEnabled="{Binding Settings.SunriseGlow}" />
-                                        <TextBlock x:Name="SunriseBiasValue" Grid.Row="2" Grid.Column="7" Text="{Binding Settings.SunriseGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
+                                        <TextBlock x:Name="SunriseBiasValue" Grid.Row="2" Grid.Column="6" Grid.ColumnSpan="2" Text="{Binding SunriseBiasText}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunriseGlow}" />
 
                                         <CheckBox x:Name="SunsetCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
                                         <!-- Transition between the two colors -->
@@ -492,12 +496,48 @@
                                         <loc:HintText x:Name="SunsetBiasLabel" Grid.Row="4" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_Bias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.SunsetGlow}" />
                                         <loc:BiasSlider x:Name="SunsetBias" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource Bias}" Value="{Binding Settings.SunsetGlowBias}" StartColor="{Binding Settings.SunsetGlowStartColor}"
                                                         EndColor="{Binding Settings.SunsetGlowColor}" IsEnabled="{Binding Settings.SunsetGlow}" />
-                                        <TextBlock x:Name="SunsetBiasValue" Grid.Row="4" Grid.Column="7" Text="{Binding Settings.SunsetGlowBias, StringFormat={}{0} %}" Style="{StaticResource Value}" HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
+                                        <TextBlock x:Name="SunsetBiasValue" Grid.Row="4" Grid.Column="6" Grid.ColumnSpan="2" Text="{Binding SunsetBiasText}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.SunsetGlow}" />
 
-                                        <CheckBox x:Name="MenuCheck" Grid.Row="5" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
-                                        <Button x:Name="MenuField" Tag="Menu" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
+                                        <!-- The lights are off at night with 0 %, so the whole row has no effect then -->
+                                        <loc:HintRow x:Name="NightRow" Grid.Row="5" Margin="0,0,6,0" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{loc:Loc UI_Color_NightGlow_Hint}">
+                                            <CheckBox x:Name="NightCheck" Style="{StaticResource ShortSwitch}" Content="{loc:Loc UI_Color_NightGlow}" IsChecked="{Binding Settings.NightGlow}" IsEnabled="{Binding Settings.IsLitAtNight}" />
+                                            <Path Style="{StaticResource RowInfo}" />
+                                        </loc:HintRow>
+                                        <!-- One color looks like the menu glow, three like the sunset glow with one more field -->
+                                        <Button x:Name="NightField" Tag="NightMiddle" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
+                                                Background="{Binding Settings.NightGlowMiddleColor}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding HasNightField, Converter={StaticResource BoolToVis}}" />
+                                        <Border x:Name="NightConnection" Grid.Row="5" Grid.Column="2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightFirstBrush}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
+                                                Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
+                                        <Button x:Name="NightStartField" Tag="NightStart" Grid.Row="5" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightStart}"
+                                                Background="{Binding Settings.NightGlowStartColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowStartOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
+                                        <Button x:Name="NightMiddleField" Tag="NightMiddle" Grid.Row="5" Grid.Column="3" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightMiddle}"
+                                                Background="{Binding Settings.NightGlowMiddleColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowMiddleOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
+                                        <!-- Connection, end color, gap, test, gap, number of colors; GlowGrid sets the widths -->
+                                        <Grid x:Name="NightRest" Grid.Row="5" Grid.Column="4" Grid.ColumnSpan="4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="NightConnection2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightSecondBrush}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
+                                                    Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
+                                            <Button x:Name="NightEndField" Tag="NightEnd" Grid.Column="1" Click="ColorField_Click" Style="{StaticResource DarkField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightEnd}"
+                                                    Background="{Binding Settings.NightGlowEndColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowEndOff}" IsEnabled="{Binding Settings.IsNightGlowUsable}" Visibility="{Binding Settings.NightGlowGradient, Converter={StaticResource BoolToVis}}" />
+                                            <Button x:Name="NightTest" Tag="Night" Grid.Column="3" Content="{Binding NightTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestNight}"
+                                                    ToolTip="{loc:Loc UI_Color_NightTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
+                                            <ListBox x:Name="NightSteps" Grid.Column="5" Style="{StaticResource Steps}" VerticalAlignment="Center" SelectedIndex="{Binding Settings.NightGlowSteps, Mode=TwoWay}" IsEnabled="{Binding Settings.IsNightGlowUsable}"
+                                                     AutomationProperties.Name="{loc:Loc UI_Color_NightCount}">
+                                                <ListBoxItem Content="1" Padding="0" />
+                                                <ListBoxItem Content="3" Padding="0" />
+                                            </ListBox>
+                                        </Grid>
+                                        <loc:HintText x:Name="NightBiasLabel" Grid.Row="6" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_NightBias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
+                                        <loc:NightBiasSlider x:Name="NightBias" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource NightBias}" First="{Binding Settings.NightGlowBiasStart}" Second="{Binding Settings.NightGlowBiasEnd}"
+                                                             BarBrush="{Binding NightBarBrush}" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
+                                        <TextBlock x:Name="NightBiasValue" Grid.Row="6" Grid.Column="6" Grid.ColumnSpan="2" Text="{Binding NightBiasText}" Style="{StaticResource Value}" Margin="0,0,0,4" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
+
+                                        <CheckBox x:Name="MenuCheck" Grid.Row="7" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Menu}" IsChecked="{Binding Settings.MenuGlow}" />
+                                        <Button x:Name="MenuField" Tag="Menu" Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_Choose}"
                                                 Background="{Binding Settings.MenuGlowColor}" IsEnabled="{Binding Settings.MenuGlow}" />
-                                        <Button x:Name="MenuTest" Tag="Menu" Grid.Row="5" Grid.Column="5" Content="{Binding MenuTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestMenu}"
+                                        <Button x:Name="MenuTest" Tag="Menu" Grid.Row="7" Grid.Column="5" Content="{Binding MenuTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestMenu}"
                                                 ToolTip="{loc:Loc UI_Color_MenuTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
                                     </loc:GlowGrid>
                                 </loc:ColumnsPanel>
@@ -523,6 +563,7 @@
                                         <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentColorBrush}" Opacity="0.6" />
                                         <StackPanel Width="250" Margin="11">
                                             <loc:ColorWheel x:Name="Wheel" Width="250" Height="250" ColorPicked="Wheel_ColorPicked" />
+                                            <CheckBox x:Name="DarkCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Color_Dark}" Margin="2,2,0,4" Click="DarkCheck_Click" />
                                             <TextBlock Text="{loc:Loc UI_Color_Preview}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource BlackBrush}" Opacity="0.75" Margin="2,6,2,0" />
                                         </StackPanel>
                                     </Grid>

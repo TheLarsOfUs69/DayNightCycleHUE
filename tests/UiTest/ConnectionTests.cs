@@ -192,14 +192,14 @@ namespace UiTest
                 plugin.SetEnabled(true);
                 Program.Pump();
                 Check(visible() == "ConnectionCard,HueCard,GoveeCard" && control.HeadBridge == "HUE/Govee verbunden" && dot() == Good, "both connected: " + control.HeadBridge);
-                Check(control.ColorLights.Count == 4 && control.ColorLights[0].Light != null && control.ColorLights[2].Lamp != null, "Hue and Govee in the color control");
+                Check(control.ColorLights.Count == 3 && control.ColorLights[0].Light != null && control.ColorLights[1].Lamp != null, "Hue and Govee in the color control");
                 Program.Save(control, folder, "3-both");
 
                 // Calibration
                 Func<int, Slider> maximum = i => Program.Find<Slider>(part("CalibrationList")).ElementAt(i);
                 Check(string.Join("|", control.CalibrationLights.Select(l => l.Name)) == "Schreibtisch|TV-Band|Rig links|Rig rechts", "all controlled lights: " + string.Join("|", control.CalibrationLights.Select(l => l.Name)));
                 Check(Enumerable.Range(1, 3).All(i => Math.Abs(maximum(i).TranslatePoint(new Point(), control).X - maximum(0).TranslatePoint(new Point(), control).X) < 0.1), "sliders below each other");
-                var longName = new CalibrationItem("Ein sehr langer Name einer Lampe im Wohnzimmer", () => 22, value => { });
+                var longName = new CalibrationItem(new LightItem(new HueLight { Name = "Ein sehr langer Name einer Lampe im Wohnzimmer", Brightness = 50 }, true, null), () => 22, value => { });
                 control.CalibrationLights.Add(longName);
                 Program.Pump();
                 var names = Program.Find<ShortText>(part("CalibrationList")).ToList();
@@ -379,7 +379,7 @@ namespace UiTest
                 Check(plugin.Settings.GoveeLamps.Single() == lamps[0] && control.BridgeMessage == "Rig rechts entfernt." && control.Lamps.Count == 1 && lamps[0].IsControlled, "one lamp removed: " + control.BridgeMessage);
                 Program.Click((Button)part("ForgetGovee"));
                 for (var i = 0; i < 4; i++) { Program.Pump(); }
-                Check(visible() == "ConnectionCard,HueCard" && plugin.Settings.GoveeLamps.Count == 0 && plugin.Settings.Enabled && control.ColorLights.Count == 2 && control.BridgeMessage == "Govee-Lampen entfernt.", "Govee removed: " + visible() + " " + control.BridgeMessage);
+                Check(visible() == "ConnectionCard,HueCard" && plugin.Settings.GoveeLamps.Count == 0 && plugin.Settings.Enabled && control.ColorLights.Count == 1 && control.CalibrationLights.Count == 2 && control.BridgeMessage == "Govee-Lampen entfernt.", "Govee removed: " + visible() + " " + control.BridgeMessage);
                 Program.Click((Button)part("ForgetBridge"));
                 for (var i = 0; i < 4; i++) { Program.Pump(); }
                 Check(visible() == "StartCard" && !plugin.Settings.Enabled && !plugin.Settings.IsPaired && control.HeadBridge == "Nicht verbunden", "bridge removed: " + visible() + " " + control.HeadBridge);

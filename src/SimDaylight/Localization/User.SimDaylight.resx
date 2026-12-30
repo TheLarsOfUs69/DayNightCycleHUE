@@ -610,14 +610,14 @@ Ramp-Down: how quickly it gets dark. 1 is natural, higher is faster.</value>
   <data name="Light_Dimming" xml:space="preserve">
     <value>Dimming only</value>
   </data>
+  <data name="Light_Switch" xml:space="preserve">
+    <value>On/off only</value>
+  </data>
   <data name="Light_White" xml:space="preserve">
     <value>White tones ({from}–{to} K)</value>
   </data>
   <data name="Light_Color" xml:space="preserve">
     <value>Color</value>
-  </data>
-  <data name="Light_Govee" xml:space="preserve">
-    <value>Govee, color</value>
   </data>
   <data name="Status_NeedConnection" xml:space="preserve">
     <value>Not set up yet: connect lights.</value>

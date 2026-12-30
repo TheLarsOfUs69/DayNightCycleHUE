@@ -264,10 +264,12 @@ namespace UiTest
             var simColor = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active) && c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty).ParentBinding.Path.Path == "UseColor");
             var sunrise = Find<Button>(control).First(b => b.Name == "SunriseEndField");
             Check(!simColor.IsEnabled && simColor.IsChecked == true && !sunrise.IsEnabled, "color control is off at first");
-            Check(string.Join("|", control.ColorLights.Select(l => l.Light.Id + l.IsSelected + l.CanSelect)) == "l1TrueTrue|l5FalseFalse", "only the controlled lights; dimming only cannot be selected");
+            Check(string.Join("|", control.ColorLights.Select(l => l.Light.Id + l.IsSelected + l.CanSelect)) == "l1TrueTrue", "only the controlled lights with colors or white tones");
+            Check(string.Join("|", control.CalibrationLights.Select(l => l.Name).OrderBy(n => n)) == string.Join("|", control.Lights.Where(l => l.IsSelected).Select(l => l.Name).OrderBy(n => n)) && control.CalibrationLights.Count == 2, "the calibration also has lights that can only be dimmed");
             control.WholeRoom = true;
             Pump();
-            Check(string.Join("|", control.ColorLights.Select(l => l.KindText)) == "Weißtöne (2200–6500 K)|Farbe|Nur dimmbar", "types: " + string.Join("|", control.ColorLights.Select(l => l.KindText)));
+            Check(string.Join("|", control.ColorLights.Select(l => l.KindText)) == "Weißtöne (2200–6500 K)|Farbe", "types: " + string.Join("|", control.ColorLights.Select(l => l.KindText)));
+            Check(control.HasColorLights && control.Lights.Any(l => l.KindText == "Nur dimmbar") && control.Plugs.All(p => p.KindText == "Nur ein/aus"), "types of the other lists");
             var colorCheck = Find<CheckBox>(control).First(c => c.Name == "ColorCheck");
             colorCheck.BringIntoView();
             Pump();
@@ -1104,8 +1106,8 @@ namespace UiTest
                     }
                     // Lights
                     var reset = area(part("ResetColors"));
-                    var names2 = Find<CheckBox>(card).Where(c => c.Content is StackPanel).SelectMany(c => Find<TextBlock>(c)).Where(b => b.IsVisible && b.Text.Length > 1).ToList();
-                    Check(names2.Count > 2 && names2.All(b => HasWholeText(b) && !area(b).IntersectsWith(reset) && area(b).Right < area(card).Right - 17), name + "names of the lights are not covered " + reset);
+                    var names2 = Find<CheckBox>(card).Where(c => c.Content is LightItem).SelectMany(c => Find<TextBlock>(c)).Where(b => b.IsVisible && b.Text.Length > 1).ToList();
+                    Check(names2.Count == control.ColorLights.Count && names2.Count > 1 && names2.All(b => HasWholeText(b) && !area(b).IntersectsWith(reset) && area(b).Right < area(card).Right - 17), name + "names of the lights are not covered " + reset);
                     // Steps of the smoothing
                     var steps = (ListBox)part("SmoothingSteps");
                     var brightness = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Brightness"));
@@ -1189,6 +1191,11 @@ namespace UiTest
                 Check(hint.TextStyle == null || !hint.Caption.IsShortened, name + "text is not cut off: " + hint.Text);
                 CheckSymbol(hint, hint.Symbol, hint.Text == "" ? null : hint.Caption, name + hint.Text);
             }
+            var kinds = Find<Control>(control).Where(c => c.IsVisible && ReferenceEquals(c.Style, control.FindResource("KindDot"))).ToList();
+            Check(kinds.All(k => k.ActualWidth == 18 && k.ActualHeight == 18 && !string.IsNullOrEmpty(k.ToolTip as string) && ToolTipService.GetShowOnDisabled(k)), name + "symbols of the lights with a tooltip");
+            Check(kinds.All(k => Find<System.Windows.Shapes.Ellipse>(k).First().Fill != null), name + "every kind has its symbol");
+            var items = Find<CheckBox>(control).Where(c => c.IsVisible && c.DataContext is LightItem).ToList();
+            Check(items.All(c => kinds.Count(k => ReferenceEquals(k.DataContext, c.DataContext)) == 1), name + "one symbol per light");
             foreach (var row in Find<HintRow>(control).Where(r => r.IsVisible))
             {
                 Check(row.ToolTip != null && ToolTipService.GetShowOnDisabled(row), name + "tooltip of the row");

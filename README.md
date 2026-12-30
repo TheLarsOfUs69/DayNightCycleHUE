@@ -181,13 +181,15 @@ With the switch in **Color Control**, the lights also change their color. The co
 button of each sim determines whether it uses them. Without color control, no color commands are sent: the lights keep
 the color they have.
 
-The bridge reports what a Hue light is capable of; it is shown in the list of lights. Govee lights are always treated as color lights. Lights without a checkmark are only dimmed.
+The bridge reports what a Hue light is capable of; a round symbol in front of its name shows it in all lists. Govee lights are always treated as color lights. The list in **Color Control**
+only contains lights with colors or white tones; those without a checkmark are only dimmed.
 
-| Type | Behavior |
-| --- | --- |
-| Color | white tones and glow |
-| White tones | white tones within the range of the light, no glow |
-| Dimming only | brightness only |
+| Type | Symbol | Behavior |
+| --- | --- | --- |
+| Color | color wheel | white tones and glow |
+| White tones | from warm to cool white | white tones within the range of the light, no glow |
+| Dimming only | from black to warm white | brightness only |
+| On/off only | half black, half warm white | does not follow the daylight, can only be switched |
 
 - The white tone follows the height of the sun: night at -6 degrees, sunrise and sunset at 0, day from 20 degrees on. The ramps
   only change the brightness. While a sunrise or sunset glow is switched on, the way to the white of the day begins at the end of the

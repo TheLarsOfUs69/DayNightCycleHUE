@@ -48,7 +48,7 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.17.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
+- Styleguide: based on version 1.18.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
   color button (`ColorDot`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
@@ -58,6 +58,9 @@
   added for them. "Sunrise" and "Sunset" explain their four fields together. Checked by tests.
 - Info symbol (chosen by the user from drafts, also in the styleguide): circle of 9 drawn as lines, 3 behind the text and halfway between the top of the line and the top of the capital
   letters (`HintText.SymbolTop`), accent color while the mouse is over text or symbol. For several lines, it is at the first one; alone behind the choices of a lamp, it is centered.
+- Symbols of the lights (`KindDot`, approved by the user from a preview, also in the styleguide): 18 like the check mark, in front of the name in all lists (Hue: behind the check mark, Govee: behind the dot, calibration),
+  with a short tooltip and no text. Color = color wheel, white tones = warm to cool, dimming only = black to 2700 K, on/off only = both halves without a transition. Govee is always color.
+- The lights in "Color Control" are only those with colors or white tones (decided by the user); the calibration has all controlled ones.
 - Tooltips are short (at most 135 characters per line, checked by a test): nothing that can be seen or found by trying, no arrow keys, no limits or steps. Details belong in the README.
 - The arrow keys change all times by 5 minutes, ramps and boost by 0.1 (decided by the user).
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only

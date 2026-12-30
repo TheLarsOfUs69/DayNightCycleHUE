@@ -126,14 +126,18 @@ namespace User.SimDaylightPlugin
         private readonly Func<int> _get;
         private readonly Action<int> _set;
 
-        public CalibrationItem(string name, Func<int> get, Action<int> set)
+        public CalibrationItem(LightItem light, Func<int> get, Action<int> set)
         {
-            Name = name;
+            Name = light.Name;
+            Kind = light.Kind;
+            KindText = light.KindText;
             _get = get;
             _set = set;
         }
 
         public string Name { get; private set; }
+        public LightKind Kind { get; private set; }
+        public string KindText { get; private set; }
 
         public int MaxBrightness
         {
@@ -497,13 +501,15 @@ namespace User.SimDaylightPlugin
         private void ShowCalibration()
         {
             CalibrationLights.Clear();
-            foreach (var light in ColorLights)
+            // Also those that can only be dimmed
+            foreach (var light in Lights.Where(l => l.IsSelected))
             {
-                var lamp = light.Lamp;
-                var id = lamp == null ? light.Light.Id : null;
-                CalibrationLights.Add(lamp != null
-                    ? new CalibrationItem(light.Name, () => lamp.MaxBrightness, value => { lamp.MaxBrightness = value; _plugin.RequestSave(); })
-                    : new CalibrationItem(light.Name, () => Settings.MaximumOf(id), value => Settings.SetMaximum(id, value)));
+                var id = light.Light.Id;
+                CalibrationLights.Add(new CalibrationItem(light, () => Settings.MaximumOf(id), value => Settings.SetMaximum(id, value)));
+            }
+            foreach (var lamp in Settings.GoveeLamps.Where(l => l.IsControlled))
+            {
+                CalibrationLights.Add(new CalibrationItem(new LightItem(lamp, null), () => lamp.MaxBrightness, value => { lamp.MaxBrightness = value; _plugin.RequestSave(); }));
             }
         }
 

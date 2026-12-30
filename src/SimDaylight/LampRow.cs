@@ -6,7 +6,7 @@ using System.Windows.Controls;
 
 namespace User.SimDaylightPlugin
 {
-    public enum LampPart { Dot, Name, Edit, Flash, Use, Speed, Remove, HeadName, HeadUse, HeadSpeed, InfoUse, InfoSpeed }
+    public enum LampPart { Dot, Kind, Name, Edit, Flash, Use, Speed, Remove, HeadName, HeadUse, HeadSpeed, InfoUse, InfoSpeed }
 
     /// <summary>
     /// Row of a Govee light with its settings. The parts have the same position in all rows, as the width of the name is given from outside (that of the
@@ -51,7 +51,7 @@ namespace User.SimDaylightPlugin
                 if (GetPart(child) != LampPart.Name) { child.Measure(endless); }
             }
             var width = available.Width;
-            var buttons = WidthOf(LampPart.Dot, LampPart.Edit, LampPart.Flash, LampPart.Remove);
+            var buttons = WidthOf(LampPart.Dot, LampPart.Kind, LampPart.Edit, LampPart.Flash, LampPart.Remove);
             double use = WidthOf(LampPart.Use), speed = WidthOf(LampPart.Speed);
             // All rows keep the space for the symbols, so that they stay in line.
             double useInfo = use + WidthOf(LampPart.InfoUse), speedInfo = speed + WidthOf(LampPart.InfoSpeed);
@@ -102,6 +102,7 @@ namespace User.SimDaylightPlugin
             };
 
             place(LampPart.Dot);
+            place(LampPart.Kind);
             head(LampPart.HeadName);
             place(LampPart.Name);
             place(LampPart.Edit);

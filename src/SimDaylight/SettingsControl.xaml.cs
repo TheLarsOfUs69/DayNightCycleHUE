@@ -38,7 +38,7 @@ namespace User.SimDaylightPlugin
             _changed = changed;
         }
 
-        /// <summary>Govee light in the section for the color control.</summary>
+        /// <summary>Govee light in the section for the color control or in the calibration.</summary>
         public LightItem(GoveeLamp lamp, Action changed)
         {
             Lamp = lamp;
@@ -53,19 +53,20 @@ namespace User.SimDaylightPlugin
 
         public string Name { get { return Lamp != null ? Lamp.DisplayName : Light.Name; } }
         /// <summary>The local interface of Govee does not tell what a light is capable of; almost all of them show colors.</summary>
-        public bool CanColor { get { return Lamp != null || Light.CanColor; } }
+        public LightKind Kind { get { return Lamp != null ? LightKind.Color : Light.Kind; } }
+        public bool CanColor { get { return Kind == LightKind.Color; } }
 
-        /// <summary>What the light is capable of.</summary>
+        /// <summary>What the light is capable of, for the tooltip of its symbol.</summary>
         public string KindText
         {
             get
             {
-                if (Lamp != null) { return Loc.T("Light_Govee"); }
-                switch (Light.Kind)
+                switch (Kind)
                 {
                     case LightKind.Color: return Loc.T("Light_Color");
                     case LightKind.White: return Loc.F("Light_White", "from", Kelvin(Light.MirekMax.Value), "to", Kelvin(Light.MirekMin.Value));
-                    default: return Loc.T("Light_Dimming");
+                    case LightKind.Dimming: return Loc.T("Light_Dimming");
+                    default: return Loc.T("Light_Switch");
                 }
             }
         }
@@ -157,8 +158,9 @@ namespace User.SimDaylightPlugin
         public ObservableCollection<RoomItem> Rooms { get; private set; }
         public ObservableCollection<LightItem> Lights { get; private set; }
         public ObservableCollection<LightItem> Plugs { get; private set; }
-        /// <summary>The controlled lights in the section for the color control.</summary>
+        /// <summary>The controlled lights with colors or white tones in the section for the color control.</summary>
         public ObservableCollection<LightItem> ColorLights { get; private set; }
+        public bool HasColorLights { get { return ColorLights.Count > 0; } }
         public IEnumerable<int> RepeatCounts { get { return Enumerable.Range(1, PluginSettings.MaxRepeatCount); } }
         public bool HasPlugs { get { return Plugs.Count > 0; } }
 
@@ -683,12 +685,12 @@ namespace User.SimDaylightPlugin
         private void ShowColorLights()
         {
             ColorLights.Clear();
-            foreach (var light in Lights.Where(l => l.IsSelected).Select(l => l.Light))
+            foreach (var light in Lights.Where(l => l.IsSelected && l.Kind != LightKind.Dimming).Select(l => l.Light))
             {
-                var capable = light.CanWhite || light.CanColor;
-                ColorLights.Add(new LightItem(light, capable && !Settings.ColorExcludedIds.Contains(light.Id), capable ? SaveColorLights : (Action)null));
+                ColorLights.Add(new LightItem(light, !Settings.ColorExcludedIds.Contains(light.Id), SaveColorLights));
             }
             foreach (var lamp in Settings.GoveeLamps.Where(l => l.IsControlled)) { ColorLights.Add(new LightItem(lamp, SaveColorLights)); }
+            Raise(nameof(HasColorLights));
             ShowCalibration();
             UpdatePreview();
         }
@@ -698,7 +700,7 @@ namespace User.SimDaylightPlugin
             // Lights that are not controlled at the moment keep their setting.
             var hue = ColorLights.Where(l => l.Light != null).ToList();
             var others = Settings.ColorExcludedIds.Where(id => hue.All(l => l.Light.Id != id));
-            Settings.ColorExcludedIds = others.Concat(hue.Where(l => l.CanSelect && !l.IsSelected).Select(l => l.Light.Id)).ToList();
+            Settings.ColorExcludedIds = others.Concat(hue.Where(l => !l.IsSelected).Select(l => l.Light.Id)).ToList();
             foreach (var item in ColorLights.Where(l => l.Lamp != null)) { item.Lamp.UseColor = item.IsSelected; }
             _plugin.RequestSave();
             UpdatePreview();

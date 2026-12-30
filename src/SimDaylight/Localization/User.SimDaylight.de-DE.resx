@@ -610,14 +610,14 @@ Abfall: Wie schnell es dunkel wird. 1 ist natürlich, höher ist schneller.</val
   <data name="Light_Dimming" xml:space="preserve">
     <value>Nur dimmbar</value>
   </data>
+  <data name="Light_Switch" xml:space="preserve">
+    <value>Nur ein/aus</value>
+  </data>
   <data name="Light_White" xml:space="preserve">
     <value>Weißtöne ({from}–{to} K)</value>
   </data>
   <data name="Light_Color" xml:space="preserve">
     <value>Farbe</value>
-  </data>
-  <data name="Light_Govee" xml:space="preserve">
-    <value>Govee, Farbe</value>
   </data>
   <data name="Status_NeedConnection" xml:space="preserve">
     <value>Noch nicht eingerichtet: Lichter verbinden.</value>

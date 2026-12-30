@@ -13,7 +13,8 @@ changed yourself are replaced, so keep a copy of them.
 
 ### Changed
 
-- Every setting with an explanation now has an info symbol. The explanation appears over the symbol and over the text beside it, also while the setting is disabled.
+- Every setting with an explanation now has an info symbol, which is smaller than before and slightly raised. The explanation appears over the symbol and over the text beside it, also
+  while the setting is disabled; the symbol gets the accent color when the mouse is over one of them.
 - All explanations are much shorter. Details are in the README.
 - The arrow keys up and down change all times by 5 minutes; for sunrise and sunset, it was 30 minutes.
 

@@ -48,7 +48,7 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.16.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
+- Styleguide: based on version 1.17.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
   color button (`ColorDot`) and `StepBox`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
@@ -56,6 +56,8 @@
 - Tooltips (decided by the user, also in the styleguide): an explanation (`*_Hint`) appears over the text of a setting and the info symbol behind it as one area (`HintText`, for
   switches `HintRow`), also if it is disabled, never over sliders and fields. Controls without a text (test buttons, color fields, symbols) keep a short `*_Tooltip`, no heading is
   added for them. "Sunrise" and "Sunset" explain their four fields together. Checked by tests.
+- Info symbol (chosen by the user from drafts, also in the styleguide): circle of 9 drawn as lines, 3 behind the text and halfway between the top of the line and the top of the capital
+  letters (`HintText.SymbolTop`), accent color while the mouse is over text or symbol. For several lines, it is at the first one; alone behind the choices of a lamp, it is centered.
 - Tooltips are short (at most 135 characters per line, checked by a test): nothing that can be seen or found by trying, no arrow keys, no limits or steps. Details belong in the README.
 - The arrow keys change all times by 5 minutes, ramps and boost by 0.1 (decided by the user).
 - Order of the tabs: the settings first, as the bridge is only set up once; without a paired bridge, its tab opens first (decided by the user, only

@@ -313,15 +313,15 @@
                                                 TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
                                         <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Settings.TransitionText}" Style="{StaticResource Value}" />
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_TurnOn_Hint}">
+                                    <loc:HintRow Margin="0,12,0,0" ToolTip="{loc:Loc UI_TurnOn_Hint}">
                                         <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc UI_TurnOn}" IsChecked="{Binding Settings.TurnOnLights}" />
-                                        <TextBlock Style="{StaticResource Info}" />
-                                    </StackPanel>
+                                        <Path Style="{StaticResource RowInfo}" />
+                                    </loc:HintRow>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <StackPanel Orientation="Horizontal" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_Repeat_Hint}">
+                                        <loc:HintRow ToolTip="{loc:Loc UI_Repeat_Hint}">
                                             <CheckBox x:Name="RepeatCheck" Style="{StaticResource Switch}" Content="{loc:Loc UI_Repeat}" IsChecked="{Binding Settings.RepeatSwitching}" />
-                                            <TextBlock Style="{StaticResource Info}" />
-                                        </StackPanel>
+                                            <Path Style="{StaticResource RowInfo}" />
+                                        </loc:HintRow>
                                         <ComboBox x:Name="RepeatCombo" ItemsSource="{Binding RepeatCounts}" SelectedItem="{Binding Settings.RepeatCount, Mode=TwoWay}" IsEnabled="{Binding Settings.RepeatSwitching}" Width="58" Margin="14,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -629,12 +629,12 @@
                                     <ItemsControl ItemsSource="{Binding Lights}" Margin="0,10,0,10" ItemTemplate="{StaticResource Device}" Focusable="False" />
                                     <Button Content="{loc:Loc UI_Lights_Test}" Click="Test_Click" IsEnabled="{Binding IsIdle}" />
                                     <!-- Without effect while all lights are controlled -->
-                                    <DockPanel IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" Style="{StaticResource HintRow}" ToolTip="{loc:Loc UI_Lights_Hint}">
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Info}" />
+                                    <loc:HintRow IsEnabled="{Binding HasOtherLights}" Margin="0,14,0,0" ToolTip="{loc:Loc UI_Lights_Hint}">
                                         <CheckBox x:Name="OthersCheck" Style="{StaticResource Switch}" IsChecked="{Binding Settings.SwitchOffOthers}">
                                             <TextBlock Text="{loc:Loc UI_SwitchOffOthers}" TextWrapping="Wrap" MaxWidth="330" />
                                         </CheckBox>
-                                    </DockPanel>
+                                        <Path Style="{StaticResource RowInfo}" />
+                                    </loc:HintRow>
                                 </StackPanel>
                             </loc:RoomLightsPanel>
                         </loc:Card>
@@ -650,8 +650,8 @@
                                                 <loc:HintText loc:LampRow.Part="HeadSpeed" Text="{loc:Loc UI_Govee_Speed}" Style="{StaticResource SmallHint}" Hint="{loc:Loc UI_Govee_Speed_Hint}" />
                                                 <loc:HintText loc:LampRow.Part="HeadUse" Text="{loc:Loc UI_Govee_Use}" Style="{StaticResource SmallHint}" Hint="{loc:Loc UI_Govee_Use_Hint}" />
                                                 <!-- Only without headings, behind the settings of the first light -->
-                                                <TextBlock loc:LampRow.Part="InfoUse" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Use_Hint}" Margin="-6,1,14,0" />
-                                                <TextBlock loc:LampRow.Part="InfoSpeed" Style="{StaticResource Info}" ToolTip="{loc:Loc UI_Govee_Speed_Hint}" Margin="0,1,0,0" />
+                                                <loc:HintText loc:LampRow.Part="InfoUse" Text="" Hint="{loc:Loc UI_Govee_Use_Hint}" Margin="-12,0,8,0" />
+                                                <loc:HintText loc:LampRow.Part="InfoSpeed" Text="" Hint="{loc:Loc UI_Govee_Speed_Hint}" Margin="-6,0,0,0" />
                                                 <Border loc:LampRow.Part="Dot" Background="Transparent" Padding="0,4,9,4" VerticalAlignment="Center" ToolTip="{Binding StateText}">
                                                     <Ellipse Style="{StaticResource StateDot}" Tag="{Binding State}" />
                                                 </Border>

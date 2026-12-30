@@ -759,11 +759,11 @@ namespace LogicTest
             }
             foreach (var file in Directory.GetFiles(source, "*.xaml"))
             {
-                foreach (Match m in Regex.Matches(File.ReadAllText(file), "<(?<type>[\\w:]+)(?<rest>[^<>]*\\{loc:Loc (?<key>\\w+_(Hint|Tooltip))\\}[^<>]*)>"))
+                foreach (Match m in Regex.Matches(File.ReadAllText(file), "<(?<type>[\\w:.]+)(?<rest>[^<>]*\\{loc:Loc (?<key>\\w+_(Hint|Tooltip))\\}[^<>]*)>"))
                 {
                     var rest = m.Groups["rest"].Value;
                     var asTip = Regex.IsMatch(rest, "ToolTip=\"\\{loc:Loc \\w+_Hint\\}\"");
-                    var hasSymbol = rest.Contains("{StaticResource HintRow}") || rest.Contains("{StaticResource Info}");
+                    var hasSymbol = m.Groups["type"].Value == "loc:HintRow";
                     Check(!asTip || hasSymbol, "explanation without an info symbol: " + m.Value);
                     Check(!Regex.IsMatch(rest, "(Hint|Info)=\"\\{loc:Loc \\w+(?<!_Hint)\\}\""), "wrong kind of text: " + m.Value);
                 }

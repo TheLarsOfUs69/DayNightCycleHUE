@@ -11,17 +11,14 @@ namespace User.SimDaylightPlugin
     /// </summary>
     public sealed class GlowGrid : Grid
     {
-        private const double MaxCaption = 150, Caption = 132, MinCaption = 112;
+        private const double MaxCaption = 150, Caption = 128, MinCaption = 112;
         private const double ColorField = 42, MinColorField = 20;
         private const double Connection = 20, MinConnection = 5;
         private const double ColorGap = 8, MinColorGap = 6;
-        private const double TestButton = 80, MinTestButton = 40;
+        private const double TestButton = 90, MinTestButton = 40;
         private const double TestGap = 12, MinTestGap = 8;
-        private const double Boost = 98, MinBoost = 86;
-        private const double HeadingGap = 6, MinHeadingGap = 4;
-        /// <summary>Below this width, the gaps in the headings are smaller, too.</summary>
-        private const double Narrow = 345;
-        private const double SymbolGap = 8, MinSymbolGap = 4;
+        private const double Boost = 92, MinBoost = 86;
+        private const double HeadingGap = 6;
         /// <summary>The bias begins below the text of the switch above it.</summary>
         private const double BiasIndent = 46;
         private const double Colors = 2 * ColorField + Connection;
@@ -40,9 +37,6 @@ namespace User.SimDaylightPlugin
             // The heading of the boost with its info symbol decides on the width of its column.
             var endless = new Size(double.PositiveInfinity, double.PositiveInfinity);
             var boostHeading = InternalChildren.OfType<HintText>().First(t => GetRow(t) == 0 && GetColumn(t) == 7);
-            boostHeading.ApplyTemplate();
-            var symbolMargin = new Thickness(width < Narrow ? MinSymbolGap : SymbolGap, 1, 0, 0);
-            if (boostHeading.Symbol.Margin != symbolMargin) { boostHeading.Symbol.Margin = symbolMargin; }
             boostHeading.Measure(endless);
             var needed = Math.Ceiling(boostHeading.DesiredSize.Width);
             var fullWidth = FullWidth + Math.Max(0, needed - Boost);
@@ -62,7 +56,7 @@ namespace User.SimDaylightPlugin
             // Start of the end color, so that its heading does not touch the one of the start color
             var start = InternalChildren.OfType<TextBlock>().First(t => GetRow(t) == 0 && GetColumn(t) == 1);
             start.Measure(endless);
-            var step = Math.Max(MinColorField + MinConnection, Math.Ceiling(start.DesiredSize.Width) + (width < Narrow ? MinHeadingGap : HeadingGap));
+            var step = Math.Max(MinColorField + MinConnection, Math.Ceiling(start.DesiredSize.Width) + HeadingGap);
             var colors = shrink(Colors, step + MinColorField);
             var connection = Math.Max(MinConnection, Math.Round(Connection * colors / Colors));
             if ((colors + connection) / 2 < step) { connection = 2 * step - colors; }

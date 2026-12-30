@@ -1187,11 +1187,37 @@ namespace UiTest
                 var middle = hint.Caption.TranslatePoint(new Point(hint.Caption.ActualWidth + 4, hint.Caption.ActualHeight / 2), hint);
                 Check(hint.Symbol.IsVisible && VisualTreeHelper.HitTest(hint, middle) != null, name + "also in the gap: " + hint.Text);
                 Check(hint.TextStyle == null || !hint.Caption.IsShortened, name + "text is not cut off: " + hint.Text);
+                CheckSymbol(hint, hint.Symbol, hint.Text == "" ? null : hint.Caption, name + hint.Text);
+            }
+            foreach (var row in Find<HintRow>(control).Where(r => r.IsVisible))
+            {
+                Check(row.ToolTip != null && ToolTipService.GetShowOnDisabled(row), name + "tooltip of the row");
+                CheckSymbol(row, (FrameworkElement)row.Children[1], Find<TextBlock>(row.Children[0]).First(), name + row.ToolTip);
             }
             foreach (var box in Find<Slider>(control).Cast<FrameworkElement>().Concat(Find<StepBox>(control)).Concat(Find<ComboBox>(control)).Concat(Find<ListBox>(control)))
             {
                 Check(box.ToolTip == null || box.Name == "CalibrationKelvinSlider", name + "tooltip on a setting: " + box.ToolTip);
             }
+        }
+
+        /// <summary>Small symbol, slightly raised at the first line of its text, in the accent color while the mouse is over text or symbol.</summary>
+        private static void CheckSymbol(FrameworkElement area, FrameworkElement symbol, TextBlock text, string name)
+        {
+            var path = (System.Windows.Shapes.Path)symbol;
+            Check(symbol.ActualWidth == 9 && symbol.ActualHeight == 9, name + ": size of the symbol " + symbol.ActualWidth);
+            if (text != null)
+            {
+                var place = symbol.TranslatePoint(new Point(), text);
+                Check(Math.Abs(place.X - text.ActualWidth - 3) < 1.1 && place.Y > 1 && place.Y < 4, name + ": place of the symbol " + place + " behind " + text.ActualWidth);
+            }
+            var key = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+            var accent = ((SolidColorBrush)area.FindResource("AccentColorBrush")).Color;
+            Func<bool> isAccent = () => ((SolidColorBrush)path.Stroke).Color == accent && path.Opacity == 1;
+            Check(!isAccent(), name + ": discreet symbol");
+            area.SetValue(key, true);
+            Check(isAccent(), name + ": accent color with the mouse");
+            area.ClearValue(key);
+            Check(!isAccent(), name + ": discreet again");
         }
 
         private static double Wide(TextBlock caption)

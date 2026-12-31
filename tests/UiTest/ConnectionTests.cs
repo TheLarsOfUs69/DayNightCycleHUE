@@ -27,8 +27,6 @@ namespace UiTest
 
         public static void Run(Application app, string folder)
         {
-            // As in a real window, so that everything after an await continues in this thread.
-            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher));
             Program.UseTheme(app, "BaseDark", "Blue");
             Loc.Activate("de-DE");
             using (var a = new FakeGoveeDevice(21, First))
@@ -36,7 +34,7 @@ namespace UiTest
             using (FakeGoveeDevice.Listen(() => new[] { a, b }))
             {
                 var plugin = new SimDaylight();
-                plugin.Govee = new GoveeHub(() => plugin.Settings.GoveeLamps, () => { }, () => new GoveeClient(true, FakeGoveeDevice.ScanPort, FakeGoveeDevice.AnswerPort, FakeGoveeDevice.CommandPort));
+                plugin.Govee = new GoveeHub(() => plugin.Settings.GoveeLamps, () => { }, FakeGoveeDevice.Client) { SearchTime = FakeGoveeDevice.SearchTime };
                 plugin.ActivateSimulation("AssettoCorsaEVO");
                 var control = new SettingsControl(plugin);
                 control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
@@ -49,7 +47,7 @@ namespace UiTest
                 Action check = () =>
                 {
                     Task.Run(() => plugin.Govee.CheckAsync()).Wait();
-                    for (var i = 0; i < 3; i++) { Program.Pump(); }
+                    Program.Tick(control);
                 };
                 Check(visible() == "StartCard" && control.StatusText == "Noch nicht eingerichtet: Lichter verbinden.", "nothing connected: " + visible() + " " + control.StatusText);
 
@@ -321,7 +319,6 @@ namespace UiTest
                         Program.Pump();
                         Program.Pump();
                         var name = language + " " + width + ": ";
-                        Check(Program.HasWholeText((TextBlock)part("HeadBridgeText")), name + "state at the top is not cut off " + part("HeadBridgeText").ActualWidth);
                         foreach (var card in new[] { "ConnectionCard", "HueCard", "GoveeCard", "CalibrationCard" })
                         {
                             var right = part(card).TranslatePoint(new Point(part(card).ActualWidth - 16, 0), control).X;
@@ -335,7 +332,7 @@ namespace UiTest
                         Check(Program.Find<Slider>(part("CalibrationCard")).Where(s => s.IsVisible).All(s => s.Orientation == Orientation.Vertical || s.ActualWidth > 90) && Program.Find<ShortText>(part("CalibrationCard")).All(t => !t.IsShortened), name + "sliders are long enough, names are not cut off");
                         var circle = part("CalibrationWheel");
                         Check(circle.ActualWidth > 190 && Math.Abs(circle.ActualWidth - circle.ActualHeight) < 1, name + "size of the wheel " + circle.ActualWidth + " x " + circle.ActualHeight);
-                        Program.CheckHints(control, name);
+                        Program.CheckHints(control, name, width == 1000);
                         foreach (var info in new[] { LampPart.InfoUse, LampPart.InfoSpeed })
                         {
                             Check(cell(0, info).IsVisible == (row(0).Lines > 1) && !cell(1, info).IsVisible && (width != 412 || row(0).Lines > 1), name + "info symbols of the first lamp without headings");
@@ -375,13 +372,13 @@ namespace UiTest
 
                 // Remove
                 Program.Click((Button)cell(1, LampPart.Remove));
-                for (var i = 0; i < 4; i++) { Program.Pump(); }
+                Program.WaitFor(control, () => plugin.Settings.GoveeLamps.Count == 1 && control.BridgeMessage != "");
                 Check(plugin.Settings.GoveeLamps.Single() == lamps[0] && control.BridgeMessage == "Rig rechts entfernt." && control.Lamps.Count == 1 && lamps[0].IsControlled, "one lamp removed: " + control.BridgeMessage);
                 Program.Click((Button)part("ForgetGovee"));
-                for (var i = 0; i < 4; i++) { Program.Pump(); }
+                Program.WaitFor(control, () => plugin.Settings.GoveeLamps.Count == 0);
                 Check(visible() == "ConnectionCard,HueCard" && plugin.Settings.GoveeLamps.Count == 0 && plugin.Settings.Enabled && control.ColorLights.Count == 1 && control.CalibrationLights.Count == 2 && control.BridgeMessage == "Govee-Lampen entfernt.", "Govee removed: " + visible() + " " + control.BridgeMessage);
                 Program.Click((Button)part("ForgetBridge"));
-                for (var i = 0; i < 4; i++) { Program.Pump(); }
+                Program.WaitFor(control, () => !plugin.Settings.IsPaired);
                 Check(visible() == "StartCard" && !plugin.Settings.Enabled && !plugin.Settings.IsPaired && control.HeadBridge == "Nicht verbunden", "bridge removed: " + visible() + " " + control.HeadBridge);
 
                 CheckRoom(plugin, control, folder);
@@ -396,7 +393,7 @@ namespace UiTest
             TestRoom.Apply(plugin.Settings, "192.168.1.20");
             plugin.Settings.ColorEnabled = true;
             control.ShowRooms(new List<HueRoom> { TestRoom.Room() }, TestRoom.Lights());
-            for (var i = 0; i < 4; i++) { Program.Pump(); }
+            Program.Tick(control);
             Func<IEnumerable<LightItem>, string> text = items => string.Join("|", items.Select(l => l.Name + ":" + l.Kind + (l.IsSelected ? "+" : "-")));
             Check(control.SelectedRoom.Room.Name == TestRoom.Name && text(control.Lights) == "Ambient Sim Left:Color+|Ambient Sim Right:Color+|Backlight Monitors:White+|Ceiling:White-|Desk Left:Dimming-|Desk Right:Dimming-", "lights of the room: " + text(control.Lights));
             Check(text(control.Plugs) == "Window Light:Switch+", "plugs of the room: " + text(control.Plugs));
@@ -407,10 +404,10 @@ namespace UiTest
 
             // A light that can only be dimmed is calibrated, but has no color.
             control.Lights.Single(l => l.Name == "Desk Left").IsSelected = true;
-            for (var i = 0; i < 2; i++) { Program.Pump(); }
+            Program.Tick(control);
             Check(control.CalibrationLights.Any(l => l.Name == "Desk Left") && control.ColorLights.All(l => l.Name != "Desk Left"), "dimming only: calibration without color control");
             control.WholeRoom = true;
-            for (var i = 0; i < 2; i++) { Program.Pump(); }
+            Program.Tick(control);
             Check(control.CalibrationLights.Count == 7 && control.ColorLights.Count == 5 && control.Lights.All(l => l.IsSelected && !l.CanSelect), "whole room: " + control.CalibrationLights.Count + " " + control.ColorLights.Count);
         }
     }

@@ -19,11 +19,14 @@
   uploading if something private is visible.
 - A click on a picture of the README opens the gallery `docs\index.html` (GitHub Pages, `https://thelarsofus69.github.io/SimDaylight/`, approved by the user).
   `tools/gallery.ps1` creates it, called by `tools/screenshots.ps1`; never edit it by hand. Everything in `docs` is public there.
-- Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit, push
-  and run `tools/release.ps1`. No release if only notes, tests or tools have changed. Never change a published version or tag.
+- Every new version gets a section in `CHANGELOG.md` (English) and a GitHub release: when the user approves the upload, commit
+  and run `tools/release.ps1`: it checks everything first, then pushes and releases. No release if only notes, tests or tools have changed. Never change a published version or tag.
 - The language follows SimHub; there is no manual option. Texts missing in a language file appear in English.
-- While working, run only the affected tests (`tools/test.ps1 -Only LogicTest`), and all of them once with `tools/test.ps1` when everything is finished. Before a commit,
-  `tools/test.ps1 -IfChanged` skips them if nothing relevant has changed since then, as does `tools/release.ps1`: no second run. Never install into SimHub without being asked, as it restarts SimHub.
+- While working and before installing, run only the affected tests: `tools/test.ps1 -Only LogicTest` or areas of the UI test (`-Only Night,Drag`, names in `Areas` of `tests/UiTest/Program.cs`). Run all of them once
+  with `tools/test.ps1` before a commit; what has already passed with exactly this source is skipped, also by `tools/release.ps1`.
+- Tests never wait for a fixed time: `Pump` for everything pending, `Tick` for the regular update of the page, `WaitFor` for another thread, `Wait` only for animations. Every area opens its own page
+  and must also pass alone. A new setting needs a value in the test "Export and import". After shortening tests, build in errors on purpose and check that they are found.
+- The DLL does not contain the number of the commit: the tested, the installed and the published DLL are the same file. Keep it that way. Never install into SimHub without being asked, as it restarts SimHub.
   A running sim is no reason to wait (decided by the user).
 - SimHub runs with administrator rights here. Close and start it only elevated (`-Verb RunAs`), as `tools/install.ps1` does;
   no Windows prompt appears on the user's PC (UAC is set to "never notify"), so do not announce one, only that SimHub restarts. Copying files to the SimHub folder does not need these rights.
@@ -117,7 +120,7 @@
 - Port 4002 is opened by `GoveeHub` only while lamps are connected or searched; only one program can use it. Never log addresses or whole IDs (`GoveeLamp.Shorten`).
 - Speed per lamp: 5, 10 or 20 steps per second, default 10 (decided by the user). Lamps, connections and speeds are never exported.
 - `TestRoom` has lights of every kind of both systems: use it for tests of a whole room and extend it there; small tests keep their two or three lights. Never use real names in tests.
-- Tests only use imitated lamps on this computer (127.0.0.x, ports 24001 to 24003). A test that uses a `GoveeHub` must always pass its `create` function, so that no real lamp is switched.
+- Tests only use imitated lamps on this computer (127.0.0.x, ports 24001 to 24003, for the UI test 24011 to 24013, as both run at the same time). A test that uses a `GoveeHub` must always pass its `create` function, so that no real lamp is switched.
 - Decided by the user: public texts say tested with H6008, other Wi-Fi models with LAN Control untested, Bluetooth only not supported, feedback welcome.
 - Tab "Connection & Lights" (draft approved by the user): one search for both systems, its popup appears after every search; a card with the connections, one with three parts for Hue
   (`RoomLightsPanel`), one for Govee. The top names the system; yellow if single lamps are missing, red if a whole system is missing. Structure, rows and calibration are also in the styleguide (1.15.0).

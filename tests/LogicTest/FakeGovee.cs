@@ -78,8 +78,18 @@ namespace LogicTest
     /// <summary>Imitated light with an own address on this computer (127.0.0.x) for the real client.</summary>
     internal sealed class FakeGoveeDevice : IDisposable
     {
-        // Other ports than the real ones, so that the tests also run while SimHub or a Govee program is open.
-        public const int ScanPort = 24001, AnswerPort = 24002, CommandPort = 24003;
+        // Other ports than the real ones, so that the tests also run while SimHub or a Govee program is open, and separate ones for both test programs, as they run at the same time.
+        private static readonly int Ports = System.Reflection.Assembly.GetEntryAssembly().GetName().Name == "UiTest" ? 24010 : 24000;
+        public static readonly int ScanPort = Ports + 1, AnswerPort = Ports + 2, CommandPort = Ports + 3;
+
+        /// <summary>These lights answer at once, so the tests need not wait as long as for real ones.</summary>
+        public static readonly TimeSpan SearchTime = TimeSpan.FromMilliseconds(450);
+
+        /// <summary>The real client, but only on this computer.</summary>
+        public static GoveeClient Client()
+        {
+            return new GoveeClient(true, ScanPort, AnswerPort, CommandPort) { AnswerTime = TimeSpan.FromMilliseconds(150) };
+        }
 
         private readonly Socket _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 

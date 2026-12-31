@@ -26,7 +26,8 @@ namespace User.SimDaylightPlugin.Govee
     /// </summary>
     public sealed class GoveeHub : IGoveeLink, IDisposable
     {
-        private static readonly TimeSpan SearchTime = TimeSpan.FromSeconds(3);
+        /// <summary>Shorter in the tests.</summary>
+        internal TimeSpan SearchTime { get; set; } = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan SearchEvery = TimeSpan.FromSeconds(30);
         /// <summary>A light usually answers the first search much earlier.</summary>
         private static readonly TimeSpan FirstAnswer = TimeSpan.FromSeconds(1.5);

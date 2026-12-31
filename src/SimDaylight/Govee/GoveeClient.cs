@@ -72,6 +72,9 @@ namespace User.SimDaylightPlugin.Govee
         private readonly List<Waiter> _waiters = new List<Waiter>();
         private volatile bool _disposed;
 
+        /// <summary>Time for one answer; shorter in the tests.</summary>
+        internal TimeSpan AnswerTime { get; set; } = TimeSpan.FromMilliseconds(800);
+
         /// <param name="localOnly">For tests: nothing leaves this computer.</param>
         public GoveeClient(bool localOnly = false, int scanPort = ScanPort, int answerPort = AnswerPort, int commandPort = CommandPort)
         {
@@ -196,7 +199,7 @@ namespace User.SimDaylightPlugin.Govee
                 try
                 {
                     Send(light, Message("devStatus", new JObject()));
-                    await Task.WhenAny(waiter.Result.Task, Task.Delay(800, token)).ConfigureAwait(false);
+                    await Task.WhenAny(waiter.Result.Task, Task.Delay(AnswerTime, token)).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (waiter.Result.Task.IsCompleted) { return waiter.Result.Task.Result; }
                 }

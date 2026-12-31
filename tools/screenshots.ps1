@@ -13,7 +13,7 @@ if ($LASTEXITCODE) { throw 'Build failed.' }
 
 $new = "$root\tests\UiTest\bin\screenshots"
 if (Test-Path $new) { Remove-Item $new -Recurse -Force }
-dotnet run --project "$root\tests\UiTest" -c Release "-p:SimHubPath=$SimHubPath" -- $new $settings
+& "$root\tests\UiTest\bin\Release\net48\UiTest.exe" $new $settings
 if ($LASTEXITCODE) { throw 'The screenshots could not be created. The old ones were kept.' }
 
 $target = "$root\docs\screenshots"

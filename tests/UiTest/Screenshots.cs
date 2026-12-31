@@ -72,7 +72,7 @@ namespace UiTest
             var listener = LogicTest.FakeGoveeDevice.Listen(() => lamps);
             foreach (var lamp in settings.GoveeLamps) { lamp.Address = ""; }
             plugin.Govee = new GoveeHub(() => settings.GoveeLamps, () => { },
-                () => new GoveeClient(true, LogicTest.FakeGoveeDevice.ScanPort, LogicTest.FakeGoveeDevice.AnswerPort, LogicTest.FakeGoveeDevice.CommandPort));
+                LogicTest.FakeGoveeDevice.Client) { SearchTime = LogicTest.FakeGoveeDevice.SearchTime };
             if (lamps.Count > 0) { Task.Run(() => plugin.Govee.CheckAsync()).Wait(); }
 
             var control = new SettingsControl(plugin);
@@ -90,10 +90,11 @@ namespace UiTest
                 tabs.SelectedIndex = int.Parse(parts[1]);
                 // Only the lights in memory show it; it ends with the change to the next tab.
                 control.IsCalibrating = parts[0] == "calibration";
-                for (var i = 0; i < 6; i++) { Program.Pump(); }
+                Program.Tick(control);
+                Program.Wait(300);
                 var page = Program.Find<ScrollViewer>(tabs).First(v => ReferenceEquals(v.Style, control.FindResource("Page")));
                 if (parts[2] == "end") { page.ScrollToEnd(); } else { page.ScrollToTop(); }
-                for (var i = 0; i < 3; i++) { Program.Pump(); }
+                Program.Tick(control);
 
                 var texts = Texts(control).ToList();
                 if (texts.Any(t => secrets.Any(t.Contains) || Regex.IsMatch(t, @"\b\d{1,3}(\.\d{1,3}){3}\b"))) { return Fail("An address, ID or real name is visible on the page: " + parts[0]); }

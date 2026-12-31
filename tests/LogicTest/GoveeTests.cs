@@ -68,10 +68,15 @@ namespace LogicTest
             public void End(double seconds = 12) { Run(seconds, false, false, null); }
         }
 
-        public static void Run(string folder, Action<bool, string> check)
+        public static void Initialize(string folder, Action<bool, string> check)
         {
             _folder = folder;
             Check = check;
+        }
+
+        /// <summary>With an own clock, without waiting.</summary>
+        public static void Run()
+        {
             TestColor();
             TestSettings();
             TestDrive();
@@ -86,9 +91,6 @@ namespace LogicTest
             TestProblems();
             TestCrash();
             TestBoth();
-            TestWholeDay(false);
-            TestWholeDay(true);
-            TestNetwork().Wait();
         }
 
         private static void TestColor()
@@ -552,10 +554,13 @@ namespace LogicTest
             Check(next.Controller.IsControlling, "saved state found after a crash");
             next.End();
             Check(next.State() == before && !File.Exists(r.Path), "restored after a crash: " + next.State());
+        }
 
-            // In the real loops
-            r = new Rig();
-            before = r.State();
+        /// <summary>In the real loops.</summary>
+        public static void TestLoop()
+        {
+            var r = new Rig();
+            var before = r.State();
             r.Controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750, Utc = DateTime.UtcNow };
             r.Controller.Start();
             for (var i = 0; i < 50 && r.Govee.Lights["B"].Brightness != 100; i++) { Thread.Sleep(100); }
@@ -597,7 +602,7 @@ namespace LogicTest
         }
 
         /// <summary>One day in a room with lights of every kind of both systems: each one only gets what it is capable of.</summary>
-        private static void TestWholeDay(bool wholeRoom)
+        public static void TestWholeDay(bool wholeRoom)
         {
             var name = (wholeRoom ? "whole room" : "selection") + ": ";
             var govee = new FakeGovee { Now = new DateTime(2026, 1, 1) };
@@ -649,7 +654,7 @@ namespace LogicTest
 
         // ---------- Real client ----------
 
-        private static async Task TestNetwork()
+        public static async Task TestNetwork()
         {
             const string first = "AA:BB:CC:DD:EE:FF:11:11", second = "AA:BB:CC:DD:EE:FF:22:22";
             var a = new FakeGoveeDevice(11, first);
@@ -658,7 +663,7 @@ namespace LogicTest
             var lamps = new List<GoveeLamp>();
             var saved = 0;
             using (FakeGoveeDevice.Listen(() => lights))
-            using (var hub = new GoveeHub(() => lamps, () => saved++, () => new GoveeClient(true, FakeGoveeDevice.ScanPort, FakeGoveeDevice.AnswerPort, FakeGoveeDevice.CommandPort)))
+            using (var hub = new GoveeHub(() => lamps, () => saved++, () => FakeGoveeDevice.Client()) { SearchTime = FakeGoveeDevice.SearchTime })
             {
                 var found = await hub.SearchAsync(CancellationToken.None);
                 Check(found.Count == 2 && found[0].Id == first && found[0].Model == "H6008" && found[0].Address.ToString() == "127.0.0.11", "both found with their real addresses");
@@ -677,7 +682,7 @@ namespace LogicTest
                 {
                     try
                     {
-                        new GoveeClient(true, FakeGoveeDevice.ScanPort, FakeGoveeDevice.AnswerPort, FakeGoveeDevice.CommandPort).Dispose();
+                        FakeGoveeDevice.Client().Dispose();
                         Check(false, "the port can only be used once");
                     }
                     catch (GoveeException ex) { Check(ex.Error == GoveeError.PortInUse && !ex.Message.Contains("127."), "port in use: " + ex.Message); }
@@ -694,7 +699,7 @@ namespace LogicTest
                 lights[0] = moved;
                 saved = 0;
                 using (FakeGoveeDevice.Listen(() => lights))
-                using (var hub = new GoveeHub(() => lamps, () => saved++, () => new GoveeClient(true, FakeGoveeDevice.ScanPort, FakeGoveeDevice.AnswerPort, FakeGoveeDevice.CommandPort)))
+                using (var hub = new GoveeHub(() => lamps, () => saved++, () => FakeGoveeDevice.Client()) { SearchTime = FakeGoveeDevice.SearchTime })
                 {
                     var state = await hub.GetStateAsync(first);
                     Check(state != null, "found under the new address");

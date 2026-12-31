@@ -309,12 +309,12 @@ Requirements: .NET SDK and an installed SimHub.
 
 | Script | Purpose |
 | --- | --- |
-| `tools\build.ps1` | builds the plugin |
-| `tools\test.ps1` | builds and runs all tests with a simulated bridge and simulated Govee lamps; SimHub is not changed. `-Only LogicTest,UiTest` runs only these, `-IfChanged` skips them if exactly this state has already passed all tests |
-| `tools\install.ps1` | installs the built plugin and restarts SimHub, even while a sim is running |
+| `tools\build.ps1` | builds the plugin and the tests |
+| `tools\test.ps1` | builds and runs all tests with a simulated bridge and simulated Govee lamps; SimHub is not changed. What has already passed with exactly this source is skipped. `-Only LogicTest` or `-Only Night,Drag` runs only a test program or areas of the UI test, `-Force` runs everything again |
+| `tools\install.ps1` | saves the settings in `backup`, installs the built plugin, restarts SimHub (even while a sim is running) and waits until the plugin runs |
 | `tools\screenshots.ps1` | replaces the pictures at the top of this page, with the settings of this PC, invented lights and a simulated drive |
 | `tools\gallery.ps1` | creates the gallery `docs\index.html` (GitHub Pages) from the pictures at the top of this page and links them to it; called by `screenshots.ps1` |
-| `tools\release.ps1` | publishes the pushed state as a GitHub release with a ZIP, tests it only if that has not been done yet |
+| `tools\release.ps1` | checks everything, then pushes the committed state and publishes the tested DLL as a GitHub release with a ZIP; `-CheckOnly` publishes nothing |
 
 Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 

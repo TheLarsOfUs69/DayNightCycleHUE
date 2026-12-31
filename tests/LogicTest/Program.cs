@@ -53,10 +53,20 @@ namespace LogicTest
                 Run("Restore", TestRestoreBodies);
                 Run("Errors and crash", () => TestErrors().Wait());
                 Run("Day/night test", () => TestCycle().Wait());
-                Run("Background loop", TestLoop);
-                Run("Govee lights", () => GoveeTests.Run(_folder, Check));
-                Run("HTTPS client", () => TestClient().Wait());
-                Run("Update", () => UpdateTests.Run(_folder, Check).Wait());
+                // These wait for real loops and connections, so they run at the same time.
+                GoveeTests.Initialize(_folder, Check);
+                RunTogether(new Dictionary<string, Action>
+                {
+                    { "Background loop", TestLoop },
+                    { "Background loop with repetitions", TestRepeatLoop },
+                    { "Govee lights", GoveeTests.Run },
+                    { "Govee loop", GoveeTests.TestLoop },
+                    { "Govee and Hue, selection", () => GoveeTests.TestWholeDay(false) },
+                    { "Govee and Hue, whole room", () => GoveeTests.TestWholeDay(true) },
+                    { "Govee client", () => GoveeTests.TestNetwork().Wait() },
+                    { "HTTPS client", () => TestClient().Wait() },
+                    { "Update", () => UpdateTests.Run(_folder, Check).Wait() }
+                });
             }
             finally { Directory.Delete(_folder, true); }
             Console.WriteLine(_checks + " checks, " + _failures + " failures");
@@ -65,15 +75,27 @@ namespace LogicTest
 
         private static void Run(string name, Action test)
         {
-            Console.WriteLine(name);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             try { test(); }
-            catch (Exception ex) { _failures++; Console.WriteLine("  EXCEPTION: " + ex.GetBaseException()); }
+            catch (Exception ex)
+            {
+                Interlocked.Increment(ref _failures);
+                Console.WriteLine("  FAILED: " + name + ": " + ex.GetBaseException());
+            }
+            Console.WriteLine(watch.Elapsed.TotalSeconds.ToString("0.0").PadLeft(6) + " s  " + name);
+        }
+
+        private static void RunTogether(Dictionary<string, Action> tests)
+        {
+            Task.WaitAll(tests.Select(t => Task.Factory.StartNew(() => Run(t.Key, t.Value), TaskCreationOptions.LongRunning)).ToArray());
         }
 
         private static void Check(bool condition, string message)
         {
-            _checks++;
-            if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
+            Interlocked.Increment(ref _checks);
+            if (condition) { return; }
+            Interlocked.Increment(ref _failures);
+            Console.WriteLine("  FAILED: " + message);
         }
 
         private static void Near(double expected, double actual, string message)
@@ -186,7 +208,7 @@ namespace LogicTest
             Check(Math.Abs(colors()[290] - strong[290]) > 0.5, "a changed setting applies immediately");
             p.CurveSmoothing = 3;
             p.CurveSmoothing = -1;
-            Check(p.CurveSmoothing == 2 && JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(p)).CurveSmoothing == 2 && new PluginSettings().CurveSmoothing == 0, "invalid level is ignored, off by default");
+            Check(p.CurveSmoothing == 2 && new PluginSettings().CurveSmoothing == 0, "invalid level is ignored, off by default");
         }
 
         private static void TestTwilight()
@@ -230,8 +252,7 @@ namespace LogicTest
             Check(changed.Contains("Dawn") && slow.DawnMinutes == 0 && slow.Dusk == 100, "the natural value follows the times");
             slow.Dawn = 500; slow.Dusk = 1;
             Check(slow.DawnMinutes == 120 && slow.DuskMinutes == 5, "limits of the twilight");
-            var loaded = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(slow));
-            Check(loaded.Dawn == 120 && loaded.Dusk == 5 && JsonConvert.DeserializeObject<SimSchedule>("{}").DawnMinutes == 0, "twilight saved and loaded");
+            Check(JsonConvert.DeserializeObject<SimSchedule>("{}").DawnMinutes == 0, "natural twilight after an update");
             slow.Reset();
             Check(slow.DawnMinutes == 0 && slow.DuskMinutes == 0 && slow.Dawn == new SimSchedule().Dawn, "twilight reset");
         }
@@ -266,7 +287,7 @@ namespace LogicTest
             }
             s.SunriseGlowBias = 0; s.SunsetGlowBias = 100;
             Check(s.SunriseGlowBias == 20 && s.SunsetGlowBias == 80, "limits of the bias");
-            Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunsetGlowBias == 80 && JsonConvert.DeserializeObject<PluginSettings>("{}").SunsetGlowBias == 50, "bias saved and loaded");
+            Check(JsonConvert.DeserializeObject<PluginSettings>("{}").SunsetGlowBias == 50, "bias after an update");
             s.ResetColors();
             Check(s.SunriseGlowBias == 50 && s.SunsetGlowBias == 50, "default bias");
         }
@@ -714,10 +735,6 @@ namespace LogicTest
             Check(f.CommandFadeSeconds == 3 && f.TransitionSeconds == 10, "only the fade of the commands is limited to the interval");
             f.TransitionSeconds = 1.3;
             Check(f.TransitionSeconds == 1.5, "steps of 0.5");
-            f.IntervalSeconds = 20;
-            f.CommandFadeSeconds = 8;
-            var fades = JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(f));
-            Check(fades.IntervalSeconds == 20 && fades.CommandFadeSeconds == 8 && fades.TransitionSeconds == 1.5, "fades saved and loaded");
             var old = JsonConvert.DeserializeObject<PluginSettings>("{\"IntervalSeconds\":8,\"FadeSeconds\":4}");
             Check(old.CommandFadeSeconds == 8 && old.TransitionSeconds == 4, "update: the old fade becomes the transition");
             var sim = new SimSchedule { Simulation = "LMU", Name = "Le Mans Ultimate", Sunrise = "6:15", Sunset = "nonsense" };
@@ -725,11 +742,6 @@ namespace LogicTest
             Check(!sim.Enabled && !JsonConvert.DeserializeObject<SimSchedule>("{\"Simulation\":\"LMU\"}").Enabled, "switched off by default, also after an update");
             sim.Enabled = true;
             s.Simulations.Add(sim);
-            var json = JsonConvert.SerializeObject(s);
-            var copy = JsonConvert.DeserializeObject<PluginSettings>(json);
-            copy.Normalize();
-            Check(JsonConvert.SerializeObject(copy) == json, "saved and loaded");
-            Check(copy.Simulations.Single().Sunrise == "06:15" && copy.Simulations.Single().Enabled && copy.IsConfigured, "content");
             Check(sim.RampUp == 1 && sim.RampDown == 1 && JsonConvert.DeserializeObject<SimSchedule>("{}").RampUp == 1, "natural course by default, also after an update");
             sim.RampUpText = "1,5";
             Check(sim.RampUp == 1.5, "comma");
@@ -740,8 +752,6 @@ namespace LogicTest
             sim.RampUpText = "7";
             sim.RampDownText = "-1";
             Check(sim.RampUp == 2 && sim.RampDown == 0, "limits of the ramps");
-            var ramps = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(sim));
-            Check(ramps.RampUp == 2 && ramps.RampDown == 0, "ramps saved and loaded");
             Check(sim.UseColor && JsonConvert.DeserializeObject<SimSchedule>("{}").UseColor, "simulations use the color by default, also after an update");
             // Glow times: start <= sunrise or sunset <= end
             var g = new SimSchedule();
@@ -780,8 +790,6 @@ namespace LogicTest
             Check(set() == "23:45-00:15", "end not before the sunset after midnight: " + set());
             g.SunsetGlowEnd = "nonsense";
             Check(set() == "23:45-00:15", "invalid glow time is ignored");
-            var glows = JsonConvert.DeserializeObject<SimSchedule>(JsonConvert.SerializeObject(g));
-            Check(glows.SunsetGlowStart == "23:45" && glows.SunsetGlowEnd == "00:15" && glows.SunriseGlowStart == "05:00", "glow times saved and loaded");
             var copied = new SimSchedule();
             copied.CopyFrom(g);
             Check(copied.SunsetGlowStart == "23:45" && copied.SunsetGlowEnd == "00:15" && copied.SunriseGlowEnd == "05:00", "glow times copied");
@@ -811,15 +819,13 @@ namespace LogicTest
             s.SunriseGlowStartColor = "blue";
             Check(s.SunriseGlowStartColor == startColor, "invalid start color is ignored");
             s.SunriseGlowStartColor = "#445566";
-            Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunriseGlowStartColor == "#445566", "start color saved and loaded");
             var single = JsonConvert.DeserializeObject<PluginSettings>("{\"SunriseGlowColor\":\"#123456\"}");
             Check(single.SunriseGlowColor == "#123456" && single.SunriseGlowStartColor == startColor, "color of 0.3 becomes the end color");
             s.SunsetGlowColor = "#112233";
             s.ColorEnabled = s.SunsetGlow = true;
-            Check(JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunsetGlowColor == "#112233", "color saved and loaded");
             Check(!s.SunriseBoostEnabled && !s.SunsetBoostEnabled && s.SunriseBoost == 2, "boost is off by default");
             s.SunsetBoostText = "3,5";
-            Check(s.SunsetBoost == 3.5 && JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s)).SunsetBoost == 3.5, "boost saved and loaded");
+            Check(s.SunsetBoost == 3.5, "boost with a comma");
             s.SunsetBoostText = "x";
             Check(s.SunsetBoost == 3.5, "invalid boost is ignored");
             s.SunsetBoostText = "00.4";
@@ -877,6 +883,23 @@ namespace LogicTest
             var sim = from.ActiveSimulation;
             sim.Sunrise = "04:45"; sim.Sunset = "19:30"; sim.SunriseGlowStart = "03:30"; sim.SunriseGlowEnd = "07:00"; sim.SunsetGlowStart = "19:00"; sim.SunsetGlowEnd = "20:10";
             sim.RampUp = 1.5; sim.RampDown = 1.2; sim.DawnMinutes = 60; sim.DuskMinutes = 25; sim.Enabled = true; sim.UseColor = false;
+            s.WholeRoom = s.SwitchOffOthers = false; s.GoveeCorrection = 20;
+            s.GoveeLamps = new List<GoveeLamp> { new GoveeLamp { Id = "secret-lamp", Model = "H1", Name = "secret-name", Address = "10.9.8.7", Speed = GoveeSpeed.Slow, Use = GoveeUse.SwitchOff, UseColor = false, MaxBrightness = 40 } };
+            // All of them are saved and loaded. A new setting also needs a value here that is not its default one.
+            foreach (var pair in new[] { new object[] { s, new PluginSettings() }, new object[] { sim, new SimSchedule() }, new object[] { s.GoveeLamps[0], new GoveeLamp() } })
+            {
+                JObject own = JObject.FromObject(pair[0]), normal = JObject.FromObject(pair[1]);
+                Check(own.Properties().All(p => !JToken.DeepEquals(p.Value, normal[p.Name])), "values that are not the default ones: " + string.Join(", ", own.Properties().Where(p => JToken.DeepEquals(p.Value, normal[p.Name])).Select(p => p.Name)));
+            }
+            var stored = JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s));
+            stored.Normalize();
+            Check(JToken.DeepEquals(JObject.FromObject(stored), JObject.FromObject(s)), "all settings are saved and loaded");
+            // Compared directly, too: a setting that is not saved at all would be missing on both sides above.
+            foreach (var pair in new[] { new object[] { s, stored }, new object[] { sim, stored.Simulations.Single() }, new object[] { s.GoveeLamps[0], stored.GoveeLamps.Single() } })
+            {
+                var lost = pair[0].GetType().GetProperties().Where(p => (p.PropertyType.IsValueType || p.PropertyType == typeof(string)) && p.Name != "IsActive" && !Equals(p.GetValue(pair[0]), p.GetValue(pair[1])));
+                Check(!lost.Any(), "not saved: " + string.Join(", ", lost.Select(p => p.Name)));
+            }
             const SettingsParts all = SettingsParts.Global | SettingsParts.Simulation;
             var json = SettingsFile.Write(s, sim, all, "1.2.3");
             Check(!json.Contains("secret") && !json.Contains("10.9.8.7") && !json.Contains("\"BridgeIp\""), "nothing private is exported");
@@ -2227,9 +2250,12 @@ namespace LogicTest
             r.Controller.Stop(TimeSpan.FromSeconds(5));
             Check(r.State() == before, "restored when SimHub closes");
             CheckNoFlash(r, "wall", 500);
+        }
 
-            r = RepeatRig(true, 1);
-            before = r.State();
+        private static void TestRepeatLoop()
+        {
+            var r = RepeatRig(true, 1);
+            var before = r.State();
             r.Controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750, Utc = DateTime.UtcNow };
             r.Controller.Start();
             for (var i = 0; i < 40 && r.Controller.TargetBrightness != 100; i++) { Thread.Sleep(100); }

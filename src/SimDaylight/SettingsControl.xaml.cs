@@ -144,7 +144,7 @@ namespace User.SimDaylightPlugin
             MainTabs.SelectionChanged += (s, e) => { if (ReferenceEquals(e.OriginalSource, MainTabs) && MainTabs.SelectedItem != BridgeTab) { IsCalibrating = false; } };
 
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
-            _timer.Tick += delegate { Refresh(); CheckConnection(); CheckGovee(); };
+            _timer.Tick += delegate { Tick(); };
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             AddActionEditor();
@@ -665,6 +665,14 @@ namespace User.SimDaylightPlugin
         }
 
         // ---------- Display ----------
+
+        /// <summary>Twice a second; the tests call it themselves instead of waiting for it.</summary>
+        internal void Tick()
+        {
+            Refresh();
+            CheckConnection();
+            CheckGovee();
+        }
 
         private void Refresh()
         {

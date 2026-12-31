@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/SimDaylight/SimDaylight.csproj" />
+  <Project Path="tests/LogicTest/LogicTest.csproj" />
+  <Project Path="tests/UiTest/UiTest.csproj" />
+</Solution>

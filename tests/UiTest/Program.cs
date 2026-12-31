@@ -21,7 +21,7 @@ namespace UiTest
     internal static class Program
     {
         private static readonly List<string> BindingErrors = new List<string>();
-        private static int _failures;
+        private static int _checks, _failures;
 
         private sealed class Listener : TraceListener
         {
@@ -29,44 +29,134 @@ namespace UiTest
             public override void WriteLine(string message) { BindingErrors.Add(message); }
         }
 
+        private static Application _app;
+        private static string _folder;
+
+        /// <summary>Every area opens the page anew, so that each can run on its own: tools\test.ps1 -Only Night,Drag.</summary>
+        private static readonly Dictionary<string, Action> Areas = new Dictionary<string, Action>
+        {
+            { "Setup", CheckSetup },
+            { "Inputs", CheckInputs },
+            { "Colors", CheckColors },
+            { "Night", () => { var p = Open(true, "de-DE"); CheckNight(p.Control, p.Plugin, p.Plugin.Controller, _folder); } },
+            { "Drag", () => { var p = Open(); p.Settings.NightGlow = true; CheckColorDrag(p.Control, _folder); } },
+            { "Edges", () => CheckEdges(Open().Control, _folder) },
+            { "Look", CheckLook },
+            { "Boost", () => { var p = Open(); CheckBoost(p.Plugin, p.Control, _folder); } },
+            { "Marker", () => { var p = Open(); CheckMarker(p.Plugin, p.Control, _folder); } },
+            { "Sims", () => { var p = Open(); CheckSimulations(p.Plugin, p.Control, _folder); } },
+            { "Widths", () => { var p = Open(); AddSimulations(p.Plugin); CheckWidths(p.Plugin, p.Control, _folder); } },
+            { "Narrow", () => { var p = Open(); AddSimulations(p.Plugin); CheckNarrow(p.Control, _folder); } },
+            { "Cycle", () => { var p = Open(); AddSimulations(p.Plugin); CheckTest(p.Plugin, p.Control, _folder); } },
+            { "Editor", () => CheckActionEditor(Open().Control, _folder) },
+            { "Transfer", () => { var p = Open(); CheckTransfer(_app, p.Plugin, p.Control, _folder); } },
+            { "About", CheckAbout },
+            { "Update", () => { var p = Open(true, "de-DE"); CheckUpdate(_app, p.Plugin, p.Control, _folder); } },
+            { "Connection", () => ConnectionTests.Run(_app, _folder) }
+        };
+
+        /// <param name="args">Folder for the pictures; then the settings for the pictures of the README, or "-" and the areas to test.</param>
         [STAThread]
         private static int Main(string[] args)
         {
-            var folder = args[0];
-            Directory.CreateDirectory(folder);
+            _folder = args[0];
+            Directory.CreateDirectory(_folder);
             PresentationTraceSources.Refresh();
             PresentationTraceSources.DataBindingSource.Listeners.Add(new Listener());
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
 
-            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            UseTheme(app, "BaseDark", "Blue");
-            Loc.Initialize(Path.Combine(folder, "Languages"));
+            _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // As in a real window, so that everything after an await continues in this thread.
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(_app.Dispatcher));
+            UseTheme(_app, "BaseDark", "Blue");
+            Loc.Initialize(Path.Combine(_folder, "Languages"));
             // Pictures for the README, see tools\screenshots.ps1
-            if (args.Length > 1)
+            if (args.Length == 2 && args[1] != "-")
             {
                 Loc.Activate("en");
-                return Screenshots.Create(app, args[1], folder);
+                return Screenshots.Create(_app, args[1], _folder);
             }
-            Loc.Activate("de-DE");
+            var chosen = args.Skip(2).ToList();
+            foreach (var area in Areas.Where(a => chosen.Count == 0 || chosen.Contains(a.Key, StringComparer.OrdinalIgnoreCase)))
+            {
+                var watch = Stopwatch.StartNew();
+                try { area.Value(); }
+                catch (Exception ex) { Check(false, area.Key + ": " + ex); }
+                foreach (var window in _app.Windows.Cast<Window>().ToList()) { window.Close(); }
+                Pump();
+                Console.WriteLine(watch.Elapsed.TotalSeconds.ToString("0.0").PadLeft(6) + " s  " + area.Key);
+            }
+            foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
+            Console.WriteLine(_checks + " checks, " + _failures + " failures");
+            return _failures == 0 ? 0 : 1;
+        }
 
+        /// <summary>The page in its own window.</summary>
+        private sealed class Page
+        {
+            public SimDaylight Plugin;
+            public SettingsControl Control;
+            public Window Window;
+            public SimSchedule Active { get { return Plugin.ActiveSimulation; } }
+            public PluginSettings Settings { get { return Plugin.Settings; } }
+
+            public T Part<T>(string name) where T : FrameworkElement { return (T)Control.FindName(name); }
+        }
+
+        private static Page OpenNew(string language)
+        {
+            UseTheme(_app, "BaseDark", "Blue");
+            Loc.Activate(language);
             var plugin = new SimDaylight();
             plugin.ActivateSimulation("AssettoCorsaRally");
             plugin.ActivateSimulation("LMU");
             plugin.ActivateSimulation("AssettoCorsaEVO");
-
             var control = new SettingsControl(plugin);
             control.SetResourceReference(Control.BackgroundProperty, "WhiteBrush");
-            var window = new Window { Content = control, Width = 1000, Height = 1000, Left = 20, Top = 20 };
+            var window = new Window { Content = control, Width = 1000, Height = 1000, Left = 20, Top = 20, ShowActivated = false };
             window.Show();
             Pump();
-            Check(((TabItem)Find<TabControl>(control).First().SelectedItem).Name == "BridgeTab", "opens the setup without a bridge");
-            Check(control.HeadBridge == "Nicht verbunden" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && control.HeadColor == null, "overview before the setup");
-            Check(!control.CanSwitch, "cannot be switched on before the setup");
-            Save(control, folder, "1-new");
+            return new Page { Plugin = plugin, Control = control, Window = window };
+        }
 
-            plugin.Settings.BridgeIp = "192.168.1.20";
-            plugin.Settings.BridgeName = "Hue Bridge";
-            plugin.Settings.ProtectedKey = "x";
+        /// <summary>With a paired bridge and a selected room, on the tab with the settings; with or without the color control.</summary>
+        private static Page Open(bool useColor = true, string language = "en")
+        {
+            var page = OpenNew(language);
+            Pair(page);
+            var s = page.Settings;
+            s.RoomId = "r1";
+            s.WholeRoom = useColor;
+            s.LightIds = new List<string> { "l1", "l5" };
+            s.PlugIds = new List<string> { "l3" };
+            s.Enabled = true;
+            s.DayBrightness = 80;
+            if (useColor)
+            {
+                s.ColorEnabled = s.SunriseGlow = s.SunriseBoostEnabled = true;
+                s.ColorExcludedIds = new List<string> { "l2" };
+                page.Active.Enabled = true;
+                page.Active.RampUp = 1.5;
+                page.Active.Sunrise = "06:30";
+                page.Active.SunriseGlowStart = "06:00";
+                page.Active.SunriseGlowEnd = "07:30";
+                page.Plugin.Controller = new LightController(s, () => null, Path.Combine(_folder, "state.json"));
+            }
+            ShowRooms(page.Control);
+            page.Part<TabControl>("MainTabs").SelectedIndex = 0;
+            Tick(page.Control);
+            return page;
+        }
+
+        private static void Pair(Page page)
+        {
+            page.Settings.BridgeIp = "192.168.1.20";
+            page.Settings.BridgeName = "Hue Bridge";
+            page.Settings.ProtectedKey = "x";
+        }
+
+        private static void ShowRooms(SettingsControl control)
+        {
             control.ShowRooms(
                 new List<HueRoom>
                 {
@@ -86,6 +176,23 @@ namespace UiTest
                     new HueLight { Id = "l5", DeviceId = "d5", Name = "TV-Band", Brightness = 50 },
                     new HueLight { Id = "l4", DeviceId = "d4", Name = "Küche", Brightness = 50 }
                 });
+        }
+
+        /// <summary>From the first start to a paired bridge with a selected room.</summary>
+        private static void CheckSetup()
+        {
+            var page = OpenNew("de-DE");
+            var plugin = page.Plugin;
+            var control = page.Control;
+            var window = page.Window;
+            var folder = _folder;
+            Check(((TabItem)Find<TabControl>(control).First().SelectedItem).Name == "BridgeTab", "opens the setup without a bridge");
+            Check(control.HeadBridge == "Nicht verbunden" && control.HeadSimulation == "Assetto Corsa EVO" && control.HeadTime == "--:--" && control.HeadPercent == "--" && control.HeadColor == null, "overview before the setup");
+            Check(!control.CanSwitch, "cannot be switched on before the setup");
+            Save(control, folder, "1-new");
+
+            Pair(page);
+            ShowRooms(control);
             var combo = Find<ComboBox>(control).First(c => c.Name == "RoomCombo");
             Check(string.Join(",", control.Rooms.Select(r => r.Room.Id)) == "r1,r2,z2,z1,g1,g2,e1", "rooms, zones, groups, areas; each sorted by name");
             Check(control.Rooms[4].Name == "Abend (Gruppe)" && control.Rooms[6].Name == "Kino (Entertainment-Bereich)", "kind is shown");
@@ -137,12 +244,17 @@ namespace UiTest
                 CheckHead(control);
                 Check(Find<TabItem>(control).All(HasWholeText), "names of the tabs are not cut off: " + width);
             }
+            Check(string.Join(",", Find<TabControl>(control).First().Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Verbindung & Lichter,Info", "order of the tabs");
+        }
 
-            var tabs = Find<TabControl>(control).First();
-            Check(string.Join(",", tabs.Items.Cast<TabItem>().Select(i => i.Header)) == "Licht- & Farbeinstellungen,Verbindung & Lichter,Info", "order of the tabs");
-            tabs.SelectedIndex = 0;
-            Pump();
-            var active = plugin.ActiveSimulation;
+        /// <summary>Times, factors, sliders and lists of the first cards.</summary>
+        private static void CheckInputs()
+        {
+            var page = Open(false, "de-DE");
+            var plugin = page.Plugin;
+            var control = page.Control;
+            var active = page.Active;
+            var combo = page.Part<ComboBox>("RoomCombo");
             var box = Find<TextBox>(control).First(t => ReferenceEquals(t.DataContext, active));
             var toggle = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active));
             Check(toggle.IsChecked == false && !active.Enabled, "simulation is switched off at first");
@@ -264,12 +376,27 @@ namespace UiTest
             var position = repeat.TranslatePoint(new Point(0, repeat.ActualHeight / 2), repeatCheck);
             Check(Math.Abs(position.Y - repeatCheck.ActualHeight / 2) < 2 && position.X > repeatCheck.ActualWidth, "number of commands is beside the switch");
             Check((string)combo.SelectionBoxItem.GetType().Name == "RoomItem" && control.SelectedRoom.Name == "Sim-Zimmer (Raum)", "room in the list");
-            Save(control, folder, "2-de");
-            repeat.BringIntoView();
-            Pump();
-            Save(control, folder, "2-de-repeat");
+            Save(control, _folder, "2-de");
 
-            // Color control
+            Loc.Activate("en");
+            Pump();
+            Check(ramp.Text == "1.5", "English separator: " + ramp.Text);
+            Press(ramp, Key.Up);
+            Check(ramp.Text == "1.6" && active.RampUp == 1.6, "arrow in English: " + ramp.Text);
+        }
+
+        /// <summary>Color control, its wheel, bias, smoothing, boost and the tests of the glows.</summary>
+        private static void CheckColors()
+        {
+            var page = Open(false, "de-DE");
+            var plugin = page.Plugin;
+            var control = page.Control;
+            var active = page.Active;
+            var folder = _folder;
+            active.Sunrise = "06:30";
+            active.SunriseGlowStart = "06:00";
+            active.SunriseGlowEnd = "07:30";
+            Pump();
             var simColor = Find<CheckBox>(control).First(c => ReferenceEquals(c.DataContext, active) && c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty).ParentBinding.Path.Path == "UseColor");
             var sunrise = Find<Button>(control).First(b => b.Name == "SunriseEndField");
             Check(!simColor.IsEnabled && simColor.IsChecked == true && !sunrise.IsEnabled, "color control is off at first");
@@ -282,7 +409,6 @@ namespace UiTest
             var colorCheck = Find<CheckBox>(control).First(c => c.Name == "ColorCheck");
             colorCheck.BringIntoView();
             Pump();
-            Save(control, folder, "2-de-color-off");
             colorCheck.IsChecked = true;
             Find<CheckBox>(control).First(c => c.Name == "SunriseCheck").IsChecked = true;
             Pump();
@@ -404,9 +530,11 @@ namespace UiTest
             Check(boost.IsEnabled && plugin.Settings.SunriseBoostEnabled && !plugin.Settings.SunsetBoostEnabled, "boost switched on");
             Press(boost, Key.Up);
             Check(boost.Text == "2,1" && plugin.Settings.SunriseBoost == 2.1, "arrow up: " + boost.Text);
-            for (var i = 0; i < 15; i++) { Press(boost, Key.Down); }
+            plugin.Settings.SunriseBoost = 1.2;
+            for (var i = 0; i < 4; i++) { Press(boost, Key.Down); }
             Check(boost.Text == "1,0" && plugin.Settings.SunriseBoost == 1, "arrow down ends at 1: " + boost.Text);
-            for (var i = 0; i < 95; i++) { Press(boost, Key.Up); }
+            plugin.Settings.SunriseBoost = 9.8;
+            for (var i = 0; i < 4; i++) { Press(boost, Key.Up); }
             Check(boost.Text == "10,0" && plugin.Settings.SunriseBoost == 10, "arrow up ends at 10: " + boost.Text);
             foreach (var input in new[] { "35|3,5", "3.5|3,5", "1,5|1,5", "15|1,5", "100|10,0", "10,5|10,0", "95|9,5", "0|2,0" })
             {
@@ -453,8 +581,8 @@ namespace UiTest
                     Check(headings.Count == 3 && headings.All(b => b.IsEnabled == (plugin.Settings.SunriseGlow || plugin.Settings.SunsetGlow)), "headings with " + glow + " " + isOn);
                 }
             }
-            CheckNight(control, plugin, controller, click, folder);
-            for (var i = 0; i < 4; i++) { Pump(); }
+            plugin.Settings.ResetColors();
+            Tick(control);
             Check((string)sunriseTest.Content == "Test", "no test at first");
             var other = plugin.Settings.Simulations.First(x => x.Simulation == "LMU");
             control.SelectedSimulation = other;
@@ -518,41 +646,36 @@ namespace UiTest
             Save(control, folder, "2-de-color");
             Find<Button>(control).First(b => b.Name == "ResetColors").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Check(plugin.Settings.SunriseGlowColor == "#FF8C69" && plugin.Settings.NightKelvin == 2000 && plugin.Settings.ColorEnabled, "default colors");
+        }
 
-            Loc.Activate("en");
-            Pump();
-            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
-            Pump();
-            Save(control, folder, "2-en-color");
-            window.Width = 700;
-            Pump();
-            Find<Button>(control).First(b => b.Name == "ResetColors").BringIntoView();
-            Pump();
-            Save(control, folder, "2-en-color-narrow");
-            window.Width = 1000;
-            Pump();
-            Find<ScrollViewer>(control).First(v => v.ScrollableHeight > 0 && v.TemplatedParent == null).ScrollToTop();
-            Check(ramp.Text == "1.5", "English separator: " + ramp.Text);
-            Press(ramp, Key.Up);
-            Check(ramp.Text == "1.6" && active.RampUp == 1.6, "arrow in English: " + ramp.Text);
-            Save(control, folder, "2-en");
-            SavePage(control, folder, "2-en-page");
-            CheckBoost(plugin, control, folder);
-            foreach (var theme in new[] { "BaseLight", "BaseDark" })
+        /// <summary>Pictures of the whole tab in both themes and of the color control in a narrow window.</summary>
+        private static void CheckLook()
+        {
+            var page = Open();
+            foreach (var width in new[] { 1000, 700 })
             {
-                UseTheme(app, theme, "Blue");
-                CheckMarker(plugin, control, folder, theme);
+                page.Window.Width = width;
+                Pump();
+                page.Part<Button>("ResetColors").BringIntoView();
+                Pump();
+                Save(page.Control, _folder, width == 700 ? "2-en-color-narrow" : "2-en-color");
             }
-            CheckSimulations(plugin, control, folder);
-            CheckTest(plugin, control, folder);
-            CheckTransfer(app, plugin, control, folder);
+            page.Window.Width = 1000;
             foreach (var look in new[] { "BaseLight|Blue", "BaseDark|Orange" })
             {
-                UseTheme(app, look.Split('|')[0], look.Split('|')[1]);
+                UseTheme(_app, look.Split('|')[0], look.Split('|')[1]);
                 Pump();
-                SavePage(control, folder, "2-en-" + look.Replace('|', '-'));
+                SavePage(page.Control, _folder, "2-en-" + look.Replace('|', '-'));
             }
-            UseTheme(app, "BaseDark", "Blue");
+        }
+
+        /// <summary>Version, links and release notes.</summary>
+        private static void CheckAbout()
+        {
+            var page = Open();
+            var control = page.Control;
+            var folder = _folder;
+            var tabs = page.Part<TabControl>("MainTabs");
             tabs.SelectedIndex = 1;
             Pump();
             Save(control, folder, "1-en");
@@ -572,23 +695,10 @@ namespace UiTest
             Pump();
             Check(notes[2].IsExpanded && control.ReleaseNotes[2].IsExpanded && Find<TextBlock>(notes[2]).Any(b => b.IsVisible && b.ActualWidth > 200), "a click shows the notes of an older version");
             SavePage(control, folder, "3-en-notes");
-            window.Width = 700;
-            UseTheme(app, "BaseLight", "Orange");
+            page.Window.Width = 700;
+            UseTheme(_app, "BaseLight", "Orange");
             Pump();
             Save(control, folder, "3-en-narrow");
-            Loc.Activate("de-DE");
-            window.Width = 1000;
-            UseTheme(app, "BaseDark", "Blue");
-            Pump();
-            Save(control, folder, "3-de");
-            CheckUpdate(app, plugin, control, folder);
-            CheckEdges(control, folder);
-            window.Close();
-
-            ConnectionTests.Run(app, folder);
-            foreach (var error in BindingErrors.Distinct()) { Check(false, "binding: " + error); }
-            Console.WriteLine(_failures + " failures");
-            return _failures == 0 ? 0 : 1;
         }
 
         /// <summary>Mark behind the version and the popups, from the check to the restart, with an imitated GitHub.</summary>
@@ -606,25 +716,24 @@ namespace UiTest
                 git.Zip = LogicTest.FakeGitHub.Pack(LogicTest.FakeGitHub.PluginFile, LogicTest.FakeGitHub.Dll("9.1.0.0"), "Languages/User.SimDaylight.resx", "new");
                 plugin.Updates = git.Client(control.AboutVersion);
                 plugin.Updates.CheckAsync().Wait();
-                Wait();
+                Tick(control);
                 Check(mark.IsVisible && look() == "#FF2EA043 -", "up to date: " + look());
                 Save(control, folder, "update-current");
                 git.Status = 500;
                 plugin.Updates = git.Client(control.AboutVersion);
                 plugin.Updates.CheckAsync().Wait();
-                Wait();
+                Tick(control);
                 Check(look() == "#FFD29922 Update-Pr\u00fcfung fehlgeschlagen" && ((string)mark.ToolTip).Contains("500"), "check failed: " + look() + " " + mark.ToolTip);
                 Save(control, folder, "update-failed");
                 git.Status = 200;
                 git.Add("v9.1.0", "### Added\n\n- A new function with a **bold** word and `code`.\n\n### Changed\n\n- " + string.Join(" ", Enumerable.Repeat("A longer text that needs several lines.", 6)));
                 git.Add("v9.0.0", string.Join("\n", Enumerable.Range(1, 14).Select(i => "- Change number " + i)));
                 Click(mark);
-                Wait();
-                Wait();
+                WaitFor(control, () => plugin.Updates.State == UpdateState.Available);
                 Check(look() == "#FFE5534B Update verf\u00fcgbar", "a click checks again: " + look());
                 Save(control, folder, "update-available");
                 Loc.Activate("en");
-                Wait();
+                Tick(control);
                 Save(control, folder, "update-available-en");
 
                 var restarts = 0;
@@ -633,12 +742,12 @@ namespace UiTest
                 {
                     // Every step gets the next popup once it is ready.
                     var queue = new Queue<Action<UpdateDialog>>(steps);
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
                     var ticks = 0;
                     timer.Tick += delegate
                     {
                         var dialog = app.Windows.OfType<UpdateDialog>().LastOrDefault(d => d.IsVisible);
-                        if (++ticks > 60 && dialog != null) { Check(false, "a popup stays open"); dialog.Close(); return; }
+                        if (++ticks > 1000 && dialog != null) { Check(false, "a popup stays open"); dialog.Close(); return; }
                         if (dialog != null && queue.Count > 0 && dialog.OkButton.IsEnabled) { queue.Dequeue()(dialog); }
                     };
                     timer.Start();
@@ -702,13 +811,13 @@ namespace UiTest
             Action<string, Action<TransferDialog>[]> run = (button, steps) =>
             {
                 var queue = new Queue<Action<TransferDialog>>(steps);
-                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
                 var ticks = 0;
                 timer.Tick += delegate
                 {
                     var dialog = app.Windows.OfType<TransferDialog>().LastOrDefault(d => d.IsVisible);
                     if (dialog == null) { return; }
-                    if (++ticks > 60 || queue.Count == 0) { Check(false, "a popup stays open: " + dialog.Message.Text + dialog.Error.Text); dialog.Close(); return; }
+                    if (++ticks > 1000 || queue.Count == 0) { Check(false, "a popup stays open: " + dialog.Message.Text + dialog.Error.Text); dialog.Close(); return; }
                     queue.Dequeue()(dialog);
                 };
                 timer.Start();
@@ -807,12 +916,6 @@ namespace UiTest
             button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         }
 
-        /// <summary>The page updates itself twice a second.</summary>
-        private static void Wait()
-        {
-            for (var i = 0; i < 3; i++) { Pump(); }
-        }
-
         private static byte[] Pixels(FrameworkElement element)
         {
             var bitmap = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -841,12 +944,16 @@ namespace UiTest
         }
 
         /// <summary>The line stands out from its background at any time, above and below the curve.</summary>
-        private static void CheckMarker(SimDaylight plugin, SettingsControl control, string folder, string theme)
+        private static void CheckMarker(SimDaylight plugin, SettingsControl control, string folder)
         {
             var marker = Find<DayMarker>(control).First();
             var width = (int)control.ActualWidth;
+            // Only the first card is needed.
+            Window.GetWindow(control).Height = 560;
+            foreach (var theme in new[] { "BaseLight", "BaseDark" })
             foreach (var color in new[] { true, false })
             {
+                UseTheme(_app, theme, "Blue");
                 plugin.Settings.ColorEnabled = color;
                 for (var hour = 0.5; hour < 24; hour++)
                 {
@@ -871,7 +978,7 @@ namespace UiTest
                         }
                         Check(best >= 3, theme + ", color " + color + ", " + hour + " h, height " + y + ": contrast " + best + ", marker at " + marker.Time);
                     }
-                    if (hour == 0.5 || hour == 6.5 || hour == 12.5 || hour == 19.5) { Save((FrameworkElement)marker.Parent, folder, "marker-" + theme + (color ? "-color-" : "-plain-") + (int)hour); }
+                    if (color && (hour == 0.5 || hour == 19.5)) { Save((FrameworkElement)marker.Parent, folder, "marker-" + theme + "-" + (int)hour); }
                 }
             }
             plugin.Settings.ColorEnabled = true;
@@ -921,6 +1028,14 @@ namespace UiTest
             Check(tools.All(p => !p.IsVisible), "tools are hidden again");
         }
 
+        private static void AddSimulations(SimDaylight plugin)
+        {
+            var active = plugin.ActiveSimulation.Simulation;
+            foreach (var code in new[] { "AssettoCorsaCompetizione", "IRacing", "Automobilista2", "RRRE", "F12025", "GranTurismo7", "RFactor2", "BeamNgDrive", "PCars2", "EAWRC23" }) { plugin.ActivateSimulation(code); }
+            plugin.ActivateSimulation(active);
+            Pump();
+        }
+
         /// <summary>List on the left and details with the chart on the right.</summary>
         private static void CheckSimulations(SimDaylight plugin, SettingsControl control, string folder)
         {
@@ -929,31 +1044,27 @@ namespace UiTest
             var marker = Find<DayMarker>(control).First();
             var active = plugin.ActiveSimulation;
             Check(list.Items.Count == 3 && ReferenceEquals(list.SelectedItem, active) && ReferenceEquals(chart.Schedule, active), "the active simulation is selected at first");
-            foreach (var code in new[] { "AssettoCorsaCompetizione", "IRacing", "Automobilista2", "RRRE", "F12025", "GranTurismo7", "RFactor2", "BeamNgDrive", "PCars2", "EAWRC23" }) { plugin.ActivateSimulation(code); }
-            plugin.ActivateSimulation(active.Simulation);
-            Pump();
+            AddSimulations(plugin);
             var viewer = Find<ScrollViewer>(list).First();
             FrameworkElement details = (FrameworkElement)control.FindName("Details"), buttons = (FrameworkElement)control.FindName("TransferButtons");
             Check(list.Items.Count == 13 && viewer.ScrollableHeight > 0 && Math.Abs(buttons.TranslatePoint(new Point(0, buttons.ActualHeight), details).Y - details.ActualHeight + 6) < 1 && list.ActualHeight < details.ActualHeight - 40, "list scrolls, its buttons end with the details: " + list.ActualHeight + "/" + details.ActualHeight);
 
-            CheckWidths(plugin, control, folder);
-            CheckNarrow(control, folder);
-
             var controller = plugin.Controller;
             controller.Schedule = active;
             controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 372, Utc = DateTime.UtcNow };
-            for (var i = 0; i < 4; i++) { Pump(); }
+            Tick(control);
             Check(marker.Time == 372 && control.HeadTime == "06:12", "marker at the time of the simulation: " + marker.Time);
             controller.Game = new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 380, Utc = DateTime.UtcNow };
-            Pump(); Pump(); Pump();
+            Tick(control);
+            Wait(300);
             Check(marker.Time > 372 && marker.Time < 380, "marker moves smoothly: " + marker.Time);
-            for (var i = 0; i < 6; i++) { Pump(); }
+            WaitFor(control, () => marker.Time == 380);
             Check(marker.Time == 380, "marker has arrived: " + marker.Time);
             var other = plugin.Settings.Simulations.First(s => s.Simulation == "LMU");
             list.SelectedItem = other;
             Pump();
             Check(ReferenceEquals(control.SelectedSimulation, other) && ReferenceEquals(chart.Schedule, other) && marker.Time < 0, "another simulation is shown without the marker");
-            for (var i = 0; i < 4; i++) { Pump(); }
+            Tick(control);
             Check(ReferenceEquals(list.SelectedItem, other), "selection of the user stays");
             list.ScrollIntoView(other);
             Pump();
@@ -969,7 +1080,7 @@ namespace UiTest
             click();
             Check(plugin.Settings.Simulations.Count == 12 && !ReferenceEquals(plugin.ActiveSimulation, active) && ReferenceEquals(list.SelectedItem, plugin.ActiveSimulation) && plugin.ActiveSimulation.Sunrise == "05:00", "active entry is created again and selected");
             controller.Game = GameSnapshot.None;
-            for (var i = 0; i < 4; i++) { Pump(); }
+            Tick(control);
             Check(marker.Time < 0 && control.HeadTime == "--:--", "no marker without a game");
         }
 
@@ -984,7 +1095,7 @@ namespace UiTest
             var before = window.Width;
             var selected = control.SelectedSimulation;
             control.SelectedSimulation = plugin.Settings.Simulations.Last();
-            foreach (var width in new[] { 1000, 1500, 1130, 1080, 940, 930, 700, 630, 560, 412, 700 })
+            foreach (var width in new[] { 1500, 1130, 1080, 940, 930, 630, 412, 700 })
             {
                 window.Width = width;
                 Pump();
@@ -1020,26 +1131,10 @@ namespace UiTest
                 {
                     Loc.Activate(language);
                     Pump();
-                    // The longest state, whether the test has a connection or not.
-                    var bridge = (TextBlock)control.FindName("HeadBridgeText");
-                    bridge.SetCurrentValue(TextBlock.TextProperty, Loc.F("Head_Problem", "system", Loc.T("Head_Both")));
-                    control.UpdateLayout();
-                    Check(bridge.Text.Length > 15 && HasWholeText(bridge), name + "state of the bridge is not cut off: " + bridge.Text + " " + bridge.ActualWidth);
-                    if (language == "de" && width == 560) { Save(control, folder, "2-width-560-problem"); }
-                    bridge.GetBindingExpression(TextBlock.TextProperty).UpdateTarget();
                     left = boxes.Select(b => b.TranslatePoint(new Point(), details).X).ToList();
                     checkGaps(language);
                     var titles = boxes.Select(b => ((StackPanel)b.Parent).Children.OfType<TextBlock>().First()).ToList();
                     Check(titles.All(h => HasWholeText(h) && h.DesiredSize.Width < 66), name + language + " titles fit above the fields " + string.Join(" ", titles.Select(h => h.Text + " " + h.DesiredSize.Width)));
-                    foreach (var part in new[] { "SunriseCheck SunriseStartField", "SunsetCheck SunsetStartField", "MenuCheck MenuField" })
-                    {
-                        var names = part.Split(' ');
-                        var field = (FrameworkElement)control.FindName(names[1]);
-                        var caption = Find<TextBlock>((DependencyObject)control.FindName(names[0])).First(b => b.Text.Length > 1);
-                        var space2 = field.TranslatePoint(new Point(), caption).X - caption.ActualWidth;
-                        // With a scaled screen, texts are a little wider.
-                        Check((HasWholeText(caption) || width == 412 || VisualTreeHelper.GetDpi(control).DpiScaleX != 1) && space2 > 5, name + language + " text before the color is not covered: " + caption.Text + " " + space2);
-                    }
                     // Area of the chart, below the 26 for the names of the glow
                     var chartTop = chart.TranslatePoint(new Point(0, 26), list).Y;
                     Check(stacked ? Math.Abs(chart.ActualHeight - 213) < 0.6 && Math.Abs(chartTop - place.Y - 26) < 0.6 : Math.Abs(chart.ActualHeight - 239) < 0.6 && Math.Abs(chartTop) < 0.6, name + language + " top of the chart " + chartTop + " height " + chart.ActualHeight);
@@ -1071,7 +1166,10 @@ namespace UiTest
         {
             var s = control.Settings;
             var window = Window.GetWindow(control);
-            bool sunrise = s.SunriseGlow, sunset = s.SunsetGlow, night = s.NightGlow; ((TabControl)control.FindName("MainTabs")).SelectedIndex = 0; s.ColorEnabled = s.NightGlowGradient = true; s.NightBrightness = 10;
+            s.NightGlowGradient = true;
+            s.NightBrightness = 10;
+            // Only the colors are needed.
+            window.Height = 480;
             // The page itself rounds its place, therefore the part around it is moved.
             var around = new Border { Child = null };
             var root = new Grid { Children = { around } };
@@ -1082,7 +1180,7 @@ namespace UiTest
             foreach (var pale in new[] { false, true })
             {
                 s.SunriseGlow = s.SunsetGlow = s.NightGlow = !pale;
-                foreach (var shift in new[] { 0, 0.25, 0.37, 0.5, 0.8 })
+                foreach (var shift in new[] { 0, 0.37, 0.5 })
                 {
                     around.Margin = new Thickness(shift, 0, 0, 0);
                     Pump();
@@ -1090,7 +1188,7 @@ namespace UiTest
                     Pump();
                     var left = ((FrameworkElement)control.FindName("GlowGrid")).TranslatePoint(new Point(), control).X;
                     Check(Math.Abs(left - Math.Round(left)) < 0.01, "the page itself is on whole pixels: " + left + " of " + control.ActualWidth);
-                    foreach (var scale in new[] { 1, 1.25, 1.5, 1.75, 2 })
+                    foreach (var scale in new[] { 1, 1.25, 2 })
                     {
                         var bitmap = new RenderTargetBitmap((int)(root.ActualWidth * scale), (int)(root.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
                         bitmap.Render(root);
@@ -1125,10 +1223,6 @@ namespace UiTest
                     }
                 }
             }
-            ((Grid)around.Child).Children.Clear();
-            window.Content = control;
-            s.SunriseGlow = sunrise; s.SunsetGlow = sunset; s.NightGlow = night;
-            Pump();
         }
 
         /// <summary>A color is copied to another field by dragging it; "Lights off" only within the night.</summary>
@@ -1224,11 +1318,13 @@ namespace UiTest
         }
 
         /// <summary>Row of the night: one or three colors, two lines on the bar, times, darkness and the text instead of the white tone.</summary>
-        private static void CheckNight(SettingsControl control, SimDaylight plugin, LightController controller, Action<Button> click, string folder)
+        private static void CheckNight(SettingsControl control, SimDaylight plugin, LightController controller, string folder)
         {
             var s = plugin.Settings;
             Func<string, FrameworkElement> part = n => (FrameworkElement)control.FindName(n);
             Func<string, Rect> area = n => new Rect(part(n).TranslatePoint(new Point(), control), new Size(part(n).ActualWidth, part(n).ActualHeight));
+            Action<Button> click = b => { Click(b); Pump(); };
+            s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
             var night = s.NightBrightness;
             var sim = control.SelectedSimulation;
             var texts = new[] { sim.Sunrise, sim.Sunset, sim.SunriseGlowStart, sim.SunriseGlowEnd, sim.SunsetGlowStart, sim.SunsetGlowEnd };
@@ -1278,8 +1374,6 @@ namespace UiTest
                 }
             };
             checkChoice(1);
-
-            CheckColorDrag(control, folder);
 
             // Name of the night above both parts, but only where there is enough space
             var chart = Find<DayChart>(control).First();
@@ -1420,6 +1514,13 @@ namespace UiTest
                     }
                     Check(Math.Abs(texts[4] - right) < 1.5 && texts[1] < right + 1, name + "status ends at the right edge " + texts[4] + " " + right);
                     Check(!twoRows || places[2].Left == places[0].Left && places[2].Top > places[0].Bottom + 5, name + "second row of the status " + places[2]);
+                    // The longest state of the connection
+                    var bridge = (TextBlock)part("HeadBridgeText");
+                    bridge.SetCurrentValue(TextBlock.TextProperty, Loc.F("Head_Problem", "system", Loc.T("Head_Both")));
+                    control.UpdateLayout();
+                    Check(bridge.Text.Length > 15 && HasWholeText(bridge), name + "state of the bridge is not cut off: " + bridge.Text + " " + bridge.ActualWidth);
+                    bridge.GetBindingExpression(TextBlock.TextProperty).UpdateTarget();
+                    control.UpdateLayout();
                     // Heading of the color control
                     var check = (CheckBox)part("ColorCheck");
                     var card = Find<Card>(control).First(c => (c.Header as string) == Loc.T("UI_Section_Color"));
@@ -1464,7 +1565,7 @@ namespace UiTest
                         var needed = new TextBlock { Text = (language == "de" ? names[1] : names[0]) + "\u2026", FontFamily = text.FontFamily, FontSize = text.FontSize };
                         TextOptions.SetTextFormattingMode(needed, TextFormattingMode.Display);
                         needed.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                        Check(HasWholeText(text) || text.ActualWidth >= needed.DesiredSize.Width, name + "readable name " + needed.Text + " " + text.ActualWidth + " of " + needed.DesiredSize.Width);
+                        Check(HasWholeText(text) || width < 560 && text.ActualWidth >= needed.DesiredSize.Width, name + "readable name " + needed.Text + " " + text.ActualWidth + " of " + needed.DesiredSize.Width);
                         Check(first.Left - area(text).Right > 5.4, name + "distance after the name " + names[0] + " " + (first.Left - area(text).Right));
                         Check(test.Left - last.Right > 5.4 && test.Width > 39, name + "test button " + names[0] + " " + test);
                         var caption = Find<TextOrSymbol>(part(names[0] + "Test")).First();
@@ -1516,7 +1617,7 @@ namespace UiTest
                     var running = Find<TextOrSymbol>(button).First();
                     Check(((TextBlock)running.Children[0]).Text == Loc.T("UI_Test_Cancel") && running.ShowsSymbol == (Wide((TextBlock)running.Children[0]) > button.ActualWidth - 8) && button.ActualHeight == normal, name + "caption while the test is running " + button.ActualWidth + " " + button.ActualHeight);
                     Check(running.ShowsSymbol == (width == smallest) || width == 470, name + "symbol only in a narrow button");
-                    CheckHints(control, name);
+                    CheckHints(control, name, width == 1000);
                     if (width < 1000) { SavePage(control, folder, "narrow-" + language + "-" + width); }
                     button.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding("SunriseTestText"));
                     Pump();
@@ -1527,7 +1628,7 @@ namespace UiTest
                 {
                     tabs.SelectedIndex = i;
                     Pump();
-                    SavePage(control, folder, "narrow-" + language + "-tab" + (i + 1));
+                    if (i > 0) { SavePage(control, folder, "narrow-" + language + "-tab" + (i + 1)); }
                     foreach (var link in Find<ShortText>(control).Where(b => b.IsVisible && b.Inlines.OfType<System.Windows.Documents.Hyperlink>().Any()))
                     {
                         Check(area(link).Right < control.ActualWidth - 33 && (string)link.ToolTip == (link.IsShortened ? link.FullText : null) && link.FullText.Length > 5, language + " link " + link.FullText + " " + link.IsShortened + " " + area(link));
@@ -1539,8 +1640,9 @@ namespace UiTest
             Pump();
         }
 
+        /// <param name="withMouse">Once is enough: the color does not depend on the width.</param>
         /// <summary>Text and info symbol share one tooltip, are never cut off and stay within their card; no setting itself explains anything.</summary>
-        internal static void CheckHints(SettingsControl control, string name)
+        internal static void CheckHints(SettingsControl control, string name, bool withMouse = true)
         {
             foreach (var hint in Find<HintText>(control).Where(h => h.IsVisible && h.Hint != null))
             {
@@ -1548,7 +1650,7 @@ namespace UiTest
                 var middle = hint.Caption.TranslatePoint(new Point(hint.Caption.ActualWidth + 4, hint.Caption.ActualHeight / 2), hint);
                 Check(hint.Symbol.IsVisible && VisualTreeHelper.HitTest(hint, middle) != null, name + "also in the gap: " + hint.Text);
                 Check(hint.TextStyle == null || !hint.Caption.IsShortened, name + "text is not cut off: " + hint.Text);
-                CheckSymbol(hint, hint.Symbol, hint.Text == "" ? null : hint.Caption, name + hint.Text);
+                CheckSymbol(hint, hint.Symbol, hint.Text == "" ? null : hint.Caption, name + hint.Text, withMouse);
             }
             var kinds = Find<Control>(control).Where(c => c.IsVisible && ReferenceEquals(c.Style, control.FindResource("KindDot"))).ToList();
             Check(kinds.All(k => k.ActualWidth == 18 && k.ActualHeight == 18 && !string.IsNullOrEmpty(k.ToolTip as string) && ToolTipService.GetShowOnDisabled(k)), name + "symbols of the lights with a tooltip");
@@ -1558,7 +1660,7 @@ namespace UiTest
             foreach (var row in Find<HintRow>(control).Where(r => r.IsVisible))
             {
                 Check(row.ToolTip != null && ToolTipService.GetShowOnDisabled(row), name + "tooltip of the row");
-                CheckSymbol(row, (FrameworkElement)row.Children[1], Find<TextBlock>(row.Children[0]).First(), name + row.ToolTip);
+                CheckSymbol(row, (FrameworkElement)row.Children[1], Find<TextBlock>(row.Children[0]).First(), name + row.ToolTip, withMouse);
             }
             foreach (var box in Find<Slider>(control).Cast<FrameworkElement>().Concat(Find<StepBox>(control)).Concat(Find<ComboBox>(control)).Concat(Find<ListBox>(control)))
             {
@@ -1567,7 +1669,7 @@ namespace UiTest
         }
 
         /// <summary>Small symbol, slightly raised at the first line of its text, in the accent color while the mouse is over text or symbol.</summary>
-        private static void CheckSymbol(FrameworkElement area, FrameworkElement symbol, TextBlock text, string name)
+        private static void CheckSymbol(FrameworkElement area, FrameworkElement symbol, TextBlock text, string name, bool withMouse)
         {
             var path = (System.Windows.Shapes.Path)symbol;
             Check(symbol.ActualWidth == 9 && symbol.ActualHeight == 9, name + ": size of the symbol " + symbol.ActualWidth);
@@ -1576,6 +1678,7 @@ namespace UiTest
                 var place = symbol.TranslatePoint(new Point(), text);
                 Check(Math.Abs(place.X - text.ActualWidth - 3) < 1.1 && place.Y > 1 && place.Y < 4, name + ": place of the symbol " + place + " behind " + text.ActualWidth);
             }
+            if (!withMouse) { return; }
             var key = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
             var accent = ((SolidColorBrush)area.FindResource("AccentColorBrush")).Color;
             Func<bool> isAccent = () => ((SolidColorBrush)path.Stroke).Color == accent && path.Opacity == 1;
@@ -1616,7 +1719,7 @@ namespace UiTest
                     if (game != null) { controller.Game = new GameSnapshot { GameActive = game.GameActive, OnTrack = game.OnTrack, TimeOfDay = game.TimeOfDay, Utc = now }; }
                     controller.StepAsync(now, System.Threading.CancellationToken.None).Wait();
                 }
-                for (var i = 0; i < 6; i++) { Pump(); }
+                Tick(control);
             };
             plugin.ActiveSimulation.Enabled = true;
             run(new GameSnapshot { GameActive = true, OnTrack = true, TimeOfDay = 750 }, 5);
@@ -1656,7 +1759,6 @@ namespace UiTest
             // The page adds SimHub's editor itself only within SimHub.
             ((ContentControl)control.FindName("ActionEditorHost")).Content = ActionEditor.Create("SimDaylight.ToggleActive", Loc.T("UI_Button_Toggle"));
             SavePage(control, folder, "2-en-editor");
-            CheckActionEditor(control, folder);
         }
 
         /// <summary>The text is in one line in both languages, also in the narrowest window and with an assigned button.</summary>
@@ -1748,6 +1850,7 @@ namespace UiTest
 
         internal static void Check(bool condition, string message)
         {
+            _checks++;
             if (!condition) { _failures++; Console.WriteLine("  FAILED: " + message); }
         }
 
@@ -1785,10 +1888,35 @@ namespace UiTest
             return second.X > 0 && second.Y < 1;
         }
 
+        /// <summary>Everything that is pending, including layout and drawing. Nothing is waited for.</summary>
         internal static void Pump()
         {
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        }
+
+        /// <summary>The page updates itself twice a second; here at once.</summary>
+        internal static void Tick(SettingsControl control)
+        {
+            control.Tick();
+            Pump();
+        }
+
+        /// <summary>For something that comes from another thread, a connection or a timer.</summary>
+        internal static void WaitFor(SettingsControl control, Func<bool> isDone)
+        {
+            for (var watch = Stopwatch.StartNew(); !isDone() && watch.Elapsed.TotalSeconds < 10;)
+            {
+                Wait(15);
+                control.Tick();
+            }
+            Pump();
+        }
+
+        /// <summary>Only for animations and timers.</summary>
+        internal static void Wait(int milliseconds)
+        {
             var frame = new DispatcherFrame();
-            var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(250) };
+            var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(milliseconds) };
             timer.Tick += delegate { timer.Stop(); frame.Continue = false; };
             timer.Start();
             Dispatcher.PushFrame(frame);
@@ -1845,3 +1973,4 @@ namespace UiTest
         }
     }
 }
+

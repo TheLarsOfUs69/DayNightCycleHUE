@@ -94,10 +94,15 @@ namespace User.SimDaylightPlugin
         }
     }
 
-    /// <summary>For a color field that can stand for darkness instead of a color.</summary>
+    /// <summary>For a color field that can stand for darkness instead of a color, and for its look while a color is dragged.</summary>
     public static class DarkField
     {
         public static readonly DependencyProperty IsDarkProperty = DependencyProperty.RegisterAttached("IsDark", typeof(bool), typeof(DarkField), new PropertyMetadata(false));
+
+        public static readonly DependencyProperty DragProperty = DependencyProperty.RegisterAttached("Drag", typeof(ColorDrag), typeof(DarkField), new PropertyMetadata(ColorDrag.None));
+
+        public static ColorDrag GetDrag(DependencyObject field) { return (ColorDrag)field.GetValue(DragProperty); }
+        public static void SetDrag(DependencyObject field, ColorDrag value) { field.SetValue(DragProperty, value); }
 
         public static bool GetIsDark(DependencyObject field) { return (bool)field.GetValue(IsDarkProperty); }
         public static void SetIsDark(DependencyObject field, bool value) { field.SetValue(IsDarkProperty, value); }

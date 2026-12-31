@@ -152,6 +152,7 @@ namespace User.SimDaylightPlugin
             if (!UsesColor) { return; }
             // The names of the other two are more important than the one of the night.
             _names.Clear();
+            NightNames = 0;
             if (Settings.SunriseGlow) { DrawGlow(dc, Schedule.SunriseMinutes, Schedule.SunriseGlowStartOffset, Schedule.SunriseGlowEndOffset, Settings.SunriseGlowStartColor, Settings.SunriseGlowColor, Settings.SunriseGlowBias, Loc.T("UI_Color_Sunrise")); }
             if (Settings.SunsetGlow) { DrawGlow(dc, Schedule.SunsetMinutes, Schedule.SunsetGlowStartOffset, Schedule.SunsetGlowEndOffset, Settings.SunsetGlowStartColor, Settings.SunsetGlowColor, Settings.SunsetGlowBias, Loc.T("UI_Color_Sunset")); }
             if (NightGlow.HasNight(Schedule, Settings)) { DrawNight(dc); }
@@ -160,21 +161,26 @@ namespace User.SimDaylightPlugin
         /// <summary>Areas of the names above the chart.</summary>
         private readonly List<Rect> _names = new List<Rect>();
 
+        /// <summary>How often the name of the night is shown.</summary>
+        internal int NightNames { get; private set; }
+        internal IEnumerable<Rect> Names { get { return _names; } }
+
         private void DrawNight(DrawingContext dc)
         {
             int first, length;
             NightGlow.Range(Schedule, Settings, out first, out length);
             DrawLine(dc, NightBiasSlider.NightBrush(Settings), first, length);
-            // Usually, the night has a part on both sides of the chart: its name is above the longer one with enough space.
+            // Usually, the night has a part on both sides of the chart: its name is above both, if there is enough space. The longer one gets it in any case.
             var evening = Math.Min(length, ClockTime.MinutesPerDay - first);
             var parts = new[] { new { Middle = first + evening / 2.0, Length = evening }, new { Middle = (length - evening) / 2.0, Length = length - evening } };
             var text = Text(Loc.T("UI_Color_NightGlow"));
             foreach (var part in parts.Where(p => p.Length > 0).OrderByDescending(p => p.Length))
             {
                 var place = Place(text, ToX(part.Middle));
-                if (_names.Any(n => n.IntersectsWith(place))) { continue; }
+                if (NightNames > 0 && ToX(part.Length) < text.Width || _names.Any(n => n.IntersectsWith(place))) { continue; }
                 DrawText(dc, text, ToX(part.Middle), 1, 0.75);
-                return;
+                _names.Add(place);
+                NightNames++;
             }
         }
 

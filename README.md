@@ -207,6 +207,8 @@ only contains lights with colors or white tones; those without a checkmark are o
 - While a color is being chosen, the selected color lights show it steadily and at once, even during a sim or a test; the other lights keep following it.
 - The edge of the color wheel corresponds to the strongest colors of current Hue lights (gamut C), which a screen cannot show. Lights
   that are capable of less show the nearest color.
+- **Copy a color**: hold a color field and drag it to another one; a circle with the color follows the mouse and the target gets a frame. It is copied when the button is released. Beside a
+  field or with Escape, nothing changes. **Lights off** can only be dragged to the other colors of the night, all other fields are pale meanwhile. Fields of a glow that is switched off do not take part.
 - The optional **night glow** replaces the white tone of the night on the color lights. All other lights are off at night while it is used. It lasts from the end of the sunset
   glow to the start of the sunrise glow and changes directly into their colors; without one of them, it begins or ends with the darkness. Its brightness is the one for **Night**; at
   0 %, there is no night glow.
@@ -324,6 +326,7 @@ Example: `powershell -ExecutionPolicy Bypass -File tools\test.ps1`
 | `SettingsFile.cs`, `TransferDialog.xaml` | exported files, popups of export and import |
 | `LightTest.cs`, `NightTest.cs`, `CycleTest.cs` | simulated time for the sunrise and sunset test, the night test and the day-night cycle test |
 | `NightGlow.cs` | colors and darkness of the night |
+| `SettingsControl.ColorDrag.cs` | copies a color by dragging it to another field |
 | `LightController.cs`, `LightFrame.cs` | common part of the control: situation, tests, what the lights should show |
 | `Hue\HueOutput.cs`, `Govee\GoveeOutput.cs` | save, control and restore the lights of one system, each in its own loop |
 | `Hue\HueClient.cs`, `Hue\HueDiscovery.cs` | Hue API v2 (light groups: old API), search for the bridge |

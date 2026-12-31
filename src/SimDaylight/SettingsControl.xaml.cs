@@ -898,16 +898,22 @@ namespace User.SimDaylightPlugin
             _chosenColor = (string)((FrameworkElement)sender).Tag;
             Wheel.SelectedColor = GlowColor(_chosenColor);
             DarkCheck.Visibility = _chosenColor.StartsWith("Night", StringComparison.Ordinal) && Settings.NightGlowGradient ? Visibility.Visible : Visibility.Collapsed;
-            DarkCheck.IsChecked = IsChosenDark;
-            Wheel.HasMarker = !IsChosenDark;
+            DarkCheck.IsChecked = IsDark(_chosenColor);
+            Wheel.HasMarker = !IsDark(_chosenColor);
             ColorPopup.IsOpen = true;
             UpdatePreview();
         }
 
         private void Wheel_ColorPicked(object sender, EventArgs e)
         {
-            var color = Wheel.SelectedColor;
-            switch (_chosenColor)
+            SetGlowColor(_chosenColor, Wheel.SelectedColor);
+            // Whoever chooses a color wants to see it.
+            SetChosenDark(false);
+        }
+
+        private void SetGlowColor(string field, string color)
+        {
+            switch (field)
             {
                 case "SunriseStart": Settings.SunriseGlowStartColor = color; break;
                 case "SunriseEnd": Settings.SunriseGlowColor = color; break;
@@ -918,8 +924,6 @@ namespace User.SimDaylightPlugin
                 case "NightEnd": Settings.NightGlowEndColor = color; break;
                 case "Menu": Settings.MenuGlowColor = color; break;
             }
-            // Whoever chooses a color wants to see it.
-            SetChosenDark(false);
         }
 
         private void DarkCheck_Click(object sender, RoutedEventArgs e)
@@ -927,27 +931,26 @@ namespace User.SimDaylightPlugin
             SetChosenDark(DarkCheck.IsChecked == true);
         }
 
-        /// <summary>The lights are off instead of showing the chosen color of the night; only with three colors.</summary>
-        private bool IsChosenDark
+        /// <summary>The lights are off instead of showing this color of the night; only with three colors.</summary>
+        private bool IsDark(string field)
         {
-            get
+            return Settings.NightGlowGradient && (field == "NightStart" && Settings.NightGlowStartOff || field == "NightMiddle" && Settings.NightGlowMiddleOff || field == "NightEnd" && Settings.NightGlowEndOff);
+        }
+
+        private void SetDark(string field, bool isDark)
+        {
+            if (!Settings.NightGlowGradient) { return; }
+            switch (field)
             {
-                return Settings.NightGlowGradient && (_chosenColor == "NightStart" && Settings.NightGlowStartOff || _chosenColor == "NightMiddle" && Settings.NightGlowMiddleOff
-                    || _chosenColor == "NightEnd" && Settings.NightGlowEndOff);
+                case "NightStart": Settings.NightGlowStartOff = isDark; break;
+                case "NightMiddle": Settings.NightGlowMiddleOff = isDark; break;
+                case "NightEnd": Settings.NightGlowEndOff = isDark; break;
             }
         }
 
         private void SetChosenDark(bool isDark)
         {
-            if (Settings.NightGlowGradient)
-            {
-                switch (_chosenColor)
-                {
-                    case "NightStart": Settings.NightGlowStartOff = isDark; break;
-                    case "NightMiddle": Settings.NightGlowMiddleOff = isDark; break;
-                    case "NightEnd": Settings.NightGlowEndOff = isDark; break;
-                }
-            }
+            SetDark(_chosenColor, isDark);
             DarkCheck.IsChecked = isDark;
             Wheel.HasMarker = !isDark;
             UpdatePreview();
@@ -1025,7 +1028,7 @@ namespace User.SimDaylightPlugin
         private ColorPreview BuildPreview()
         {
             // The color being chosen is shown steadily, so that it can be judged.
-            if (ColorPopup.IsOpen && HasColorLight && !IsChosenDark) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
+            if (ColorPopup.IsOpen && HasColorLight && !IsDark(_chosenColor)) { return new ColorPreview(ColorMath.FromHex(Wheel.SelectedColor), _chosenColor == "Menu"); }
             if (_isCalibrating) { return _calibration; }
             return _menuTest ? new ColorPreview(ColorMath.FromHex(Settings.MenuGlowColor), true) : null;
         }

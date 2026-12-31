@@ -171,9 +171,12 @@
     </Style>
     <!-- Strip between two color fields -->
     <Style TargetType="Border" x:Key="Connection">
-        <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></Style.Triggers>
+        <Style.Triggers>
+            <Trigger Property="loc:DarkField.Drag" Value="Blocked"><Setter Property="Opacity" Value="0.25" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger>
+        </Style.Triggers>
     </Style>
-    <!-- Nothing but the color, a little brighter under the mouse. If darkness replaces the color, the field is gray and crossed out. -->
+    <!-- Nothing but the color, a little brighter under the mouse, but not right after a color has been dropped, so that it can be judged. If darkness replaces the color, the field is gray and crossed out. -->
     <Style TargetType="Button" x:Key="ColorField">
         <Setter Property="Height" Value="26" /><Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Width" Value="42" />
@@ -186,6 +189,7 @@
                         <Border x:Name="Dark" CornerRadius="6" Background="{DynamicResource BlackBrush}" Opacity="0.1" Visibility="Collapsed" />
                         <Path x:Name="Cross" Data="M0,1 L1,0" Stretch="Fill" Margin="6" Stroke="{DynamicResource BlackBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.6" Visibility="Collapsed" />
                         <Border x:Name="Light" CornerRadius="6" Background="White" Opacity="0" />
+                        <Border x:Name="Frame" CornerRadius="9" Margin="-4" BorderThickness="2" BorderBrush="{DynamicResource BlackBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="loc:DarkField.IsDark" Value="True">
@@ -193,7 +197,13 @@
                             <Setter TargetName="Dark" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Cross" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="0.25" /></Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True" /><Condition Property="loc:DarkField.Drag" Value="None" /></MultiTrigger.Conditions>
+                            <Setter TargetName="Light" Property="Opacity" Value="0.25" />
+                        </MultiTrigger>
+                        <Trigger Property="loc:DarkField.Drag" Value="Source"><Setter TargetName="Root" Property="Opacity" Value="0.55" /></Trigger>
+                        <Trigger Property="loc:DarkField.Drag" Value="Target"><Setter TargetName="Frame" Property="Visibility" Value="Visible" /></Trigger>
+                        <Trigger Property="loc:DarkField.Drag" Value="Blocked"><Setter TargetName="Root" Property="Opacity" Value="0.25" /></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.3" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

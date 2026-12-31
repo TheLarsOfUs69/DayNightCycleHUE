@@ -1063,6 +1063,98 @@ namespace UiTest
             Pump();
         }
 
+        /// <summary>A color is copied to another field by dragging it; "Lights off" only within the night.</summary>
+        private static void CheckColorDrag(SettingsControl control, string folder)
+        {
+            var s = control.Settings;
+            Func<string, Button> field = n => (Button)control.FindName(n + "Field");
+            Func<string, Point> at = n => field(n).TranslatePoint(new Point(field(n).ActualWidth / 2, field(n).ActualHeight / 2), control);
+            var names = new[] { "SunriseStart", "SunriseEnd", "SunsetStart", "SunsetEnd", "NightStart", "NightMiddle", "NightEnd", "Menu" };
+            Func<ColorDrag, string> with = state => string.Join(",", names.Where(n => DarkField.GetDrag(field(n)) == state));
+            Func<int> circles = () => Find<ColorCircle>(Window.GetWindow(control)).Count();
+            Func<string> colors = () => string.Join(" ", s.SunriseGlowStartColor, s.SunriseGlowColor, s.SunsetGlowStartColor, s.SunsetGlowColor, s.NightGlowStartColor + s.NightGlowStartOff, s.NightGlowMiddleColor + s.NightGlowMiddleOff,
+                s.NightGlowEndColor + s.NightGlowEndOff, s.MenuGlowColor);
+            Action<string> checkClean = name => Check(circles() == 0 && with(ColorDrag.Source) + with(ColorDrag.Target) + with(ColorDrag.Blocked) == "" && DarkField.GetDrag((DependencyObject)control.FindName("SunsetConnection")) == ColorDrag.None
+                && ((FrameworkElement)control.FindName("GlowGrid")).Cursor == null, name + ": nothing left of the dragging");
+            bool sunrise = s.SunriseGlow, sunset = s.SunsetGlow, menu = s.MenuGlow;
+            s.SunriseGlow = s.SunsetGlow = s.MenuGlow = true;
+            s.SunriseGlowColor = "#FF8040";
+            ((FrameworkElement)control.FindName("GlowGrid")).BringIntoView();
+            Pump();
+
+            // Over other fields to the target, which alone gets the color
+            var before = colors();
+            control.BeginColorDrag(field("SunriseEnd"));
+            control.MoveColorDrag(at("SunsetEnd"));
+            Pump();
+            Check(circles() == 1 && with(ColorDrag.Source) == "SunriseEnd" && with(ColorDrag.Target) == "SunsetEnd" && with(ColorDrag.Blocked) == "", "color above a field: " + with(ColorDrag.Target) + " " + circles());
+            Save((FrameworkElement)VisualTreeHelper.GetChild(Window.GetWindow(control), 0), folder, "2-drag-color");
+            control.MoveColorDrag(at("Menu"));
+            Check(with(ColorDrag.Target) == "Menu" && colors() == before, "nothing is copied on the way");
+            control.DropColor(at("Menu"));
+            Pump();
+            Check(colors() == before.Substring(0, before.LastIndexOf(" ") + 1) + "#FF8040" && with(ColorDrag.Dropped) == "Menu", "copied to the menu glow: " + colors());
+            checkClean("copied");
+            Check(((UIElement)field("Menu").Template.FindName("Light", field("Menu"))).Opacity == 0, "real color after dropping");
+            field("Menu").RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseLeaveEvent });
+            Check(with(ColorDrag.Dropped) == "", "normal again after the mouse has left the field");
+
+            // Beside a field, on itself, cancelled
+            before = colors();
+            foreach (var p in new[] { new Point(-50, -50), at("SunsetStart"), new Point(3, 3) })
+            {
+                control.BeginColorDrag(field("SunsetStart"));
+                control.MoveColorDrag(p);
+                control.DropColor(p);
+                Check(colors() == before, "nothing copied at " + p);
+                checkClean("dropped at " + p);
+            }
+            control.BeginColorDrag(field("SunsetStart"));
+            control.MoveColorDrag(at("Menu"));
+            control.EndColorDrag();
+            control.DropColor(at("Menu"));
+            Check(colors() == before, "cancelled");
+            checkClean("cancelled");
+
+            // Darkness: only for the other colors of the night
+            s.NightGlowEndOff = true;
+            Pump();
+            before = colors();
+            control.BeginColorDrag(field("NightEnd"));
+            control.MoveColorDrag(at("SunsetStart"));
+            Pump();
+            Check(with(ColorDrag.Blocked) == "SunriseStart,SunriseEnd,SunsetStart,SunsetEnd,Menu" && with(ColorDrag.Target) == "" && ((FrameworkElement)control.FindName("GlowGrid")).Cursor == Cursors.No
+                && ((UIElement)control.FindName("SunsetConnection")).Opacity == 0.25, "fields without darkness are pale: " + with(ColorDrag.Blocked));
+            Save((FrameworkElement)VisualTreeHelper.GetChild(Window.GetWindow(control), 0), folder, "2-drag-dark");
+            control.DropColor(at("SunsetStart"));
+            Pump();
+            Check(colors() == before, "darkness not copied to the sunset");
+            checkClean("darkness refused");
+            control.BeginColorDrag(field("NightEnd"));
+            control.MoveColorDrag(at("NightMiddle"));
+            Check(with(ColorDrag.Target) == "NightMiddle", "darkness above a color of the night");
+            control.DropColor(at("NightMiddle"));
+            Check(s.NightGlowMiddleOff && s.NightGlowEndOff && s.NightGlowMiddleColor == "#00FF00" == before.Contains("#00FF00"), "darkness copied, the color is kept");
+            control.BeginColorDrag(field("SunriseEnd"));
+            control.DropColor(at("NightMiddle"));
+            Check(!s.NightGlowMiddleOff && s.NightGlowMiddleColor == "#FF8040" && s.NightGlowEndOff, "a color ends the darkness");
+
+            // A glow that is switched off does not take part.
+            s.MenuGlow = false;
+            Pump();
+            before = colors();
+            control.BeginColorDrag(field("SunriseStart"));
+            control.MoveColorDrag(at("Menu"));
+            Check(with(ColorDrag.Target) == "", "disabled field");
+            control.DropColor(at("Menu"));
+            Check(colors() == before, "nothing copied to a disabled field");
+            checkClean("disabled field");
+
+            s.ResetColors();
+            s.SunriseGlow = sunrise; s.SunsetGlow = sunset; s.MenuGlow = menu; s.NightGlow = true;
+            Pump();
+        }
+
         /// <summary>Row of the night: one or three colors, two lines on the bar, times, darkness and the text instead of the white tone.</summary>
         private static void CheckNight(SettingsControl control, SimDaylight plugin, LightController controller, Action<Button> click, string folder)
         {
@@ -1118,6 +1210,22 @@ namespace UiTest
                 }
             };
             checkChoice(1);
+
+            CheckColorDrag(control, folder);
+
+            // Name of the night above both parts, but only where there is enough space
+            var chart = Find<DayChart>(control).First();
+            Action<int, string> checkNames = (count, name) =>
+            {
+                Pump();
+                var names = chart.Names.ToList();
+                Check(chart.NightNames == count && Enumerable.Range(0, names.Count).All(i => names.Skip(i + 1).All(n => !n.IntersectsWith(names[i]))), name + ": names of the night " + chart.NightNames + " " + string.Join(" | ", names));
+            };
+            checkNames(2, "both sides");
+            sim.Sunrise = "02:00"; sim.SunriseGlowStart = "00:30";
+            checkNames(1, "short part after midnight");
+            sim.Sunrise = "05:00"; sim.SunriseGlowEnd = "06:15"; sim.SunriseGlowStart = "03:30";
+            checkNames(2, "both sides again");
 
             // Each line moves on its own and stops before the other one
             var bias = (NightBiasSlider)part("NightBias");
@@ -1312,6 +1420,14 @@ namespace UiTest
                         var row = (three ? new[] { "NightCheck", "NightStartField", "NightMiddleField", "NightEndField", "NightTest", "NightSteps" } : new[] { "NightCheck", "NightField", "NightTest", "NightSteps" }).Select(n => area(part(n))).ToList();
                         Check(Enumerable.Range(1, row.Count - 1).All(i => row[i].Left - row[i - 1].Right > (row[i].Width < 27 ? 5.4 : 4.4)) && Math.Abs(row.Last().Right - edge) < 1, name + "row of the night " + three + " " + string.Join(" | ", row));
                         Check(row[row.Count - 2].Width > 39 && row.Last().Width > 85 && (!three || row[1].Width > 16) && !Find<TextOrSymbol>(part("NightTest")).First().ShowsSymbol, name + "test of the night " + row[row.Count - 2].Width);
+                        // The connections end exactly at the fields: overlapping parts would be visible as soon as the fields are pale.
+                        var joints = new List<string[]> { new[] { "SunriseStart", "SunriseConnection", "SunriseEnd" }, new[] { "SunsetStart", "SunsetConnection", "SunsetEnd" } };
+                        if (three) { joints.Add(new[] { "NightStart", "NightConnection", "NightMiddle" }); joints.Add(new[] { "NightMiddle", "NightConnection2", "NightEnd" }); }
+                        foreach (var j in joints)
+                        {
+                            Rect from = area(part(j[0] + "Field")), between = area(part(j[1])), to = area(part(j[2] + "Field"));
+                            Check(Math.Abs(between.Left - from.Right) < 0.01 && Math.Abs(to.Left - between.Right) < 0.01, name + j[1] + " ends at the fields " + from + " " + between + " " + to);
+                        }
                         if (three && width == smallest) { SavePage(control, folder, "narrow-night-" + language); }
                     }
                     foreach (var value in new[] { "SunriseBiasValue", "SunsetBiasValue", "NightBiasValue" })

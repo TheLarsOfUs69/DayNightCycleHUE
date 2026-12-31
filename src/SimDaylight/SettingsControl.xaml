@@ -422,7 +422,8 @@
                                             <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Settings.IdleKelvin, StringFormat={}{0} K}" Style="{StaticResource Value}" />
                                         </Grid>
                                     </StackPanel>
-                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top">
+                                    <!-- A color can be dragged to another field -->
+                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top" PreviewMouseLeftButtonDown="ColorField_MouseDown" PreviewMouseMove="ColorField_MouseMove" PreviewMouseLeftButtonUp="ColorField_MouseUp" LostMouseCapture="ColorField_LostCapture">
                                         <!-- Name, start color, connection, end color, gap, test, gap, boost; GlowGrid sets the widths -->
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
@@ -444,7 +445,7 @@
 
                                         <CheckBox x:Name="SunriseCheck" Grid.Row="1" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunrise}" IsChecked="{Binding Settings.SunriseGlow}" />
                                         <!-- Transition between the two colors -->
-                                        <Border x:Name="SunriseConnection" Grid.Row="1" Grid.Column="2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" IsEnabled="{Binding Settings.SunriseGlow}">
+                                        <Border x:Name="SunriseConnection" Grid.Row="1" Grid.Column="2" Height="8" Style="{StaticResource Connection}" IsEnabled="{Binding Settings.SunriseGlow}">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                                     <GradientStop Color="{Binding Settings.SunriseGlowStartColor}" Offset="0" />
@@ -472,7 +473,7 @@
 
                                         <CheckBox x:Name="SunsetCheck" Grid.Row="3" Style="{StaticResource ShortSwitch}" Margin="0,0,6,0" Content="{loc:Loc UI_Color_Sunset}" IsChecked="{Binding Settings.SunsetGlow}" />
                                         <!-- Transition between the two colors -->
-                                        <Border x:Name="SunsetConnection" Grid.Row="3" Grid.Column="2" Height="8" Margin="-2,0" Style="{StaticResource Connection}" IsEnabled="{Binding Settings.SunsetGlow}">
+                                        <Border x:Name="SunsetConnection" Grid.Row="3" Grid.Column="2" Height="8" Style="{StaticResource Connection}" IsEnabled="{Binding Settings.SunsetGlow}">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                                     <GradientStop Color="{Binding Settings.SunsetGlowStartColor}" Offset="0" />
@@ -510,8 +511,8 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
                                             </Grid.ColumnDefinitions>
-                                            <Border x:Name="NightConnection" Grid.Column="1" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightFirstBrush}" />
-                                            <Border x:Name="NightConnection2" Grid.Column="3" Height="8" Margin="-2,0" Style="{StaticResource Connection}" Background="{Binding NightSecondBrush}" />
+                                            <Border x:Name="NightConnection" Grid.Column="1" Height="8" Style="{StaticResource Connection}" Background="{Binding NightFirstBrush}" />
+                                            <Border x:Name="NightConnection2" Grid.Column="3" Height="8" Style="{StaticResource Connection}" Background="{Binding NightSecondBrush}" />
                                             <Button x:Name="NightStartField" Tag="NightStart" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightStart}"
                                                     Background="{Binding Settings.NightGlowStartColor}" loc:DarkField.IsDark="{Binding Settings.NightGlowStartOff}" />
                                             <Button x:Name="NightMiddleField" Tag="NightMiddle" Grid.Column="2" Click="ColorField_Click" Style="{StaticResource ColorField}" Width="Auto" HorizontalAlignment="Stretch" ToolTip="{loc:Loc UI_Color_ChooseNightMiddle}"

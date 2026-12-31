@@ -18,6 +18,7 @@ changed yourself are replaced, so keep a copy of them.
 - Each of the three colors can be replaced by **Lights off** in its color wheel, e.g. for a dark middle of the night.
 - While the night glow is used, all lights that do not show it are off at night. Its brightness is the one for **Night**; at 0 %, there is no night glow.
 - The bar below it has a line for each of the two changes of the color. Its **Test** shows the whole night in fast motion.
+- **Copy colors by dragging**: hold a color field and drag it to another one. **Lights off** can be dragged to the other colors of the night. Escape cancels.
 - The times at which the colors change are now beside the bars of all glows, for the selected sim.
 
 ### Changed

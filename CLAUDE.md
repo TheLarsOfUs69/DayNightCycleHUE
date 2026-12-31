@@ -167,7 +167,8 @@
 - `NightBiasSlider`: two lines, each only moves itself and is blocked by the other one, never pushes it. Saved in percent, as they apply to all sims; the text shows the times ("22:59 | 01:16").
   Sunrise and sunset show "50 % | 04:52". The times follow the selected sim at once.
 - Row of the night (decided by the user from previews): the three fields (26 wide, connections 13) are together exactly as wide as the two of the sunset, so that the test button never moves; with one color,
-  it looks like the menu glow. The choice shows two pictures in the colors of the user (`ColorStep`: one color | gradient) instead of "1 | 3" and is exactly as wide as switch and field of the boost.
+  it looks like the menu glow. The choice shows one | three small fields (`ColorStep`, `StepField`) instead of "1 | 3" and is exactly as wide as switch and field of the boost. Its colors are fixed (dark blue | blue, violet, orange), as similar
+  colors of the user looked like one; white edge on the chosen side, the other one is faded to 50 % with a subtle edge.
   No second switch in this area, as it would look like another function.
 - Color fields (`ColorField`, decided by the user, not in the styleguide yet): only the color, no border and no gradient; a little brighter under the mouse. "Lights off" is a gray field with a line.
   The buttons of the calibration with a text (`ColorButton`) keep their border. Disabled choices (`Steps`) are pale.

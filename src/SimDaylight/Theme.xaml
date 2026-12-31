@@ -301,7 +301,29 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- Step with a small picture of a color or a gradient (its background) instead of a text -->
+    <!-- Small color field in a step: white edge in the chosen one, otherwise a subtle one from the color of the text, so that it suits every theme -->
+    <Style TargetType="Control" x:Key="StepField">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="17" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Grid>
+                        <Border x:Name="Edge" CornerRadius="5" Background="{DynamicResource BlackBrush}" Opacity="0.19" />
+                        <Border CornerRadius="3.5" Margin="1.5" Background="{TemplateBinding Background}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                            <Setter TargetName="Edge" Property="Background" Value="White" />
+                            <Setter TargetName="Edge" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Step with such fields instead of a text; the one that is not chosen is faded -->
     <Style TargetType="ListBoxItem" x:Key="ColorStep">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -310,13 +332,14 @@
                     <Grid Background="Transparent">
                         <Border x:Name="Fill" CornerRadius="6" Background="{DynamicResource AccentColorBrush}" Opacity="0" />
                         <Border x:Name="Shine" CornerRadius="6" Background="{StaticResource Sheen}" Opacity="0" />
-                        <Border Width="28" Height="10" CornerRadius="3" Background="{TemplateBinding Background}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter x:Name="Fields" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.5" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value="0.12" /></Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Fill" Property="Opacity" Value="1" />
                             <Setter TargetName="Shine" Property="Opacity" Value="1" />
+                            <Setter TargetName="Fields" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

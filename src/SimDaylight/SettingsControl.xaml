@@ -521,11 +521,19 @@
                                         </Grid>
                                         <Button x:Name="NightTest" Tag="Night" Grid.Row="5" Grid.Column="5" Content="{Binding NightTestText}" Click="ColorTest_Click" IsEnabled="{Binding CanTestNight}"
                                                 ToolTip="{loc:Loc UI_Color_NightTest_Tooltip}" HorizontalAlignment="Stretch" Padding="4,6" ContentTemplate="{StaticResource TestCaption}" />
-                                        <!-- One or three colors, as wide as the boost above -->
+                                        <!-- One or three colors, as wide as the boost above; always the same colors, so that the number is clear with every setting -->
                                         <ListBox x:Name="NightSteps" Grid.Row="5" Grid.Column="7" Style="{StaticResource Steps}" ItemContainerStyle="{StaticResource ColorStep}" VerticalAlignment="Center" SelectedIndex="{Binding Settings.NightGlowSteps, Mode=TwoWay}"
                                                  IsEnabled="{Binding Settings.IsNightGlowUsable}" AutomationProperties.Name="{loc:Loc UI_Color_NightCount}">
-                                            <ListBoxItem Background="{Binding Settings.NightGlowMiddleColor}" ToolTip="{loc:Loc UI_Color_NightOne_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightOne_Tooltip}" />
-                                            <ListBoxItem Background="{Binding NightStepBrush}" ToolTip="{loc:Loc UI_Color_NightThree_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightThree_Tooltip}" />
+                                            <ListBoxItem ToolTip="{loc:Loc UI_Color_NightOne_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightOne_Tooltip}">
+                                                <Control Style="{StaticResource StepField}" Width="37" Background="#1C2F9E" />
+                                            </ListBoxItem>
+                                            <ListBoxItem ToolTip="{loc:Loc UI_Color_NightThree_Tooltip}" AutomationProperties.Name="{loc:Loc UI_Color_NightThree_Tooltip}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Control Style="{StaticResource StepField}" Background="#2828FF" />
+                                                    <Control Style="{StaticResource StepField}" Background="#D028FF" Margin="1,0" />
+                                                    <Control Style="{StaticResource StepField}" Background="#FF5028" />
+                                                </StackPanel>
+                                            </ListBoxItem>
                                         </ListBox>
                                         <loc:HintText x:Name="NightBiasLabel" Grid.Row="6" Text="{loc:Loc UI_Color_Bias}" Hint="{loc:Loc UI_Color_NightBias_Hint}" Style="{StaticResource LabelHint}" Margin="46,0,6,4" IsEnabled="{Binding Settings.IsNightBiasUsable}" />
                                         <loc:NightBiasSlider x:Name="NightBias" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="5" Margin="0,0,0,4" Style="{StaticResource NightBias}" First="{Binding Settings.NightGlowBiasStart}" Second="{Binding Settings.NightGlowBiasEnd}"

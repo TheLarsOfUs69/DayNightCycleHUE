@@ -1104,6 +1104,20 @@ namespace UiTest
                 Check(Math.Abs(steps.Left - area("SunsetBoostCheck").Left) < 0.6 && Math.Abs(steps.Right - area("SunsetBoostBox").Right) < 0.6, name + ": choice as wide as the boost " + steps);
             };
             checkRest("three colors");
+            // The choice looks the same with every color: one or three fields, the other side is faded
+            Action<int> checkChoice = chosen =>
+            {
+                var steps = Find<ListBoxItem>(part("NightSteps")).ToList();
+                for (var i = 0; i < 2; i++)
+                {
+                    var fields = Find<Control>(steps[i]).Where(c => c.GetType() == typeof(Control)).ToList();
+                    var item = new Rect(new Point(), steps[i].RenderSize);
+                    var colors = string.Join(" ", fields.Select(c => c.Background.ToString()));
+                    Check(colors == (i == 0 ? "#FF1C2F9E" : "#FF2828FF #FFD028FF #FFFF5028") && fields.All(c => item.Contains(new Rect(c.TranslatePoint(new Point(), steps[i]), c.RenderSize))), "fields of the choice " + colors);
+                    Check(((UIElement)steps[i].Template.FindName("Fields", steps[i])).Opacity == (i == chosen ? 1 : 0.5) && fields.All(c => ((UIElement)c.Template.FindName("Edge", c)).Opacity == (i == chosen ? 1 : 0.19)), "only the chosen side is bright " + i);
+                }
+            };
+            checkChoice(1);
 
             // Each line moves on its own and stops before the other one
             var bias = (NightBiasSlider)part("NightBias");
@@ -1166,6 +1180,7 @@ namespace UiTest
             Check(!s.NightGlowGradient && part("NightField").IsVisible && !part("NightStartField").IsVisible && !part("NightEndField").IsVisible && !part("NightConnection").IsVisible, "one field");
             Check(Math.Abs(field.Left - menu.Left) < 0.6 && Math.Abs(field.Width - menu.Width) < 0.6 && field.Height == menu.Height && Math.Abs(test.Left - menuTest.Left) < 0.6 && Math.Abs(test.Width - menuTest.Width) < 0.6, "like the menu glow " + field + " " + test);
             checkRest("one color");
+            checkChoice(0);
             Check(!part("NightBias").IsEnabled && text("NightBiasValue") == "" && part("NightSteps").IsEnabled, "bias without effect");
             click((Button)part("NightField"));
             Check(!dark.IsVisible && controller.Preview != null, "no darkness with one color");

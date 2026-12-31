@@ -210,7 +210,7 @@ only contains lights with colors or white tones; those without a checkmark are o
 - The optional **night glow** replaces the white tone of the night on the color lights. All other lights are off at night while it is used. It lasts from the end of the sunset
   glow to the start of the sunrise glow and changes directly into their colors; without one of them, it begins or ends with the darkness. Its brightness is the one for **Night**; at
   0 %, there is no night glow.
-  - The two small pictures at the end of the row choose one color or three colors with a transition. With three, the first one is shown at the beginning, the second one in the middle and the third one at the end of the night. With one, it is the
+  - The two sides at the end of the row, with one field and with three fields, choose one color or three colors with a transition. With three, the first one is shown at the beginning, the second one in the middle and the third one at the end of the night. With one, it is the
     same all night; the other two are kept.
   - **Lights off** in the color wheel of one of the three colors makes this part of the night dark. The lights fade out in the last color and in again in the next one.
   - The two lines on its bar are the changes between the colors. Each one is moved on its own and stops before the other one. They are saved as a share of the night, as they apply to all

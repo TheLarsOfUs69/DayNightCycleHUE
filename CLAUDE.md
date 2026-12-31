@@ -171,7 +171,8 @@
   colors of the user looked like one; white edge on the chosen side, the other one is faded to 50 % with a subtle edge.
   No second switch in this area, as it would look like another function.
 - Color fields (`ColorField`, decided by the user, not in the styleguide yet): only the color, no border and no gradient; a little brighter under the mouse. "Lights off" is a gray field with a line.
-  Not brighter right after a color has been dropped, until the mouse has left the field. The connections end exactly at the fields (no overlap, it would be visible on pale fields).
+  Not brighter right after a color has been dropped, until the mouse has left the field. The connections end exactly at the fields (no overlap, it would be visible on pale fields). SimHub does not place the page on whole pixels: `GlowGrid`
+  needs `SnapsToDevicePixels`, otherwise the background shines through between them as a dark line (`CheckEdges`).
   The buttons of the calibration with a text (`ColorButton`) keep their border. Disabled choices (`Steps`) are pale.
 - Colors are copied by dragging (`SettingsControl.ColorDrag.cs`, decided by the user from previews, not in the styleguide yet): applied when the button is released, never on the way; circle exactly at the pointer.
   "Lights off" only goes to colors of the night, the other fields are pale meanwhile. A click without moving still opens the wheel.

@@ -582,6 +582,7 @@ namespace UiTest
             Pump();
             Save(control, folder, "3-de");
             CheckUpdate(app, plugin, control, folder);
+            CheckEdges(control, folder);
             window.Close();
 
             ConnectionTests.Run(app, folder);
@@ -1060,6 +1061,73 @@ namespace UiTest
             foreach (var s in removed) { plugin.Settings.Simulations.Add(s); }
             window.Width = before;
             control.SelectedSimulation = selected;
+            Pump();
+        }
+
+        /// <summary>
+        /// The background must not shine through between a color field and its connection. In SimHub, the page is not exactly on the pixels: both only cover a part of the pixel at their edge then.
+        /// </summary>
+        private static void CheckEdges(SettingsControl control, string folder)
+        {
+            var s = control.Settings;
+            var window = Window.GetWindow(control);
+            bool sunrise = s.SunriseGlow, sunset = s.SunsetGlow, night = s.NightGlow; ((TabControl)control.FindName("MainTabs")).SelectedIndex = 0; s.ColorEnabled = s.NightGlowGradient = true; s.NightBrightness = 10;
+            // The page itself rounds its place, therefore the part around it is moved.
+            var around = new Border { Child = null };
+            var root = new Grid { Children = { around } };
+            window.Content = null;
+            around.Child = new Grid { Children = { control } };
+            window.Content = root;
+            var joints = new[] { new[] { "SunriseStart", "Sunrise", "SunriseEnd" }, new[] { "SunsetStart", "Sunset", "SunsetEnd" }, new[] { "NightStart", "Night", "NightMiddle" }, new[] { "NightMiddle", "Night2", "NightEnd" } };
+            foreach (var pale in new[] { false, true })
+            {
+                s.SunriseGlow = s.SunsetGlow = s.NightGlow = !pale;
+                foreach (var shift in new[] { 0, 0.25, 0.37, 0.5, 0.8 })
+                {
+                    around.Margin = new Thickness(shift, 0, 0, 0);
+                    Pump();
+                    ((FrameworkElement)control.FindName("GlowGrid")).BringIntoView();
+                    Pump();
+                    var left = ((FrameworkElement)control.FindName("GlowGrid")).TranslatePoint(new Point(), control).X;
+                    Check(Math.Abs(left - Math.Round(left)) < 0.01, "the page itself is on whole pixels: " + left + " of " + control.ActualWidth);
+                    foreach (var scale in new[] { 1, 1.25, 1.5, 1.75, 2 })
+                    {
+                        var bitmap = new RenderTargetBitmap((int)(root.ActualWidth * scale), (int)(root.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                        bitmap.Render(root);
+                        var worst = 0.0;
+                        var where = "";
+                        foreach (var j in joints)
+                        {
+                            var connection = (FrameworkElement)control.FindName(j[1].TrimEnd((char)50) + "Connection" + (j[1].EndsWith("2") ? "2" : ""));
+                            foreach (var atStart in new[] { true, false })
+                            {
+                                var field = (FrameworkElement)control.FindName(j[atStart ? 0 : 2] + "Field");
+                                var edge = field.TranslatePoint(new Point(atStart ? field.ActualWidth : 0, field.ActualHeight / 2), root);
+                                var pixels = new byte[4 * 11];
+                                bitmap.CopyPixels(new Int32Rect((int)(edge.X * scale) - 5, (int)(edge.Y * scale), 11, 1), pixels, pixels.Length, 0);
+                                for (var x = 2; x < 9; x++)
+                                for (var c = 0; c < 3; c++)
+                                {
+                                    // Compared with the colors two pixels beside it
+                                    double before = pixels[4 * (x - 2) + c], after = pixels[4 * (x + 2) + c], here = pixels[4 * x + c];
+                                    var off = Math.Max(Math.Min(before, after) - here, here - Math.Max(before, after));
+                                    if (off > worst) { worst = off; where = j[1] + (atStart ? " start" : " end"); }
+                                }
+                            }
+                        }
+                        Check(worst < 4, "edge visible at " + scale * 100 + " %, moved by " + shift + (pale ? ", pale" : "") + ": " + worst + " " + where);
+                        if (shift == 0.37 && (scale == 1 || scale == 2))
+                        {
+                            var encoder = new PngBitmapEncoder();
+                            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                            using (var file = File.Create(Path.Combine(folder, "edges-" + scale * 100 + (pale ? "-pale" : "") + ".png"))) { encoder.Save(file); }
+                        }
+                    }
+                }
+            }
+            ((Grid)around.Child).Children.Clear();
+            window.Content = control;
+            s.SunriseGlow = sunrise; s.SunsetGlow = sunset; s.NightGlow = night;
             Pump();
         }
 

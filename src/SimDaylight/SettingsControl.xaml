@@ -423,7 +423,7 @@
                                         </Grid>
                                     </StackPanel>
                                     <!-- A color can be dragged to another field -->
-                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top" PreviewMouseLeftButtonDown="ColorField_MouseDown" PreviewMouseMove="ColorField_MouseMove" PreviewMouseLeftButtonUp="ColorField_MouseUp" LostMouseCapture="ColorField_LostCapture">
+                                    <loc:GlowGrid x:Name="GlowGrid" VerticalAlignment="Top" SnapsToDevicePixels="True" PreviewMouseLeftButtonDown="ColorField_MouseDown" PreviewMouseMove="ColorField_MouseMove" PreviewMouseLeftButtonUp="ColorField_MouseUp" LostMouseCapture="ColorField_LostCapture">
                                         <!-- Name, start color, connection, end color, gap, test, gap, boost; GlowGrid sets the widths -->
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />

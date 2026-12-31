@@ -51,8 +51,8 @@
 
 ## Look of the settings page
 
-- Styleguide: based on version 1.19.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
-  color button (`ColorDot`), `StepBox`, `NightBiasSlider`, `DarkField`, the text instead of a slider and the times beside the bars of the glows (not in the styleguide yet, the user decides); `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
+- Styleguide: based on version 1.20.0 of `C:\Users\Lars\DEV\simhub-styleguide`, whose first version was made from this plugin. Only here: chart, round
+  color button (`ColorDot`), `StepBox`; `DoubleGradientSlider` is `NightBiasSlider` (style `NightBias`), `ColorFieldsGrid` is `GlowGrid` with `SettingsControl.ColorDrag.cs`; `GradientSlider` is `BiasSlider` with the real course of the glow (style `Bias`); `SelectionList` and `SelectionItem` are called `SimulationList` and
   `SimulationItem`, `FieldGroupsPanel` is `SunGroupsPanel`, `ChoiceDialog` is `TransferDialog`, `DeviceRow` is `LampRow`, `ThreePartsPanel` is `RoomLightsPanel`; `ColorWheel` uses `ColorMath`, `StateDot` and `KelvinUpright` are bound to the states of this plugin. Not copied, as nothing here needs them: tables (`WideTable`, `SideBar`), number fields, collapsible cards, `EntryRow`, `SubRow`, `FieldHead`,
   `FieldOverride`, `HeadReset`, `EmptyInput` (`StepBox` can never be empty and applies its input itself).
   With every change of the look, ask the user whether it is also added to the styleguide.
@@ -169,16 +169,16 @@
   directly into it without a white.
 - `NightBiasSlider`: two lines, each only moves itself and is blocked by the other one, never pushes it. Saved in percent, as they apply to all sims; the text shows the times ("22:59 | 01:16").
   Sunrise and sunset show "50 % | 04:52". The times follow the selected sim at once.
-- A bias without an effect (glow off, night at 0 % or with one color) is a plain gray bar (`BlackBrush`, 14 %) without lines; name and times are pale (decided by the user, not in the styleguide yet).
+- A bias without an effect (glow off, night at 0 % or with one color) is a plain gray bar (`BlackBrush`, 14 %) without lines; name and times are pale (decided by the user, also in the styleguide).
 - Row of the night (decided by the user from previews): the three fields (26 wide, connections 13) are together exactly as wide as the two of the sunset, so that the test button never moves; with one color,
   it looks like the menu glow. The choice shows one | three small fields (`ColorStep`, `StepField`) instead of "1 | 3" and is exactly as wide as switch and field of the boost. Its colors are fixed (dark blue | blue, violet, orange), as similar
   colors of the user looked like one; white edge on the chosen side, the other one is faded to 50 % with a subtle edge.
   No second switch in this area, as it would look like another function.
-- Color fields (`ColorField`, decided by the user, not in the styleguide yet): only the color, no border and no gradient; a little brighter under the mouse. "Lights off" is a gray field with a line.
+- Color fields (`ColorField`, decided by the user, also in the styleguide): only the color, no border and no gradient; a little brighter under the mouse. "Lights off" is a gray field with a line.
   Not brighter right after a color has been dropped, until the mouse has left the field. The connections end exactly at the fields (no overlap, it would be visible on pale fields). SimHub does not place the page on whole pixels: `GlowGrid`
   needs `SnapsToDevicePixels`, otherwise the background shines through between them as a dark line (`CheckEdges`).
   The buttons of the calibration with a text (`ColorButton`) keep their border. Disabled choices (`Steps`) are pale.
-- Colors are copied by dragging (`SettingsControl.ColorDrag.cs`, decided by the user from previews, not in the styleguide yet): applied when the button is released, never on the way; circle exactly at the pointer.
+- Colors are copied by dragging (`SettingsControl.ColorDrag.cs`, decided by the user from previews, also in the styleguide): applied when the button is released, never on the way; circle exactly at the pointer.
   "Lights off" only goes to colors of the night, the other fields are pale meanwhile. A click without moving still opens the wheel.
 - The name of the night is above both of its parts in the chart (decided by the user), if there is enough space.
 - "Command interval" (German "Befehlstakt") and "Light transition" ("Lichtübergang"): English names decided by the user.

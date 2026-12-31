@@ -942,7 +942,8 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- The bar shows a whole glow from 0 to 100 %, the line can only be moved between the limits in PluginSettings: 20 to 80 % -->
+    <!-- The bar shows a whole glow from 0 to 100 %, the line can only be moved between the limits in PluginSettings: 20 to 80 %.
+         Without an effect, the bars are plain gray and have no line. -->
     <Style TargetType="Thumb" x:Key="Line">
         <Setter Property="Template">
             <Setter.Value>
@@ -960,8 +961,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="loc:BiasSlider">
                     <Grid>
-                        <Border Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
-                        <Grid>
+                        <Border x:Name="Bar" Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
+                        <Grid x:Name="Lines">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="20*" /><ColumnDefinition Width="60*" /><ColumnDefinition Width="20*" /></Grid.ColumnDefinitions>
                             <!-- Wider by half of the thumb on both sides, so that the line is exactly at its value -->
                             <Track x:Name="PART_Track" Grid.Column="1" Margin="-8,0">
@@ -971,7 +972,13 @@
                             </Track>
                         </Grid>
                     </Grid>
-                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bar" Property="Background" Value="{DynamicResource BlackBrush}" />
+                            <Setter TargetName="Bar" Property="Opacity" Value="0.14" />
+                            <Setter TargetName="Lines" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -986,12 +993,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="loc:NightBiasSlider">
                     <Grid Background="Transparent">
-                        <Border Height="14" CornerRadius="4" Background="{DynamicResource BlackBrush}" Opacity="0.08" />
-                        <Border Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
+                        <Border x:Name="Base" Height="14" CornerRadius="4" Background="{DynamicResource BlackBrush}" Opacity="0.08" />
+                        <Border x:Name="Bar" Height="14" CornerRadius="4" Background="{TemplateBinding BarBrush}" />
                         <Thumb x:Name="FirstLine" Style="{StaticResource Line}" Width="16" HorizontalAlignment="Left" Focusable="True" />
                         <Thumb x:Name="SecondLine" Style="{StaticResource Line}" Width="16" HorizontalAlignment="Left" Focusable="True" />
                     </Grid>
-                    <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3" /></Trigger></ControlTemplate.Triggers>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Base" Property="Opacity" Value="0.14" />
+                            <Setter TargetName="Bar" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="FirstLine" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="SecondLine" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

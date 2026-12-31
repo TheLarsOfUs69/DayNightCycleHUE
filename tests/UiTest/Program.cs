@@ -178,6 +178,25 @@ namespace UiTest
                 });
         }
 
+        /// <summary>Colors and lines of a bias, or only a plain gray bar while it has no effect. Compares the drawn pixels.</summary>
+        private static void CheckBar(FrameworkElement bias, bool isActive, string name)
+        {
+            Pump();
+            Check(bias.IsEnabled == isActive, name + ": bias enabled " + bias.IsEnabled);
+            int width = (int)bias.ActualWidth, height = (int)bias.ActualHeight;
+            var drawing = new DrawingVisual();
+            using (var dc = drawing.RenderOpen()) { dc.DrawRectangle(new VisualBrush(bias) { Stretch = Stretch.None }, null, new Rect(0, 0, width, height)); }
+            var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            image.Render(drawing);
+            var pixels = new int[width * height];
+            image.CopyPixels(pixels, width * 4, 0);
+            // Without the rounded corners; the lines are higher than the bar.
+            var inside = Enumerable.Range(6, width - 12).Select(x => pixels[height / 2 * width + x]).Distinct().ToList();
+            var above = Enumerable.Range(6, width - 12).Count(x => pixels[(height / 2 - 9) * width + x] != 0);
+            var isGray = inside.Count == 1 && inside[0] != 0 && (inside[0] & 255) == (inside[0] >> 8 & 255) && (inside[0] & 255) == (inside[0] >> 16 & 255);
+            Check(isActive ? inside.Count > 10 && above > 0 : isGray && above == 0, name + ": " + inside.Count + " colors, " + above + " pixels of lines");
+        }
+
         /// <summary>From the first start to a paired bridge with a selected room.</summary>
         private static void CheckSetup()
         {
@@ -1348,6 +1367,27 @@ namespace UiTest
             Pump();
             Check(text("NightBiasValue") == "23:39 | 01:36" && text("SunsetBiasValue") == "50 % | 20:08", "times follow the sim: " + text("NightBiasValue"));
             sim.SunsetGlowEnd = "20:45";
+
+            // A bias without an effect is plain gray and gets its colors and lines back at once
+            foreach (var theme in new[] { "BaseLight", "BaseDark" })
+            {
+                UseTheme(_app, theme, "Blue");
+                foreach (var glow in new[] { "Sunrise", "Sunset", "Night" }) { CheckBar(part(glow + "Bias"), true, theme + " " + glow); }
+                s.SunriseGlow = s.SunsetGlow = s.NightGlow = false;
+                foreach (var glow in new[] { "Sunrise", "Sunset", "Night" }) { CheckBar(part(glow + "Bias"), false, theme + " " + glow + " off"); }
+                part("NightBias").BringIntoView();
+                Pump();
+                Save(control, folder, "2-bias-off-" + theme);
+                s.SunriseGlow = s.SunsetGlow = s.NightGlow = true;
+                s.NightGlowGradient = false;
+                CheckBar(part("NightBias"), false, theme + " one color");
+                s.NightGlowGradient = true;
+                CheckBar(part("NightBias"), true, theme + " three colors");
+                s.NightBrightness = 0;
+                CheckBar(part("NightBias"), false, theme + " night at 0 %");
+                s.NightBrightness = 10;
+                foreach (var glow in new[] { "Sunrise", "Sunset", "Night" }) { CheckBar(part(glow + "Bias"), true, theme + " " + glow + " on again"); }
+            }
 
             // Three equal fields: together exactly as wide as the two of the sunset, the test and the choice below those of the sunset
             Rect start = area("NightStartField"), middle = area("NightMiddleField"), end = area("NightEndField"), above = area("SunsetStartField"), above2 = area("SunsetEndField");
